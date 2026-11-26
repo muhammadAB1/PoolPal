@@ -10,6 +10,7 @@ export default function LearnLayout() {
     >
       <Stack.Screen name="chapter/[chapterId]" />
       <Stack.Screen name="lesson/[lessonId]" />
+      <Stack.Screen name="complete/[lessonId]" />
     </Stack>
   );
 }

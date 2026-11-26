@@ -1,7 +1,6 @@
-import BackLink from '@/components/learn/BackLink';
 import LearnButton from '@/components/learn/LearnButton';
 import LearnPage from '@/components/learn/LearnPage';
-import ScreenTitle from '@/components/learn/ScreenTitle';
+import LessonHeader from '@/components/learn/LessonHeader';
 import { learnDiagramImages } from '@/constants/images';
 import { chapterById, contentLocale, LESSON_CARD_COUNT, lessonById, recordCard } from '@/data/learn';
 import { useLearn } from '@/providers/LearnProvider';
@@ -15,7 +14,10 @@ export default function LessonScreen() {
   const { t, i18n } = useTranslation();
   const router = useRouter();
   const { progress, loadStatus, update } = useLearn();
-  const { lessonId } = useLocalSearchParams<{ lessonId: string }>();
+  // `from=library` is added by the library's Up next, Saved / Completed and search lists.
+  // Without it (chapter list, direct link) the back link shows the chapter title.
+  const { lessonId, from } = useLocalSearchParams<{ lessonId: string; from?: string }>();
+  const fromLibrary = from === 'library';
   const locale = contentLocale(i18n.language);
 
   const lesson = lessonById.get(lessonId);
@@ -41,17 +43,13 @@ export default function LessonScreen() {
   const panels = lesson.illustrations[index];
   const isLastCard = index === LESSON_CARD_COUNT - 1;
 
-  const goBack = () => {
-    if (router.canGoBack()) router.back();
-    else router.replace(`/(learn)/chapter/${chapter.id}` as Href);
-  };
-
   const goToCard = (newIndex: number) => {
     if (newIndex < 0) return;
     if (newIndex >= LESSON_CARD_COUNT) {
-      // Past the last card: mark the lesson complete and show the "Lesson complete" screen.
+      // Past the last card: mark the lesson complete and show the "Lesson complete" screen
+      // in place of this one (keeping the `from` tag for the back label).
       update((current) => recordCard(current, lesson.id, LESSON_CARD_COUNT - 1, true));
-      router.replace(`/(learn)/complete/${lesson.id}` as Href);
+      router.replace(`/(learn)/complete/${lesson.id}${fromLibrary ? '?from=library' : ''}` as Href);
     } else {
       update((current) => recordCard(current, lesson.id, newIndex));
     }
@@ -59,11 +57,7 @@ export default function LessonScreen() {
 
   return (
     <LearnPage>
-      <BackLink label={chapter.title[locale]} onPress={goBack} />
-
-      <View className="flex-row items-start justify-between gap-2">
-        <ScreenTitle title={lesson.title[locale]} description={lesson.description[locale]} />
-      </View>
+      <LessonHeader lesson={lesson} chapter={chapter} locale={locale} fromLibrary={fromLibrary} />
 
       {/* Card bars: filled up to the current card. Tap one to jump to it. */}
       <View className="flex-row gap-[7px]">
