@@ -22,3 +22,149 @@ export const lessonById = new Map<string, LearnLesson>(
 export function contentLocale(language: string): LearnLocale {
   return language.startsWith('es') ? 'es-ES' : 'en';
 }
+
+// ─── Progress ────────────────────────────────────────────────────────────────
+// These helpers only work out the new progress. They never save anything;
+// saving to the phone happens in the progress hook.
+
+/** Where the user is in one lesson. `index` counts from 0, so 1 means card 2. */
+export type LessonProgress = {
+  index: number;
+  complete: boolean;
+};
+
+/** Everything we remember about the user's learning. */
+export type LearnProgress = {
+  /** Keyed by lesson code, e.g. progress.L02 */
+  progress: Record<string, LessonProgress>;
+  /** Bookmarked lesson codes, newest first. */
+  saved: string[];
+  /** The lesson opened most recently. */
+  last: string | null;
+};
+
+/** A brand-new user: nothing done, nothing saved. */
+export const emptyProgress: LearnProgress = { progress: {}, saved: [], last: null };
+
+function isLessonId(value: unknown): value is string {
+  return typeof value === 'string' && lessonById.has(value);
+}
+
+function isObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/** Keeps a card index between 0 and 3. */
+function clampCard(index: number) {
+  return Math.max(0, Math.min(LESSON_CARD_COUNT - 1, index));
+}
+
+/**
+ * Reads saved progress text back from the phone.
+ * Anything broken or unknown (bad text, old lesson codes, card 9) is thrown away,
+ * so the app never crashes on bad saved data.
+ */
+export function parseProgress(raw: string | null): LearnProgress {
+  if (!raw) return emptyProgress;
+
+  let value: unknown;
+  try {
+    value = JSON.parse(raw);
+  } catch {
+    return emptyProgress;
+  }
+  if (!isObject(value)) return emptyProgress;
+
+  const progress: LearnProgress['progress'] = {};
+  if (isObject(value.progress)) {
+    for (const [lessonId, lesson] of Object.entries(value.progress)) {
+      if (!isLessonId(lessonId) || !isObject(lesson)) continue;
+      const index = typeof lesson.index === 'number' && Number.isInteger(lesson.index) ? clampCard(lesson.index) : 0;
+      progress[lessonId] = { index, complete: lesson.complete === true };
+    }
+  }
+
+  const saved = Array.isArray(value.saved) ? [...new Set(value.saved.filter(isLessonId))] : [];
+  const last = isLessonId(value.last) ? value.last : null;
+
+  return { progress, saved, last };
+}
+
+/**
+ * "The user is now on this card of this lesson."
+ * Pass finish = true after the last card to mark the lesson complete.
+ * A lesson that was already complete stays complete.
+ */
+export function recordCard(current: LearnProgress, lessonId: string, index: number, finish = false): LearnProgress {
+  if (!lessonById.has(lessonId)) return current;
+  const wasComplete = current.progress[lessonId]?.complete ?? false;
+
+  return {
+    ...current,
+    last: lessonId,
+    progress: {
+      ...current.progress,
+      [lessonId]: { index: clampCard(index), complete: finish || wasComplete },
+    },
+  };
+}
+
+/** Bookmarks a lesson, or removes the bookmark if it is already saved. */
+export function toggleSaved(current: LearnProgress, lessonId: string): LearnProgress {
+  const isSaved = current.saved.includes(lessonId);
+
+  return {
+    ...current,
+    saved: isSaved ? current.saved.filter((id) => id !== lessonId) : [lessonId, ...current.saved],
+  };
+}
+
+/**
+ * Picks the lesson for the "Up next" panel:
+ * 1. the last lesson, if it is not finished
+ * 2. otherwise the next unfinished lesson in the same chapter
+ * 3. otherwise the first unfinished lesson in the whole course
+ * Returns undefined when every lesson is finished.
+ */
+export function recommendedLesson(current: LearnProgress): LearnLesson | undefined {
+  const isDone = (lessonId: string) => current.progress[lessonId]?.complete === true;
+  const last = current.last ? lessonById.get(current.last) : undefined;
+
+  if (last && !isDone(last.id)) return last;
+
+  if (last) {
+    const chapterLessons = chapterById.get(last.chapterId)?.lessons ?? [];
+    const laterInChapter = chapterLessons.slice(chapterLessons.indexOf(last.id) + 1);
+    const nextId = laterInChapter.find((lessonId) => !isDone(lessonId));
+    if (nextId) return lessonById.get(nextId);
+  }
+
+  return lessons.find((lesson) => !isDone(lesson.id));
+}
+
+// ─── Search ──────────────────────────────────────────────────────────────────
+
+/**
+ * Lowercases text and removes accents so words compare easily.
+ * Example: normalizeText('Análisis') → 'analisis'
+ */
+export function normalizeText(text: string): string {
+  return text.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+}
+
+/**
+ * True when every typed word appears somewhere in the lesson: its title,
+ * description, chapter title, or the text of its cards. Word order does not matter.
+ * Example: matchesLesson(lesson, 'en', 'green water')
+ */
+export function matchesLesson(lesson: LearnLesson, locale: LearnLocale, query: string): boolean {
+  const words = normalizeText(query).trim().split(/\s+/).filter(Boolean);
+  const chapterTitle = chapterById.get(lesson.chapterId)?.title[locale] ?? '';
+  const cardText = lesson.cards[locale].map((card) => card.title + ' ' + card.body);
+
+  const lessonText = normalizeText(
+    [lesson.title[locale], lesson.description[locale], chapterTitle, ...cardText].join(' '),
+  );
+
+  return words.every((word) => lessonText.includes(word));
+}
