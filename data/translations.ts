@@ -1265,19 +1265,20 @@ export const en = {
   },
 
   learn: {
-    // Library header
-    library: 'Learning library',
+    // Learn tab header
+    title: 'Learn',
     intro: 'Practical pool care, one short lesson at a time.',
-    catalog: '{{chapters}} chapters · {{lessons}} lessons · {{cards}} cards',
 
-    // Up next panel
+    // Up next
     upNext: 'Up next',
-    upNextCard: 'Up next · Card {{current}} / {{total}}',
-    upNextShortCards: 'Up next · 4 short cards',
+    upNextMeta: 'Chapter {{number}} · Card {{current}} of {{total}}',
+    upNextMetaNew: 'Chapter {{number}} · 4 short cards',
     startFirst: 'Start first lesson',
     start: 'Start lesson',
     resume: 'Resume lesson',
     courseComplete: 'You’ve finished every lesson',
+    courseCompleteHint: 'Open any chapter to review a lesson.',
+    courseProgress: '{{done}} of {{total}} lessons done',
     progress: 'Learning progress',
     lessonsCompletedCount: '{{done}}/{{total}} lessons completed',
 
@@ -1291,10 +1292,11 @@ export const en = {
     noMatches: 'No lessons match your search.',
     clearSearch: 'Clear search',
 
-    // Chapter cards and lesson rows
-    chapterNumber: 'Chapter {{number}}',
-    lessonCount: '{{count}} lessons',
-    lessonCountDone: '{{total}} lessons · {{done}}/{{total}} complete',
+    // Browse: chapter rows and lesson rows
+    browse: 'Browse lessons',
+    chapterMeta: 'Chapter {{number}} · {{count}} lessons',
+    chapterMetaProgress: 'Chapter {{number}} · {{done}} of {{total}} lessons',
+    chapterMetaComplete: 'Chapter {{number}} · Complete',
     cardCount: '{{count}} cards',
     inProgress: 'In progress',
     complete: 'Complete',
@@ -1322,7 +1324,7 @@ export const en = {
 
     // Navigation
     back: 'Back',
-    backLibrary: 'Learning library',
+    backLibrary: 'Learn',
 
     // Loading and saving
     loading: 'Loading your lessons…',
@@ -2602,19 +2604,20 @@ export const es = {
   },
 
   learn: {
-    // Library header
-    library: 'Biblioteca de aprendizaje',
+    // Learn tab header
+    title: 'Aprende',
     intro: 'Cuida tu piscina paso a paso con lecciones breves.',
-    catalog: '{{chapters}} capítulos · {{lessons}} lecciones · {{cards}} fichas',
 
-    // Up next panel
+    // Up next
     upNext: 'A continuación',
-    upNextCard: 'A continuación · Ficha {{current}} / {{total}}',
-    upNextShortCards: 'A continuación · 4 fichas breves',
+    upNextMeta: 'Capítulo {{number}} · Ficha {{current}} de {{total}}',
+    upNextMetaNew: 'Capítulo {{number}} · 4 fichas breves',
     startFirst: 'Empezar la primera lección',
     start: 'Empezar la lección',
     resume: 'Continuar la lección',
     courseComplete: 'Has terminado todas las lecciones',
+    courseCompleteHint: 'Abre cualquier capítulo para repasar una lección.',
+    courseProgress: '{{done}} de {{total}} lecciones completadas',
     progress: 'Progreso de aprendizaje',
     lessonsCompletedCount: '{{done}}/{{total}} lecciones completadas',
 
@@ -2628,10 +2631,11 @@ export const es = {
     noMatches: 'No hay lecciones que coincidan con la búsqueda.',
     clearSearch: 'Borrar búsqueda',
 
-    // Chapter cards and lesson rows
-    chapterNumber: 'Capítulo {{number}}',
-    lessonCount: '{{count}} lecciones',
-    lessonCountDone: '{{total}} lecciones · {{done}}/{{total}} completadas',
+    // Browse: chapter rows and lesson rows
+    browse: 'Explora las lecciones',
+    chapterMeta: 'Capítulo {{number}} · {{count}} lecciones',
+    chapterMetaProgress: 'Capítulo {{number}} · {{done}} de {{total}} lecciones',
+    chapterMetaComplete: 'Capítulo {{number}} · Completado',
     cardCount: '{{count}} fichas',
     inProgress: 'En curso',
     complete: 'Completada',
@@ -2659,7 +2663,7 @@ export const es = {
 
     // Navigation
     back: 'Atrás',
-    backLibrary: 'Biblioteca de aprendizaje',
+    backLibrary: 'Aprende',
 
     // Loading and saving
     loading: 'Cargando tus lecciones…',

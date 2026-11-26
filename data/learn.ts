@@ -13,6 +13,11 @@ export const lessonById = new Map<string, LearnLesson>(
   lessons.map((lesson) => [lesson.id, lesson]),
 );
 
+/** A chapter's number in the course (1–12), e.g. chapterNumberById.get('C03') → 3. */
+export const chapterNumberById = new Map<string, number>(
+  chapters.map((chapter, index) => [chapter.id, index + 1]),
+);
+
 /**
  * Turns the app language ('en' or 'es' from i18n) into the language key
  * used inside the lesson content ('en' or 'es-ES').
