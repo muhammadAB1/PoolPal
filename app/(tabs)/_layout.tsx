@@ -2,7 +2,6 @@ import { navImages } from '@/constants/images';
 import { colors } from '@/constants/theme';
 import { useAuth } from '@/providers/AuthProvider';
 import { ChecklistProvider } from '@/providers/ChecklistProvider';
-import { LearnProvider } from '@/providers/LearnProvider';
 import { usePool } from '@/providers/PoolProvider';
 import { Redirect, Tabs } from 'expo-router';
 import { useTranslation } from 'react-i18next';
@@ -63,7 +62,6 @@ export default function TabLayout() {
 
   return (
     <ChecklistProvider>
-    <LearnProvider>
     <Tabs
       screenOptions={{
         headerShown: false,
@@ -164,7 +162,6 @@ export default function TabLayout() {
       <Tabs.Screen name="learn" options={{ href: null }} />
       <Tabs.Screen name="profile" options={{ href: null }} />
     </Tabs>
-    </LearnProvider>
     </ChecklistProvider>
   );
 }

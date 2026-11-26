@@ -2,6 +2,7 @@ import '@/lib/i18n';
 import '../global.css';
 
 import { AuthProvider } from '@/providers/AuthProvider';
+import { LearnProvider } from '@/providers/LearnProvider';
 import { PoolProvider } from '@/providers/PoolProvider';
 import { ShopListProvider } from '@/providers/ShopListProvider';
 import { TestStripProvider } from '@/providers/TestStripProvider';
@@ -52,11 +53,13 @@ export default function RootLayout() {
       <PoolProvider>
         <TestStripProvider>
           <ShopListProvider>
-            <Stack
-              screenOptions={{
-                headerShown: false,
-              }}
-            />
+            <LearnProvider>
+              <Stack
+                screenOptions={{
+                  headerShown: false,
+                }}
+              />
+            </LearnProvider>
           </ShopListProvider>
         </TestStripProvider>
       </PoolProvider>

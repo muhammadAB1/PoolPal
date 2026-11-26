@@ -19,14 +19,19 @@ type LearnContextValue = {
   retryLoad: () => void;
   /** For the "Try again" button when saving failed. */
   retrySave: () => void;
+  /** Internal: called by useLearn() so progress loads only when a Learn screen needs it. */
+  requestLoad: () => void;
 };
 
 const LearnContext = createContext<LearnContextValue | undefined>(undefined);
 
 /**
  * One shared box for the user's Learn progress (lesson positions, completed
- * lessons, bookmarks). Mounted in the tabs layout so the Learn tab and the
- * dashboard always see the same progress.
+ * lessons, bookmarks).
+ *
+ * Mounted in the root layout because Learn screens live in two places:
+ * the Learn tab and the (learn) route group (same reason as ShopListProvider).
+ * It is lazy: nothing is read until a screen first calls useLearn().
  *
  * Every change goes through `update`, so this copy is always the newest one
  * and never needs a reload (no stale flag needed).
@@ -39,6 +44,8 @@ export function LearnProvider({ children }: { children: ReactNode }) {
   const [loadStatus, setLoadStatus] = useState<LoadStatus>('loading');
   const [saveStatus, setSaveStatus] = useState<SaveStatus>('ready');
   const [loadAttempt, setLoadAttempt] = useState(0);
+  // Becomes true the first time a Learn screen calls useLearn().
+  const [loadRequested, setLoadRequested] = useState(false);
 
   // Refs (not state): always hold the newest values, even between quick taps.
   const latestProgress = useRef<LearnProgress>(emptyProgress);
@@ -46,10 +53,10 @@ export function LearnProvider({ children }: { children: ReactNode }) {
   const saveQueue = useRef<Promise<void>>(Promise.resolve());
   const saveCount = useRef(0);
 
-  // Load once the signed-in user is known, again when the user changes,
-  // and when "Try again" is pressed.
+  // Load once a Learn screen asks for it and the signed-in user is known,
+  // again when the user changes, and when "Try again" is pressed.
   useEffect(() => {
-    if (authLoading) return;
+    if (!loadRequested || authLoading) return;
     let cancelled = false;
 
     setLoadStatus('loading');
@@ -72,7 +79,7 @@ export function LearnProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, [authLoading, userId, loadAttempt]);
+  }, [loadRequested, authLoading, userId, loadAttempt]);
 
   const save = useCallback(
     (next: LearnProgress) => {
@@ -111,10 +118,11 @@ export function LearnProvider({ children }: { children: ReactNode }) {
 
   const retryLoad = useCallback(() => setLoadAttempt((attempt) => attempt + 1), []);
   const retrySave = useCallback(() => save(latestProgress.current), [save]);
+  const requestLoad = useCallback(() => setLoadRequested(true), []);
 
   const value = useMemo(
-    () => ({ progress, loadStatus, saveStatus, update, retryLoad, retrySave }),
-    [progress, loadStatus, saveStatus, update, retryLoad, retrySave],
+    () => ({ progress, loadStatus, saveStatus, update, retryLoad, retrySave, requestLoad }),
+    [progress, loadStatus, saveStatus, update, retryLoad, retrySave, requestLoad],
   );
 
   return <LearnContext.Provider value={value}>{children}</LearnContext.Provider>;
@@ -126,6 +134,12 @@ export function useLearn() {
   if (context === undefined) {
     throw new Error('useLearn must be used within a LearnProvider');
   }
+
+  // The first screen that uses Learn progress starts the load.
+  const { requestLoad } = context;
+  useEffect(() => {
+    requestLoad();
+  }, [requestLoad]);
 
   return context;
 }
