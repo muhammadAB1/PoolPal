@@ -168,3 +168,47 @@ export function matchesLesson(lesson: LearnLesson, locale: LearnLocale, query: s
 
   return words.every((word) => lessonText.includes(word));
 }
+
+// ─── Quiz ────────────────────────────────────────────────────────────────────
+
+export type LessonQuiz = {
+  /** 3 card titles to choose from. */
+  options: string[];
+  /** Position of the right option, counting from 0. */
+  answer: number;
+  /** Shown when the user picks the right option. */
+  explanation: string;
+};
+
+/**
+ * Builds the optional one-question quiz shown after a lesson:
+ * "Which idea was covered in this lesson?"
+ *
+ * - Right answer: the title of one of this lesson's cards.
+ * - 2 wrong answers: first-card titles from lessons in other chapters.
+ * - The lesson number decides which card, which wrong answers and where the
+ *   right answer sits, so the same lesson always gets the same quiz.
+ */
+export function makeQuiz(lesson: LearnLesson, locale: LearnLocale): LessonQuiz {
+  const lessonNumber = Number(lesson.id.slice(1)); // 'L10' → 10
+  const cards = lesson.cards[locale];
+  const answerCard = cards[lessonNumber % LESSON_CARD_COUNT];
+
+  // Wrong answers: one title per lesson from other chapters, no duplicates,
+  // and never a title that also appears in this lesson.
+  const ownTitles = new Set(cards.map((card) => normalizeText(card.title)));
+  const wrongTitles = new Map<string, string>();
+  for (const other of lessons) {
+    if (other.chapterId === lesson.chapterId) continue;
+    const title = other.cards[locale][0].title;
+    const key = normalizeText(title);
+    if (!ownTitles.has(key) && !wrongTitles.has(key)) wrongTitles.set(key, title);
+  }
+
+  const start = lessonNumber % 25;
+  const options = [...wrongTitles.values()].slice(start, start + 2);
+  const answer = lessonNumber % 3;
+  options.splice(answer, 0, answerCard.title);
+
+  return { options, answer, explanation: answerCard.body };
+}
