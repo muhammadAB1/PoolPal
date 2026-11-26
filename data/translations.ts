@@ -1263,6 +1263,73 @@ export const en = {
       trackAttention: 'Track anything that needs attention',
     },
   },
+
+  learn: {
+    // Library header
+    library: 'Learning library',
+    intro: 'Practical pool care, one short lesson at a time.',
+    catalog: '{{chapters}} chapters · {{lessons}} lessons · {{cards}} cards',
+
+    // Up next panel
+    upNext: 'Up next',
+    upNextCard: 'Up next · Card {{current}} / {{total}}',
+    upNextShortCards: 'Up next · 4 short cards',
+    startFirst: 'Start first lesson',
+    start: 'Start lesson',
+    resume: 'Resume lesson',
+    courseComplete: 'You’ve finished every lesson',
+    progress: 'Learning progress',
+    lessonsCompletedCount: '{{done}}/{{total}} lessons completed',
+
+    // Filters and search
+    filterAll: 'All chapters',
+    filterSaved: 'Saved {{count}}',
+    filterCompleted: 'Completed {{count}}',
+    savedEmpty: 'Bookmark a lesson to keep it handy.',
+    completedEmpty: 'Finished lessons will appear here.',
+    search: 'Search lessons or topics',
+    noMatches: 'No lessons match your search.',
+    clearSearch: 'Clear search',
+
+    // Chapter cards and lesson rows
+    chapterNumber: 'Chapter {{number}}',
+    lessonCount: '{{count}} lessons',
+    lessonCountDone: '{{total}} lessons · {{done}}/{{total}} complete',
+    cardCount: '{{count}} cards',
+    inProgress: 'In progress',
+    complete: 'Complete',
+    save: 'Save lesson',
+    unsave: 'Remove bookmark',
+
+    // Lesson reader
+    cardPosition: 'Card {{current}} / {{total}}',
+    cardNumber: 'Card {{number}}',
+    previous: 'Previous',
+    next: 'Next card',
+    finish: 'Finish lesson',
+
+    // Lesson complete and quiz
+    lessonComplete: 'Lesson complete',
+    finishedDescription: 'Your progress is saved. Try the optional quiz or move on.',
+    quiz: 'Quick quiz',
+    optional: 'Optional',
+    quizQuestion: 'Which idea was covered in this lesson?',
+    correct: 'That’s right',
+    retry: 'Try another answer',
+    skipQuiz: 'Skip quiz',
+    nextLesson: 'Next lesson',
+    backChapter: 'Back to chapter',
+
+    // Navigation
+    back: 'Back',
+    backLibrary: 'Learning library',
+
+    // Loading and saving
+    loading: 'Loading your lessons…',
+    loadError: 'Your saved progress could not be loaded.',
+    saveError: 'Progress could not be saved on this device.',
+    tryAgain: 'Try again',
+  },
 };
 
 export const es = {
@@ -2532,5 +2599,72 @@ export const es = {
       equipmentChecklist: 'Revisa bomba y sistema',
       trackAttention: 'Anota cualquier cosa que necesite atención',
     },
+  },
+
+  learn: {
+    // Library header
+    library: 'Biblioteca de aprendizaje',
+    intro: 'Cuida tu piscina paso a paso con lecciones breves.',
+    catalog: '{{chapters}} capítulos · {{lessons}} lecciones · {{cards}} fichas',
+
+    // Up next panel
+    upNext: 'A continuación',
+    upNextCard: 'A continuación · Ficha {{current}} / {{total}}',
+    upNextShortCards: 'A continuación · 4 fichas breves',
+    startFirst: 'Empezar la primera lección',
+    start: 'Empezar la lección',
+    resume: 'Continuar la lección',
+    courseComplete: 'Has terminado todas las lecciones',
+    progress: 'Progreso de aprendizaje',
+    lessonsCompletedCount: '{{done}}/{{total}} lecciones completadas',
+
+    // Filters and search
+    filterAll: 'Todos los capítulos',
+    filterSaved: 'Guardadas {{count}}',
+    filterCompleted: 'Completadas {{count}}',
+    savedEmpty: 'Guarda una lección para tenerla a mano.',
+    completedEmpty: 'Las lecciones terminadas aparecerán aquí.',
+    search: 'Buscar lecciones o temas',
+    noMatches: 'No hay lecciones que coincidan con la búsqueda.',
+    clearSearch: 'Borrar búsqueda',
+
+    // Chapter cards and lesson rows
+    chapterNumber: 'Capítulo {{number}}',
+    lessonCount: '{{count}} lecciones',
+    lessonCountDone: '{{total}} lecciones · {{done}}/{{total}} completadas',
+    cardCount: '{{count}} fichas',
+    inProgress: 'En curso',
+    complete: 'Completada',
+    save: 'Guardar lección',
+    unsave: 'Quitar de guardadas',
+
+    // Lesson reader
+    cardPosition: 'Ficha {{current}} / {{total}}',
+    cardNumber: 'Ficha {{number}}',
+    previous: 'Anterior',
+    next: 'Siguiente ficha',
+    finish: 'Terminar lección',
+
+    // Lesson complete and quiz
+    lessonComplete: 'Lección completada',
+    finishedDescription: 'Tu progreso está guardado. Prueba la pregunta opcional o sigue avanzando.',
+    quiz: 'Pregunta rápida',
+    optional: 'Opcional',
+    quizQuestion: '¿Qué idea se explicó en esta lección?',
+    correct: 'Correcto',
+    retry: 'Prueba otra respuesta',
+    skipQuiz: 'Saltar pregunta',
+    nextLesson: 'Siguiente lección',
+    backChapter: 'Volver al capítulo',
+
+    // Navigation
+    back: 'Atrás',
+    backLibrary: 'Biblioteca de aprendizaje',
+
+    // Loading and saving
+    loading: 'Cargando tus lecciones…',
+    loadError: 'No se pudo cargar tu progreso guardado.',
+    saveError: 'No se pudo guardar el progreso en este dispositivo.',
+    tryAgain: 'Volver a intentar',
   },
 };

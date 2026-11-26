@@ -340,6 +340,108 @@ import productImage102 from '../assets/Product Images/U.S. Pool Supply 5 ft Leaf
 import productImage103 from '../assets/Product Images/Xtremeclear 3-inch Tri-Chlor Tabs (5 lb).webp';
 import productImage104 from '../assets/Product Images/XY-WQ Floating Turtle Pool Thermometer.webp';
 
+// ─── Learn: chapter icons ────────────────────────────────────────────────────
+import learnChapter01 from '../assets/graphics/learn/chapters/c01.png';
+import learnChapter02 from '../assets/graphics/learn/chapters/c02.png';
+import learnChapter03 from '../assets/graphics/learn/chapters/c03.png';
+import learnChapter04 from '../assets/graphics/learn/chapters/c04.png';
+import learnChapter05 from '../assets/graphics/learn/chapters/c05.png';
+import learnChapter06 from '../assets/graphics/learn/chapters/c06.png';
+import learnChapter07 from '../assets/graphics/learn/chapters/c07.png';
+import learnChapter08 from '../assets/graphics/learn/chapters/c08.png';
+import learnChapter09 from '../assets/graphics/learn/chapters/c09.png';
+import learnChapter10 from '../assets/graphics/learn/chapters/c10.png';
+import learnChapter11 from '../assets/graphics/learn/chapters/c11.png';
+import learnChapter12 from '../assets/graphics/learn/chapters/c12.png';
+
+// ─── Learn: lesson card diagrams ─────────────────────────────────────────────
+import learnDiagramBasket from '../assets/graphics/learn/diagrams/basket.png';
+import learnDiagramBell from '../assets/graphics/learn/diagrams/bell.png';
+import learnDiagramBook from '../assets/graphics/learn/diagrams/book.png';
+import learnDiagramBottle from '../assets/graphics/learn/diagrams/bottle.png';
+import learnDiagramBrownSpot from '../assets/graphics/learn/diagrams/brownSpot.png';
+import learnDiagramBrush from '../assets/graphics/learn/diagrams/brush.png';
+import learnDiagramBubbles from '../assets/graphics/learn/diagrams/bubbles.png';
+import learnDiagramBucket from '../assets/graphics/learn/diagrams/bucket.png';
+import learnDiagramCalendar from '../assets/graphics/learn/diagrams/calendar.png';
+import learnDiagramCamera from '../assets/graphics/learn/diagrams/camera.png';
+import learnDiagramCartridge from '../assets/graphics/learn/diagrams/cartridge.png';
+import learnDiagramChart from '../assets/graphics/learn/diagrams/chart.png';
+import learnDiagramClear from '../assets/graphics/learn/diagrams/clear.png';
+import learnDiagramClipboard from '../assets/graphics/learn/diagrams/clipboard.png';
+import learnDiagramClock from '../assets/graphics/learn/diagrams/clock.png';
+import learnDiagramCold from '../assets/graphics/learn/diagrams/cold.png';
+import learnDiagramDeFilter from '../assets/graphics/learn/diagrams/deFilter.png';
+import learnDiagramDepth from '../assets/graphics/learn/diagrams/depth.png';
+import learnDiagramEquipmentLabel from '../assets/graphics/learn/diagrams/equipmentLabel.png';
+import learnDiagramEye from '../assets/graphics/learn/diagrams/eye.png';
+import learnDiagramFilter from '../assets/graphics/learn/diagrams/filter.png';
+import learnDiagramFloorDirt from '../assets/graphics/learn/diagrams/floorDirt.png';
+import learnDiagramFlowLoop from '../assets/graphics/learn/diagrams/flowLoop.png';
+import learnDiagramFoam from '../assets/graphics/learn/diagrams/foam.png';
+import learnDiagramGauge from '../assets/graphics/learn/diagrams/gauge.png';
+import learnDiagramGranules from '../assets/graphics/learn/diagrams/granules.png';
+import learnDiagramGreen from '../assets/graphics/learn/diagrams/green.png';
+import learnDiagramGreenHaze from '../assets/graphics/learn/diagrams/greenHaze.png';
+import learnDiagramGreenSpot from '../assets/graphics/learn/diagrams/greenSpot.png';
+import learnDiagramHaze from '../assets/graphics/learn/diagrams/haze.png';
+import learnDiagramHeater from '../assets/graphics/learn/diagrams/heater.png';
+import learnDiagramJet from '../assets/graphics/learn/diagrams/jet.png';
+import learnDiagramJetWeak from '../assets/graphics/learn/diagrams/jetWeak.png';
+import learnDiagramLeak from '../assets/graphics/learn/diagrams/leak.png';
+import learnDiagramLeaves from '../assets/graphics/learn/diagrams/leaves.png';
+import learnDiagramLock from '../assets/graphics/learn/diagrams/lock.png';
+import learnDiagramMeasure from '../assets/graphics/learn/diagrams/measure.png';
+import learnDiagramMilky from '../assets/graphics/learn/diagrams/milky.png';
+import learnDiagramNet from '../assets/graphics/learn/diagrams/net.png';
+import learnDiagramOdor from '../assets/graphics/learn/diagrams/odor.png';
+import learnDiagramPhHigh from '../assets/graphics/learn/diagrams/phHigh.png';
+import learnDiagramPhLow from '../assets/graphics/learn/diagrams/phLow.png';
+import learnDiagramPhScale from '../assets/graphics/learn/diagrams/phScale.png';
+import learnDiagramPhone from '../assets/graphics/learn/diagrams/phone.png';
+import learnDiagramPipe from '../assets/graphics/learn/diagrams/pipe.png';
+import learnDiagramPuddle from '../assets/graphics/learn/diagrams/puddle.png';
+import learnDiagramPump from '../assets/graphics/learn/diagrams/pump.png';
+import learnDiagramPumpNoise from '../assets/graphics/learn/diagrams/pumpNoise.png';
+import learnDiagramRain from '../assets/graphics/learn/diagrams/rain.png';
+import learnDiagramRepeat from '../assets/graphics/learn/diagrams/repeat.png';
+import learnDiagramReview from '../assets/graphics/learn/diagrams/review.png';
+import learnDiagramRobot from '../assets/graphics/learn/diagrams/robot.png';
+import learnDiagramSaltCell from '../assets/graphics/learn/diagrams/saltCell.png';
+import learnDiagramSaltCrystal from '../assets/graphics/learn/diagrams/saltCrystal.png';
+import learnDiagramSample from '../assets/graphics/learn/diagrams/sample.png';
+import learnDiagramSampleSpot from '../assets/graphics/learn/diagrams/sampleSpot.png';
+import learnDiagramSandFilter from '../assets/graphics/learn/diagrams/sandFilter.png';
+import learnDiagramScale from '../assets/graphics/learn/diagrams/scale.png';
+import learnDiagramShapes from '../assets/graphics/learn/diagrams/shapes.png';
+import learnDiagramShield from '../assets/graphics/learn/diagrams/shield.png';
+import learnDiagramSkimmer from '../assets/graphics/learn/diagrams/skimmer.png';
+import learnDiagramSkimmerHigh from '../assets/graphics/learn/diagrams/skimmerHigh.png';
+import learnDiagramSkimmerLow from '../assets/graphics/learn/diagrams/skimmerLow.png';
+import learnDiagramSpa from '../assets/graphics/learn/diagrams/spa.png';
+import learnDiagramStains from '../assets/graphics/learn/diagrams/stains.png';
+import learnDiagramSteps from '../assets/graphics/learn/diagrams/steps.png';
+import learnDiagramStrip from '../assets/graphics/learn/diagrams/strip.png';
+import learnDiagramSun from '../assets/graphics/learn/diagrams/sun.png';
+import learnDiagramSurface from '../assets/graphics/learn/diagrams/surface.png';
+import learnDiagramSwimmers from '../assets/graphics/learn/diagrams/swimmers.png';
+import learnDiagramTablet from '../assets/graphics/learn/diagrams/tablet.png';
+import learnDiagramTestBr from '../assets/graphics/learn/diagrams/testBr.png';
+import learnDiagramTestCc from '../assets/graphics/learn/diagrams/testCc.png';
+import learnDiagramTestCh from '../assets/graphics/learn/diagrams/testCh.png';
+import learnDiagramTestCl from '../assets/graphics/learn/diagrams/testCl.png';
+import learnDiagramTestCya from '../assets/graphics/learn/diagrams/testCya.png';
+import learnDiagramTestLow from '../assets/graphics/learn/diagrams/testLow.png';
+import learnDiagramTestMetal from '../assets/graphics/learn/diagrams/testMetal.png';
+import learnDiagramTestPair from '../assets/graphics/learn/diagrams/testPair.png';
+import learnDiagramTestPh from '../assets/graphics/learn/diagrams/testPh.png';
+import learnDiagramTestPo from '../assets/graphics/learn/diagrams/testPo.png';
+import learnDiagramTestTa from '../assets/graphics/learn/diagrams/testTa.png';
+import learnDiagramTestTc from '../assets/graphics/learn/diagrams/testTc.png';
+import learnDiagramTestTds from '../assets/graphics/learn/diagrams/testTds.png';
+import learnDiagramVacuum from '../assets/graphics/learn/diagrams/vacuum.png';
+import learnDiagramWind from '../assets/graphics/learn/diagrams/wind.png';
+
 // ─── Exports ─────────────────────────────────────────────────────────────────
 
 export const graphics = {
@@ -818,4 +920,115 @@ export const productImages: Record<string, ImageSourcePropType> = {
     "U.S. Pool Supply 5 ft Leaf Skimmer Net with Pole": productImage102,
     "Xtremeclear 3-inch Tri-Chlor Tabs (5 lb)": productImage103,
     "XY-WQ Floating Turtle Pool Thermometer": productImage104,
+};
+
+/**
+ * Learn tab chapter icons, keyed by chapter id from the curriculum (C01–C12).
+ */
+export const learnChapterImages: Record<string, ImageSourcePropType> = {
+    C01: learnChapter01,
+    C02: learnChapter02,
+    C03: learnChapter03,
+    C04: learnChapter04,
+    C05: learnChapter05,
+    C06: learnChapter06,
+    C07: learnChapter07,
+    C08: learnChapter08,
+    C09: learnChapter09,
+    C10: learnChapter10,
+    C11: learnChapter11,
+    C12: learnChapter12,
+};
+
+/**
+ * Learn tab lesson card diagrams, keyed by the illustration `kind`
+ * used in the curriculum (same as the file name).
+ */
+export const learnDiagramImages: Record<string, ImageSourcePropType> = {
+    basket: learnDiagramBasket,
+    bell: learnDiagramBell,
+    book: learnDiagramBook,
+    bottle: learnDiagramBottle,
+    brownSpot: learnDiagramBrownSpot,
+    brush: learnDiagramBrush,
+    bubbles: learnDiagramBubbles,
+    bucket: learnDiagramBucket,
+    calendar: learnDiagramCalendar,
+    camera: learnDiagramCamera,
+    cartridge: learnDiagramCartridge,
+    chart: learnDiagramChart,
+    clear: learnDiagramClear,
+    clipboard: learnDiagramClipboard,
+    clock: learnDiagramClock,
+    cold: learnDiagramCold,
+    deFilter: learnDiagramDeFilter,
+    depth: learnDiagramDepth,
+    equipmentLabel: learnDiagramEquipmentLabel,
+    eye: learnDiagramEye,
+    filter: learnDiagramFilter,
+    floorDirt: learnDiagramFloorDirt,
+    flowLoop: learnDiagramFlowLoop,
+    foam: learnDiagramFoam,
+    gauge: learnDiagramGauge,
+    granules: learnDiagramGranules,
+    green: learnDiagramGreen,
+    greenHaze: learnDiagramGreenHaze,
+    greenSpot: learnDiagramGreenSpot,
+    haze: learnDiagramHaze,
+    heater: learnDiagramHeater,
+    jet: learnDiagramJet,
+    jetWeak: learnDiagramJetWeak,
+    leak: learnDiagramLeak,
+    leaves: learnDiagramLeaves,
+    lock: learnDiagramLock,
+    measure: learnDiagramMeasure,
+    milky: learnDiagramMilky,
+    net: learnDiagramNet,
+    odor: learnDiagramOdor,
+    phHigh: learnDiagramPhHigh,
+    phLow: learnDiagramPhLow,
+    phScale: learnDiagramPhScale,
+    phone: learnDiagramPhone,
+    pipe: learnDiagramPipe,
+    puddle: learnDiagramPuddle,
+    pump: learnDiagramPump,
+    pumpNoise: learnDiagramPumpNoise,
+    rain: learnDiagramRain,
+    repeat: learnDiagramRepeat,
+    review: learnDiagramReview,
+    robot: learnDiagramRobot,
+    saltCell: learnDiagramSaltCell,
+    saltCrystal: learnDiagramSaltCrystal,
+    sample: learnDiagramSample,
+    sampleSpot: learnDiagramSampleSpot,
+    sandFilter: learnDiagramSandFilter,
+    scale: learnDiagramScale,
+    shapes: learnDiagramShapes,
+    shield: learnDiagramShield,
+    skimmer: learnDiagramSkimmer,
+    skimmerHigh: learnDiagramSkimmerHigh,
+    skimmerLow: learnDiagramSkimmerLow,
+    spa: learnDiagramSpa,
+    stains: learnDiagramStains,
+    steps: learnDiagramSteps,
+    strip: learnDiagramStrip,
+    sun: learnDiagramSun,
+    surface: learnDiagramSurface,
+    swimmers: learnDiagramSwimmers,
+    tablet: learnDiagramTablet,
+    testBr: learnDiagramTestBr,
+    testCc: learnDiagramTestCc,
+    testCh: learnDiagramTestCh,
+    testCl: learnDiagramTestCl,
+    testCya: learnDiagramTestCya,
+    testLow: learnDiagramTestLow,
+    testMetal: learnDiagramTestMetal,
+    testPair: learnDiagramTestPair,
+    testPh: learnDiagramTestPh,
+    testPo: learnDiagramTestPo,
+    testTa: learnDiagramTestTa,
+    testTc: learnDiagramTestTc,
+    testTds: learnDiagramTestTds,
+    vacuum: learnDiagramVacuum,
+    wind: learnDiagramWind,
 };
