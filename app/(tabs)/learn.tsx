@@ -4,14 +4,16 @@ import LessonRow from '@/components/learn/LessonRow';
 import { learnChapterImages } from '@/constants/images';
 import { colors, fontFamily, shadow } from '@/constants/theme';
 import {
+  chapterById,
   chapterNumberById,
   contentLocale,
+  LEARN_STAGES,
   LESSON_CARD_COUNT,
   matchesLesson,
   recommendedLesson,
   toggleSaved,
 } from '@/data/learn';
-import { chapters, lessons } from '@/data/learnCurriculum';
+import { lessons } from '@/data/learnCurriculum';
 import { useLearn } from '@/providers/LearnProvider';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter, type Href } from 'expo-router';
@@ -35,8 +37,6 @@ export default function LearnScreen() {
   const nextChapterNumber = nextLesson ? (chapterNumberById.get(nextLesson.chapterId) ?? 1) : 1;
   const done = Object.values(progress.lessons).filter((lesson) => lesson.complete).length;
   const courseProgressLabel = t('learn.courseProgress', { done, total: lessons.length });
-  // The card the Up next lesson resumes on (0 for a lesson not started yet).
-  const currentCard = nextProgress?.index ?? 0;
 
   // Up next button: "Start first lesson" for a brand-new user, "Resume" for a started lesson.
   const startLabel = nextProgress
@@ -83,6 +83,18 @@ export default function LearnScreen() {
         </Text>
         <Text className="mt-1 text-body font-jakarta text-sub">{t('learn.intro')}</Text>
 
+        {/* Whole-course progress as one small chip */}
+        <View
+          className="mt-3 flex-row items-center gap-1.5 self-start rounded-full bg-surface-soft-aqua px-3 py-1.5"
+          accessible
+          accessibilityRole="progressbar"
+          accessibilityLabel={courseProgressLabel}
+          accessibilityValue={{ min: 0, max: lessons.length, now: done }}
+        >
+          <Ionicons name="school-outline" size={15} color={colors.brand.navy} />
+          <Text className="text-small font-jakarta-bold text-brand-navy">{courseProgressLabel}</Text>
+        </View>
+
         {/* Up next: the one lesson to continue, or a finished-course message */}
         <View className="mt-6">
           <Text className="section__title">{t('learn.upNext')}</Text>
@@ -113,56 +125,21 @@ export default function LearnScreen() {
                 </View>
               </View>
 
-              {/* The lesson's 4 cards as steps: done, where you are, still to come */}
-              <View className="mt-4 border-t border-[#C9E8F7] pt-4">
-                {nextLesson.cards[locale].map((card, index) => {
-                  const step = index < currentCard ? 'done' : index === currentCard ? 'current' : 'todo';
-                  const isLast = index === LESSON_CARD_COUNT - 1;
-                  const stateLabel =
-                    step === 'done' ? `, ${t('learn.complete')}` : step === 'current' ? `, ${t('learn.inProgress')}` : '';
-                  return (
-                    <View
-                      key={card.index}
-                      className="flex-row gap-3"
-                      accessible
-                      accessibilityLabel={`${t('learn.cardNumber', { number: index + 1 })}: ${card.title}${stateLabel}`}
-                    >
-                      <View className="w-6 items-center">
-                        {step === 'done' ? (
-                          <View className="h-6 w-6 items-center justify-center rounded-full bg-success">
-                            <Ionicons name="checkmark" size={14} color={colors.surface.white} />
-                          </View>
-                        ) : step === 'current' ? (
-                          <View className="h-6 w-6 items-center justify-center rounded-full border-2 border-brand-blue bg-surface-white">
-                            <View className="h-2.5 w-2.5 rounded-full bg-brand-blue" />
-                          </View>
-                        ) : (
-                          <View className="h-6 w-6 items-center justify-center rounded-full border-2 border-[#C9E8F7] bg-surface-white">
-                            <Text className="text-tiny font-jakarta-bold text-sub">{index + 1}</Text>
-                          </View>
-                        )}
-                        {/* Line down to the next step; teal once this step is done. */}
-                        {!isLast ? (
-                          <View
-                            className={`my-1 w-0.5 flex-1 rounded-full ${step === 'done' ? 'bg-brand-aqua' : 'bg-[#C9E8F7]'}`}
-                          />
-                        ) : null}
-                      </View>
-                      <Text
-                        className={`flex-1 pt-0.5 text-body ${isLast ? '' : 'pb-4'} ${
-                          step === 'done'
-                            ? 'font-jakarta text-sub'
-                            : step === 'current'
-                              ? 'font-jakarta-bold text-brand-navy'
-                              : 'font-jakarta text-charcoal'
-                        }`}
-                        numberOfLines={2}
-                      >
-                        {card.title}
-                      </Text>
-                    </View>
-                  );
-                })}
+              {/* One short bar per card, filled up to the card you're on (like the lesson screen).
+                  Drawing only: the "Card 3 of 4" text above says the same for screen readers. */}
+              <View
+                className="mt-4 flex-row gap-1.5"
+                importantForAccessibility="no-hide-descendants"
+                accessibilityElementsHidden
+              >
+                {Array.from({ length: LESSON_CARD_COUNT }, (_, index) => (
+                  <View
+                    key={index}
+                    className={`h-1.5 flex-1 rounded-full ${
+                      nextProgress && index <= nextProgress.index ? 'bg-brand-blue' : 'bg-[#C9E8F7]'
+                    }`}
+                  />
+                ))}
               </View>
 
               <TouchableOpacity
@@ -186,20 +163,6 @@ export default function LearnScreen() {
               </View>
             </View>
           )}
-
-          {/* Whole-course progress, in one quiet line */}
-          <View
-            className="mt-3 flex-row items-center gap-3"
-            accessible
-            accessibilityRole="progressbar"
-            accessibilityLabel={courseProgressLabel}
-            accessibilityValue={{ min: 0, max: lessons.length, now: done }}
-          >
-            <View className="h-1.5 flex-1 overflow-hidden rounded-full bg-border-default">
-              <View className="h-full rounded-full bg-brand-blue" style={{ width: `${(done / lessons.length) * 100}%` }} />
-            </View>
-            <Text className="text-small font-jakarta-semibold text-sub">{courseProgressLabel}</Text>
-          </View>
         </View>
 
         {/* Browse: search, filters, then chapters or a lesson list */}
@@ -257,21 +220,47 @@ export default function LearnScreen() {
             })}
           </View>
 
-          <View className="mt-4">
+          <View className="mt-5">
             {showChapters ? (
-              <View className="card px-4">
-                {chapters.map((chapter, index) => (
-                  <ChapterRow
-                    key={chapter.id}
-                    chapter={chapter}
-                    number={index + 1}
-                    locale={locale}
-                    lessonProgress={progress.lessons}
-                    showDivider={index > 0}
-                    onPress={() => router.push(`/(learn)/chapter/${chapter.id}` as Href)}
-                  />
-                ))}
-              </View>
+              /* Chapters grouped into stages, each with its own header and done count */
+              LEARN_STAGES.map((stage) => {
+                const stageChapters = stage.chapterIds.flatMap((chapterId) => chapterById.get(chapterId) ?? []);
+                const stageDone = stageChapters.filter((chapter) =>
+                  chapter.lessons.every((lessonId) => progress.lessons[lessonId]?.complete),
+                ).length;
+                const stageComplete = stageDone === stageChapters.length;
+                return (
+                  <View key={stage.id} className="mb-5">
+                    <View className="mb-2.5 flex-row items-center gap-2">
+                      <Ionicons name={stage.icon} size={16} color={colors.brand.blue} />
+                      <Text
+                        accessibilityRole="header"
+                        className="flex-1 text-tiny font-jakarta-extrabold tracking-wide text-brand-navy"
+                      >
+                        {t(`learn.stages.${stage.id}`)}
+                      </Text>
+                      <Text
+                        className={`text-small font-jakarta-semibold ${stageComplete ? 'text-success-text' : 'text-sub'}`}
+                      >
+                        {t('learn.stageDone', { done: stageDone, total: stageChapters.length })}
+                      </Text>
+                    </View>
+                    <View className="card px-4">
+                      {stageChapters.map((chapter, index) => (
+                        <ChapterRow
+                          key={chapter.id}
+                          chapter={chapter}
+                          number={chapterNumberById.get(chapter.id) ?? 1}
+                          locale={locale}
+                          lessonProgress={progress.lessons}
+                          showDivider={index > 0}
+                          onPress={() => router.push(`/(learn)/chapter/${chapter.id}` as Href)}
+                        />
+                      ))}
+                    </View>
+                  </View>
+                );
+              })
             ) : filteredLessons.length > 0 ? (
               /* Saved, Completed or search results */
               <View className="card px-4">

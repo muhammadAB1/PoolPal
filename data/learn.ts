@@ -19,6 +19,23 @@ export const chapterNumberById = new Map<string, number>(
 );
 
 /**
+ * The Learn tab groups the 12 chapters into 4 stages, from the basics to confidence.
+ * `id` matches the translation keys under learn.stages.*
+ */
+export type LearnStage = {
+  id: 'start' | 'fix' | 'equipment' | 'seasons';
+  icon: 'flag-outline' | 'search-outline' | 'settings-outline' | 'sunny-outline';
+  chapterIds: string[];
+};
+
+export const LEARN_STAGES: LearnStage[] = [
+  { id: 'start', icon: 'flag-outline', chapterIds: ['C01', 'C02', 'C03', 'C04'] },
+  { id: 'fix', icon: 'search-outline', chapterIds: ['C05', 'C06', 'C07'] },
+  { id: 'equipment', icon: 'settings-outline', chapterIds: ['C08', 'C09'] },
+  { id: 'seasons', icon: 'sunny-outline', chapterIds: ['C10', 'C11', 'C12'] },
+];
+
+/**
  * Turns the app language ('en' or 'es' from i18n) into the language key
  * used inside the lesson content ('en' or 'es-ES').
  *
