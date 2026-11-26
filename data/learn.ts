@@ -35,8 +35,8 @@ export type LessonProgress = {
 
 /** Everything we remember about the user's learning. */
 export type LearnProgress = {
-  /** Keyed by lesson code, e.g. progress.L02 */
-  progress: Record<string, LessonProgress>;
+  /** Keyed by lesson code, e.g. lessons.L02 */
+  lessons: Record<string, LessonProgress>;
   /** Bookmarked lesson codes, newest first. */
   saved: string[];
   /** The lesson opened most recently. */
@@ -44,7 +44,7 @@ export type LearnProgress = {
 };
 
 /** A brand-new user: nothing done, nothing saved. */
-export const emptyProgress: LearnProgress = { progress: {}, saved: [], last: null };
+export const emptyProgress: LearnProgress = { lessons: {}, saved: [], last: null };
 
 function isLessonId(value: unknown): value is string {
   return typeof value === 'string' && lessonById.has(value);
@@ -75,19 +75,19 @@ export function parseProgress(raw: string | null): LearnProgress {
   }
   if (!isObject(value)) return emptyProgress;
 
-  const progress: LearnProgress['progress'] = {};
-  if (isObject(value.progress)) {
-    for (const [lessonId, lesson] of Object.entries(value.progress)) {
+  const lessons: LearnProgress['lessons'] = {};
+  if (isObject(value.lessons)) {
+    for (const [lessonId, lesson] of Object.entries(value.lessons)) {
       if (!isLessonId(lessonId) || !isObject(lesson)) continue;
       const index = typeof lesson.index === 'number' && Number.isInteger(lesson.index) ? clampCard(lesson.index) : 0;
-      progress[lessonId] = { index, complete: lesson.complete === true };
+      lessons[lessonId] = { index, complete: lesson.complete === true };
     }
   }
 
   const saved = Array.isArray(value.saved) ? [...new Set(value.saved.filter(isLessonId))] : [];
   const last = isLessonId(value.last) ? value.last : null;
 
-  return { progress, saved, last };
+  return { lessons, saved, last };
 }
 
 /**
@@ -97,13 +97,13 @@ export function parseProgress(raw: string | null): LearnProgress {
  */
 export function recordCard(current: LearnProgress, lessonId: string, index: number, finish = false): LearnProgress {
   if (!lessonById.has(lessonId)) return current;
-  const wasComplete = current.progress[lessonId]?.complete ?? false;
+  const wasComplete = current.lessons[lessonId]?.complete ?? false;
 
   return {
     ...current,
     last: lessonId,
-    progress: {
-      ...current.progress,
+    lessons: {
+      ...current.lessons,
       [lessonId]: { index: clampCard(index), complete: finish || wasComplete },
     },
   };
@@ -127,7 +127,7 @@ export function toggleSaved(current: LearnProgress, lessonId: string): LearnProg
  * Returns undefined when every lesson is finished.
  */
 export function recommendedLesson(current: LearnProgress): LearnLesson | undefined {
-  const isDone = (lessonId: string) => current.progress[lessonId]?.complete === true;
+  const isDone = (lessonId: string) => current.lessons[lessonId]?.complete === true;
   const last = current.last ? lessonById.get(current.last) : undefined;
 
   if (last && !isDone(last.id)) return last;
