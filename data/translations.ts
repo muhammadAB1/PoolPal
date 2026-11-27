@@ -1333,15 +1333,13 @@ export const en = {
 
     // Lesson complete and quiz
     lessonComplete: 'Lesson complete',
-    finishedDescription: 'Your progress is saved. Try the optional quiz or move on.',
     quiz: 'Quick quiz',
     optional: 'Optional',
     quizQuestion: 'Which idea was covered in this lesson?',
     correct: 'That’s right',
-    retry: 'Try another answer',
-    skipQuiz: 'Skip quiz',
-    nextLesson: 'Next lesson',
+    retry: 'Not quite. Try another answer.',
     backChapter: 'Back to chapter',
+    backToLearn: 'Back to Learn',
 
     // Navigation
     back: 'Back',
@@ -2693,15 +2691,13 @@ export const es = {
 
     // Lesson complete and quiz
     lessonComplete: 'Lección completada',
-    finishedDescription: 'Tu progreso está guardado. Prueba la pregunta opcional o sigue avanzando.',
     quiz: 'Pregunta rápida',
     optional: 'Opcional',
     quizQuestion: '¿Qué idea se explicó en esta lección?',
     correct: 'Correcto',
-    retry: 'Prueba otra respuesta',
-    skipQuiz: 'Saltar pregunta',
-    nextLesson: 'Siguiente lección',
+    retry: 'No es esa. Prueba otra respuesta.',
     backChapter: 'Volver al capítulo',
+    backToLearn: 'Volver a Aprende',
 
     // Navigation
     back: 'Atrás',
