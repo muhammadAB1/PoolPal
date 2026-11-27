@@ -2,7 +2,15 @@ import LearnPage from '@/components/learn/LearnPage';
 import LessonRow from '@/components/learn/LessonRow';
 import { icons, learnChapterImages } from '@/constants/images';
 import { colors, shadow } from '@/constants/theme';
-import { chapterById, chapterNextLesson, chapterNumberById, contentLocale, lessonById, toggleSaved } from '@/data/learn';
+import {
+  chapterById,
+  chapterNextLesson,
+  chapterNumberById,
+  contentLocale,
+  LESSON_CARD_COUNT,
+  lessonById,
+  toggleSaved,
+} from '@/data/learn';
 import { useLearn } from '@/providers/LearnProvider';
 import { Ionicons } from '@expo/vector-icons';
 import { Redirect, useLocalSearchParams, useRouter, type Href } from 'expo-router';
@@ -26,9 +34,10 @@ export default function ChapterScreen() {
   const done = chapterLessons.filter((lesson) => progress.lessons[lesson.id]?.complete).length;
   const progressLabel = t('learn.chapterProgress', { done, total });
 
-  // The main button: the next unfinished lesson. "Start chapter" until any lesson here is opened.
+  // The main button opens the next unfinished lesson: "Resume lesson" if it was opened before, else "Start lesson".
   const nextLesson = chapterNextLesson(progress, chapter);
-  const started = chapterLessons.some((lesson) => progress.lessons[lesson.id]);
+  const nextProgress = nextLesson ? progress.lessons[nextLesson.id] : undefined;
+  const nextLessonNumber = nextLesson ? chapter.lessons.indexOf(nextLesson.id) + 1 : 1;
 
   const goBack = () => {
     if (router.canGoBack()) router.back();
@@ -97,22 +106,33 @@ export default function ChapterScreen() {
           </View>
 
           {nextLesson ? (
-            <>
-              <Text className="mt-4 text-small font-jakarta text-sub" numberOfLines={1}>
-                {t('learn.nextUp', { title: nextLesson.title[locale] })}
+            /* The exact lesson the button opens: its title, "Lesson 2 · Card 2 of 4", then Start / Resume */
+            <View className="mt-4 border-t border-[#C9E8F7] pt-3">
+              <Text className="text-body-lg font-jakarta-extrabold leading-[22px] text-brand-navy" numberOfLines={2}>
+                {nextLesson.title[locale]}
+              </Text>
+              <Text className="mt-1 text-small font-jakarta-semibold text-sub">
+                {nextProgress
+                  ? t('learn.upNextMeta', {
+                      number: nextLessonNumber,
+                      current: nextProgress.index + 1,
+                      total: LESSON_CARD_COUNT,
+                    })
+                  : t('learn.upNextMetaNew', { number: nextLessonNumber })}
               </Text>
               <TouchableOpacity
-                className="btn btn--primary mt-2 min-h-[50px] gap-2"
+                className="btn btn--primary mt-3 min-h-[50px] gap-2"
                 activeOpacity={0.85}
                 onPress={() => openLesson(nextLesson.id)}
                 accessibilityRole="button"
+                accessibilityLabel={`${t(nextProgress ? 'learn.resume' : 'learn.start')}: ${nextLesson.title[locale]}`}
               >
                 <Text className="btn__label btn__label--primary">
-                  {t(started ? 'learn.continueChapter' : 'learn.startChapter')}
+                  {t(nextProgress ? 'learn.resume' : 'learn.start')}
                 </Text>
                 <Ionicons name="arrow-forward" size={18} color={colors.surface.white} />
               </TouchableOpacity>
-            </>
+            </View>
           ) : (
             <View className="mt-4 flex-row items-center gap-2 border-t border-[#C9E8F7] pt-3">
               <Ionicons name="checkmark-circle" size={18} color={colors.status.success} />

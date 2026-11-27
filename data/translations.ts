@@ -1271,8 +1271,9 @@ export const en = {
 
     // Up next
     upNext: 'Up next',
-    upNextMeta: 'Chapter {{number}} · Card {{current}} of {{total}}',
-    upNextMetaNew: 'Chapter {{number}} · 4 cards',
+    upNextChapter: 'Chapter {{number}} · {{title}}',
+    upNextMeta: 'Lesson {{number}} · Card {{current}} of {{total}}',
+    upNextMetaNew: 'Lesson {{number}} · 4 cards',
     startFirst: 'Start first lesson',
     start: 'Start lesson',
     resume: 'Resume lesson',
@@ -1318,9 +1319,6 @@ export const en = {
 
     // Chapter screen
     chapterProgress: '{{done}} of {{total}} lessons done',
-    nextUp: 'Next: {{title}}',
-    startChapter: 'Start chapter',
-    continueChapter: 'Continue chapter',
     lessonsTitle: 'Lessons',
     complete: 'Complete',
     save: 'Save lesson',
@@ -2633,8 +2631,9 @@ export const es = {
 
     // Up next
     upNext: 'A continuación',
-    upNextMeta: 'Capítulo {{number}} · Ficha {{current}} de {{total}}',
-    upNextMetaNew: 'Capítulo {{number}} · 4 fichas',
+    upNextChapter: 'Capítulo {{number}} · {{title}}',
+    upNextMeta: 'Lección {{number}} · Ficha {{current}} de {{total}}',
+    upNextMetaNew: 'Lección {{number}} · 4 fichas',
     startFirst: 'Empezar la primera lección',
     start: 'Empezar la lección',
     resume: 'Continuar la lección',
@@ -2680,9 +2679,6 @@ export const es = {
 
     // Chapter screen
     chapterProgress: '{{done}} de {{total}} lecciones completadas',
-    nextUp: 'Siguiente: {{title}}',
-    startChapter: 'Empezar el capítulo',
-    continueChapter: 'Continuar el capítulo',
     lessonsTitle: 'Lecciones',
     complete: 'Completada',
     save: 'Guardar lección',

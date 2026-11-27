@@ -36,7 +36,10 @@ export default function LearnScreen() {
   const locale = contentLocale(i18n.language);
   const nextLesson = recommendedLesson(progress);
   const nextProgress = nextLesson ? progress.lessons[nextLesson.id] : undefined;
+  const nextChapter = nextLesson ? chapterById.get(nextLesson.chapterId) : undefined;
   const nextChapterNumber = nextLesson ? (chapterNumberById.get(nextLesson.chapterId) ?? 1) : 1;
+  // The Up next lesson's number inside its chapter ("Lesson 2").
+  const nextLessonNumber = nextLesson && nextChapter ? nextChapter.lessons.indexOf(nextLesson.id) + 1 : 1;
   const done = Object.values(progress.lessons).filter((lesson) => lesson.complete).length;
   const courseProgressLabel = t('learn.courseProgress', { done, total: lessons.length });
 
@@ -151,30 +154,34 @@ export default function LearnScreen() {
           <Text className="section__title">{t('learn.upNext')}</Text>
           {nextLesson ? (
             <View className="mt-3 rounded-[20px] border border-[#C9E8F7] bg-surface-soft-aqua p-4">
-              <View className="flex-row items-center gap-3.5">
-                <View className="h-[60px] w-[60px] shrink-0 items-center justify-center rounded-2xl bg-surface-white">
+              {/* The chapter it belongs to: picture + "Chapter 1 · Get to Know Your Pool" */}
+              <View className="flex-row items-center gap-3 border-b border-[#C9E8F7] pb-3">
+                <View className="h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-surface-white">
                   <Image
                     source={learnChapterImages[nextLesson.chapterId]}
-                    className="h-[52px] w-[52px]"
+                    className="h-8 w-8"
                     resizeMode="contain"
                     accessible={false}
                   />
                 </View>
-                <View className="min-w-0 flex-1">
-                  <Text className="text-h3 font-jakarta-extrabold text-brand-navy" numberOfLines={2}>
-                    {nextLesson.title[locale]}
-                  </Text>
-                  <Text className="mt-1 text-small font-jakarta-semibold text-sub" numberOfLines={1}>
-                    {nextProgress
-                      ? t('learn.upNextMeta', {
-                          number: nextChapterNumber,
-                          current: nextProgress.index + 1,
-                          total: LESSON_CARD_COUNT,
-                        })
-                      : t('learn.upNextMetaNew', { number: nextChapterNumber })}
-                  </Text>
-                </View>
+                <Text className="min-w-0 flex-1 text-small font-jakarta-semibold text-sub" numberOfLines={1}>
+                  {t('learn.upNextChapter', { number: nextChapterNumber, title: nextChapter?.title[locale] ?? '' })}
+                </Text>
               </View>
+
+              {/* The lesson itself: title + "Lesson 2 · Card 1 of 4" */}
+              <Text className="mt-3 text-h3 font-jakarta-extrabold text-brand-navy" numberOfLines={2}>
+                {nextLesson.title[locale]}
+              </Text>
+              <Text className="mt-1 text-small font-jakarta-semibold text-sub" numberOfLines={1}>
+                {nextProgress
+                  ? t('learn.upNextMeta', {
+                      number: nextLessonNumber,
+                      current: nextProgress.index + 1,
+                      total: LESSON_CARD_COUNT,
+                    })
+                  : t('learn.upNextMetaNew', { number: nextLessonNumber })}
+              </Text>
 
               {/* One short bar per card, filled up to the card you're on (like the lesson screen).
                   Drawing only: the "Card 3 of 4" text above says the same for screen readers. */}
