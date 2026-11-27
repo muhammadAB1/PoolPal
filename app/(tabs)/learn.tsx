@@ -1,6 +1,7 @@
 import ChapterRow from '@/components/learn/ChapterRow';
 import LearnPage from '@/components/learn/LearnPage';
 import LessonRow from '@/components/learn/LessonRow';
+import ProfileCompletionRing from '@/components/ProfileCompletionRing';
 import { learnChapterImages } from '@/constants/images';
 import { colors, fontFamily, shadow } from '@/constants/theme';
 import {
@@ -9,11 +10,12 @@ import {
   contentLocale,
   LEARN_STAGES,
   LESSON_CARD_COUNT,
+  lessonById,
   matchesLesson,
   recommendedLesson,
   toggleSaved,
 } from '@/data/learn';
-import { lessons } from '@/data/learnCurriculum';
+import { chapters, lessons, type LearnLesson } from '@/data/learnCurriculum';
 import { useLearn } from '@/providers/LearnProvider';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter, type Href } from 'expo-router';
@@ -45,54 +47,103 @@ export default function LearnScreen() {
       ? t('learn.startFirst')
       : t('learn.start');
 
+  const openNextLesson = () => {
+    if (nextLesson) router.push(`/(learn)/lesson/${nextLesson.id}?from=library` as Href);
+  };
+  const openLesson = (lessonId: string) => router.push(`/(learn)/lesson/${lessonId}?from=library` as Href);
+  const toggleBookmark = (lessonId: string) => update((current) => toggleSaved(current, lessonId));
+
   // Which list shows under the filters. Resets to the chapter list when the screen reloads.
   const [filter, setFilter] = useState<LibraryFilter>('all');
+  // Saved tab: the bookmarks it opened with. A lesson un-bookmarked there stays in the list
+  // (greyed out) until the tab is left, so one more tap on its bookmark undoes a mistake.
+  const [savedOnOpen, setSavedOnOpen] = useState<string[]>([]);
+  const chooseFilter = (key: LibraryFilter) => {
+    setSavedOnOpen(key === 'saved' ? progress.saved : []);
+    setFilter(key);
+  };
   const filters: { key: LibraryFilter; label: string }[] = [
     { key: 'all', label: t('learn.filterAll') },
     { key: 'saved', label: t('learn.filterSaved', { count: progress.saved.length }) },
     { key: 'completed', label: t('learn.filterCompleted', { count: done }) },
   ];
+
   // Search text. Searches inside the selected filter (all, saved or completed lessons).
   const [query, setQuery] = useState('');
   const trimmedQuery = query.trim();
-  // The chapter list shows only when nothing is filtered or searched.
-  const showChapters = filter === 'all' && !trimmedQuery;
+  const matchesQuery = (lesson: LearnLesson) => !trimmedQuery || matchesLesson(lesson, locale, trimmedQuery);
 
-  // Lessons for the list, in course order.
-  const filteredLessons = showChapters
-    ? []
-    : lessons.filter((lesson) => {
-        if (filter === 'saved' && !progress.saved.includes(lesson.id)) return false;
-        if (filter === 'completed' && !progress.lessons[lesson.id]?.complete) return false;
-        return !trimmedQuery || matchesLesson(lesson, locale, trimmedQuery);
-      });
-  const emptyMessage = trimmedQuery
-    ? t('learn.noMatches')
-    : t(filter === 'saved' ? 'learn.savedEmpty' : 'learn.completedEmpty');
+  // Saved tab shows bookmarked lessons, plus any just un-bookmarked there (greyed out, for undo).
+  const savedIds = [...progress.saved, ...savedOnOpen];
 
-  const openNextLesson = () => {
-    if (nextLesson) router.push(`/(learn)/lesson/${nextLesson.id}?from=library` as Href);
-  };
+  // Saved and Completed: the lessons grouped by chapter, in course order.
+  const lessonGroups = chapters
+    .map((chapter) => ({
+      chapter,
+      lessons: chapter.lessons
+        .flatMap((lessonId) => lessonById.get(lessonId) ?? [])
+        .filter(
+          (lesson) =>
+            (filter === 'saved' ? savedIds.includes(lesson.id) : progress.lessons[lesson.id]?.complete) &&
+            matchesQuery(lesson),
+        ),
+    }))
+    .filter((group) => group.lessons.length > 0);
+
+  // Search results across all chapters, as one flat list.
+  const listLessons = filter === 'all' && trimmedQuery ? lessons.filter(matchesQuery) : [];
+
+  // What an empty list says, plus the one button that helps.
+  const empty = trimmedQuery
+    ? {
+        icon: 'search-outline' as const,
+        title: t('learn.noMatchesTitle', { query: trimmedQuery }),
+        body: t('learn.noMatches'),
+        action: t('learn.clearSearch'),
+        onAction: () => setQuery(''),
+      }
+    : filter === 'saved'
+      ? {
+          icon: 'bookmark-outline' as const,
+          title: t('learn.savedEmptyTitle'),
+          body: t('learn.savedEmpty'),
+          action: t('learn.browseChapters'),
+          onAction: () => chooseFilter('all'),
+        }
+      : {
+          icon: 'checkmark-done-outline' as const,
+          title: t('learn.completedEmptyTitle'),
+          body: t('learn.completedEmpty'),
+          action: startLabel,
+          onAction: openNextLesson,
+        };
 
   return (
     <LearnPage inTabs>
       {/* One readable column, centred on tablets. */}
       <View className="w-full max-w-[680px] self-center">
-        <Text accessibilityRole="header" className="text-h1 font-jakarta-extrabold text-brand-navy">
-          {t('learn.title')}
-        </Text>
-        <Text className="mt-1 text-body font-jakarta text-sub">{t('learn.intro')}</Text>
-
-        {/* Whole-course progress as one small chip */}
-        <View
-          className="mt-3 flex-row items-center gap-1.5 self-start rounded-full bg-surface-soft-aqua px-3 py-1.5"
-          accessible
-          accessibilityRole="progressbar"
-          accessibilityLabel={courseProgressLabel}
-          accessibilityValue={{ min: 0, max: lessons.length, now: done }}
-        >
-          <Ionicons name="school-outline" size={15} color={colors.brand.navy} />
-          <Text className="text-small font-jakarta-bold text-brand-navy">{courseProgressLabel}</Text>
+        {/* Title, with whole-course progress as a ring on the right */}
+        <View className="flex-row items-center gap-4">
+          <View className="min-w-0 flex-1">
+            <Text accessibilityRole="header" className="text-h1 font-jakarta-extrabold text-brand-navy">
+              {t('learn.title')}
+            </Text>
+            <Text className="mt-1 text-body font-jakarta text-sub">{t('learn.intro')}</Text>
+          </View>
+          <View
+            className="items-center"
+            accessible
+            accessibilityRole="progressbar"
+            accessibilityLabel={courseProgressLabel}
+            accessibilityValue={{ min: 0, max: lessons.length, now: done }}
+          >
+            <View importantForAccessibility="no-hide-descendants">
+              <ProfileCompletionRing percentage={(done / lessons.length) * 100} size={58} strokeWidth={6} />
+            </View>
+            <Text className="mt-1 text-tiny font-jakarta-bold text-sub">
+              {t('learn.courseProgressShort', { done, total: lessons.length })}
+            </Text>
+          </View>
         </View>
 
         {/* Up next: the one lesson to continue, or a finished-course message */}
@@ -209,7 +260,7 @@ export default function LearnScreen() {
                   key={key}
                   className={`filter-chip ${active ? 'filter-chip--active' : ''}`}
                   activeOpacity={0.8}
-                  onPress={() => setFilter(key)}
+                  onPress={() => chooseFilter(key)}
                   hitSlop={{ top: 6, bottom: 6 }}
                   accessibilityRole="button"
                   accessibilityState={{ selected: active }}
@@ -221,7 +272,7 @@ export default function LearnScreen() {
           </View>
 
           <View className="mt-5">
-            {showChapters ? (
+            {filter === 'all' && !trimmedQuery ? (
               /* Chapters grouped into stages, each with its own header and done count */
               LEARN_STAGES.map((stage) => {
                 const stageChapters = stage.chapterIds.flatMap((chapterId) => chapterById.get(chapterId) ?? []);
@@ -261,10 +312,71 @@ export default function LearnScreen() {
                   </View>
                 );
               })
-            ) : filteredLessons.length > 0 ? (
-              /* Saved, Completed or search results */
+            ) : filter !== 'all' && lessonGroups.length > 0 ? (
+              /* Saved or Completed: one card per chapter, under a header with the chapter's progress */
+              <View>
+                {!trimmedQuery ? (
+                  <Text className="mb-4 text-small font-jakarta text-sub">
+                    {t(filter === 'saved' ? 'learn.savedHint' : 'learn.completedHint')}
+                  </Text>
+                ) : null}
+                {lessonGroups.map(({ chapter, lessons: groupLessons }) => {
+                  const chapterDone = chapter.lessons.filter((lessonId) => progress.lessons[lessonId]?.complete).length;
+                  const chapterComplete = chapterDone === chapter.lessons.length;
+                  return (
+                    <View key={chapter.id} className="mb-5">
+                      <View className="mb-2.5 flex-row items-center gap-2.5">
+                        <View className="h-8 w-8 items-center justify-center rounded-[10px] bg-surface-soft-aqua">
+                          <Image
+                            source={learnChapterImages[chapter.id]}
+                            className="h-7 w-7"
+                            resizeMode="contain"
+                            accessible={false}
+                          />
+                        </View>
+                        <Text
+                          accessibilityRole="header"
+                          className="flex-1 text-body font-jakarta-extrabold text-brand-navy"
+                          numberOfLines={2}
+                        >
+                          {chapter.title[locale]}
+                        </Text>
+                        {chapterComplete ? (
+                          <View className="flex-row items-center gap-1">
+                            <Ionicons name="checkmark-circle" size={15} color={colors.status.success} />
+                            <Text className="text-small font-jakarta-semibold text-success-text">
+                              {t('learn.chapterComplete')}
+                            </Text>
+                          </View>
+                        ) : (
+                          <Text className="text-small font-jakarta-semibold text-sub">
+                            {t('learn.chapterLessonsDone', { done: chapterDone, total: chapter.lessons.length })}
+                          </Text>
+                        )}
+                      </View>
+                      <View className="card px-4">
+                        {groupLessons.map((lesson, index) => (
+                          <LessonRow
+                            key={lesson.id}
+                            lesson={lesson}
+                            locale={locale}
+                            lessonProgress={progress.lessons[lesson.id]}
+                            showDivider={index > 0}
+                            saved={progress.saved.includes(lesson.id)}
+                            removed={filter === 'saved' && !progress.saved.includes(lesson.id)}
+                            onPress={() => openLesson(lesson.id)}
+                            onToggleSaved={() => toggleBookmark(lesson.id)}
+                          />
+                        ))}
+                      </View>
+                    </View>
+                  );
+                })}
+              </View>
+            ) : listLessons.length > 0 ? (
+              /* Search results: one card, each row with its chapter */
               <View className="card px-4">
-                {filteredLessons.map((lesson, index) => (
+                {listLessons.map((lesson, index) => (
                   <LessonRow
                     key={lesson.id}
                     lesson={lesson}
@@ -272,22 +384,28 @@ export default function LearnScreen() {
                     lessonProgress={progress.lessons[lesson.id]}
                     showDivider={index > 0}
                     saved={progress.saved.includes(lesson.id)}
-                    onPress={() => router.push(`/(learn)/lesson/${lesson.id}?from=library` as Href)}
-                    onToggleSaved={() => update((current) => toggleSaved(current, lesson.id))}
+                    showChapter
+                    onPress={() => openLesson(lesson.id)}
+                    onToggleSaved={() => toggleBookmark(lesson.id)}
                   />
                 ))}
               </View>
             ) : (
-              /* Empty list message */
-              <View className="search-empty pt-8">
+              /* Empty list: what's missing, and one button that helps */
+              <View className="items-center px-6 pt-6">
                 <View className="search-empty__icon">
-                  <Ionicons
-                    name={trimmedQuery ? 'search-outline' : filter === 'saved' ? 'bookmark-outline' : 'checkmark-done-outline'}
-                    size={28}
-                    color={colors.brand.blueDark}
-                  />
+                  <Ionicons name={empty.icon} size={28} color={colors.brand.blueDark} />
                 </View>
-                <Text className="search-empty__body mt-3">{emptyMessage}</Text>
+                <Text className="search-empty__title">{empty.title}</Text>
+                <Text className="search-empty__body">{empty.body}</Text>
+                <TouchableOpacity
+                  className="btn btn--secondary btn--sm mt-5 min-h-12"
+                  activeOpacity={0.8}
+                  onPress={empty.onAction}
+                  accessibilityRole="button"
+                >
+                  <Text className="btn__label btn__label--secondary text-body">{empty.action}</Text>
+                </TouchableOpacity>
               </View>
             )}
           </View>

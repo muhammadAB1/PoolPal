@@ -164,6 +164,22 @@ export function recommendedLesson(current: LearnProgress): LearnLesson | undefin
   return lessons.find((lesson) => !isDone(lesson.id));
 }
 
+/**
+ * The lesson the chapter screen's main button opens:
+ * the last lesson you opened, if it is in this chapter and unfinished,
+ * otherwise the chapter's first unfinished lesson.
+ * Returns undefined when every lesson in the chapter is finished.
+ */
+export function chapterNextLesson(current: LearnProgress, chapter: LearnChapter): LearnLesson | undefined {
+  const isDone = (lessonId: string) => current.lessons[lessonId]?.complete === true;
+  const last = current.last ? lessonById.get(current.last) : undefined;
+
+  if (last && last.chapterId === chapter.id && !isDone(last.id)) return last;
+
+  const nextId = chapter.lessons.find((lessonId) => !isDone(lessonId));
+  return nextId ? lessonById.get(nextId) : undefined;
+}
+
 // ─── Search ──────────────────────────────────────────────────────────────────
 
 /**

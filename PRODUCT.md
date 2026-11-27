@@ -23,7 +23,7 @@ Guidance grounded in the user's own pool. The profile, readings, equipment and p
 ## Operating Context
 
 - Bottom tabs: Dashboard, Pool, Shop, Checklist, Readings. Learn and Profile are hidden tab routes, opened from the dashboard.
-- Learn: 12 chapters, 114 lessons, 4 short cards per lesson, an optional one-question quiz per lesson, bookmarks, search, and per-user progress saved on the device.
+- Learn: 12 chapters, 57 lessons, 4 short cards per lesson, an optional one-question quiz per lesson, bookmarks, search, and per-user progress saved on the device.
 - Other daily tools: weekly care checklist, test-strip readings with treatment plans, problem solver, shop.
 
 ## Capabilities and Constraints
@@ -43,7 +43,7 @@ Guidance grounded in the user's own pool. The profile, readings, equipment and p
 
 ## Evidence on Hand
 
-- Learn curriculum: `data/learnCurriculum.ts` (12 chapters, 114 lessons, 456 cards, in English and Spanish).
+- Learn curriculum: `data/learnCurriculum.ts` (12 chapters, 57 lessons, 228 cards, in English and Spanish).
 - Illustrations: 12 chapter illustrations in `assets/graphics/learn/chapters/` and 86 lesson diagrams in `assets/graphics/learn/diagrams/`.
 - Screen design references: `assets/screen_*.png`. `screen_18_learn.png` was drawn for an earlier video/PDF + Pro concept that does not match the current curriculum.
 - There are no testimonials, ratings, user counts or outcome metrics. Do not invent any.

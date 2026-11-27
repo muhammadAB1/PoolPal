@@ -1,16 +1,15 @@
-import BackLink from '@/components/learn/BackLink';
-import ChapterArt from '@/components/learn/ChapterArt';
 import LearnPage from '@/components/learn/LearnPage';
 import LessonRow from '@/components/learn/LessonRow';
-import ProgressBar from '@/components/learn/ProgressBar';
-import ScreenTitle from '@/components/learn/ScreenTitle';
-import { chapterById, contentLocale, lessonById, toggleSaved } from '@/data/learn';
+import { icons, learnChapterImages } from '@/constants/images';
+import { colors, shadow } from '@/constants/theme';
+import { chapterById, chapterNextLesson, chapterNumberById, contentLocale, lessonById, toggleSaved } from '@/data/learn';
 import { useLearn } from '@/providers/LearnProvider';
+import { Ionicons } from '@expo/vector-icons';
 import { Redirect, useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Text, View } from 'react-native';
+import { Image, Text, TouchableOpacity, View } from 'react-native';
 
-/** One chapter: its progress and the list of its lessons. */
+/** One chapter: its card (progress and the button to the next lesson), then the list of its lessons. */
 export default function ChapterScreen() {
   const { t, i18n } = useTranslation();
   const router = useRouter();
@@ -23,42 +22,121 @@ export default function ChapterScreen() {
   if (!chapter) return <Redirect href={'/(tabs)/learn' as Href} />;
 
   const chapterLessons = chapter.lessons.flatMap((lessonId) => lessonById.get(lessonId) ?? []);
+  const total = chapterLessons.length;
   const done = chapterLessons.filter((lesson) => progress.lessons[lesson.id]?.complete).length;
+  const progressLabel = t('learn.chapterProgress', { done, total });
+
+  // The main button: the next unfinished lesson. "Start chapter" until any lesson here is opened.
+  const nextLesson = chapterNextLesson(progress, chapter);
+  const started = chapterLessons.some((lesson) => progress.lessons[lesson.id]);
 
   const goBack = () => {
     if (router.canGoBack()) router.back();
     else router.replace('/(tabs)/learn' as Href);
   };
+  const openLesson = (lessonId: string) => router.push(`/(learn)/lesson/${lessonId}` as Href);
 
   return (
     <LearnPage>
-      <BackLink label={t('learn.backLibrary')} onPress={goBack} />
+      {/* One readable column, centred on tablets. */}
+      <View className="w-full max-w-[680px] self-center">
+        <TouchableOpacity
+          className="icon-btn self-start"
+          style={shadow.card}
+          activeOpacity={0.7}
+          onPress={goBack}
+          accessibilityRole="button"
+          accessibilityLabel={t('learn.back')}
+        >
+          <Image source={icons.backArrow} className="h-5 w-5" resizeMode="contain" />
+        </TouchableOpacity>
 
-      <View className="flex-row items-start gap-3">
-        <ChapterArt chapterId={chapter.id} />
-        <ScreenTitle title={chapter.title[locale]} description={chapter.description[locale]} />
-      </View>
+        {/* Chapter card: title, what it covers, progress and the next step */}
+        <View className="mt-4 rounded-[20px] border border-[#C9E8F7] bg-surface-soft-aqua p-4">
+          <View className="flex-row items-start gap-3.5">
+            <View className="min-w-0 flex-1">
+              <Text accessibilityRole="header" className="text-h2 font-jakarta-extrabold text-brand-navy">
+                {chapter.title[locale]}
+              </Text>
+              <Text className="mt-1 text-small font-jakarta-semibold text-sub">
+                {t('learn.chapterMeta', { number: chapterNumberById.get(chapter.id) ?? 1, count: total })}
+              </Text>
+            </View>
+            <View className="h-[72px] w-[72px] shrink-0 items-center justify-center rounded-2xl bg-surface-white">
+              {/* Decoration only: the title next to it is what screen readers read. */}
+              <Image
+                source={learnChapterImages[chapter.id]}
+                className="h-16 w-16"
+                resizeMode="contain"
+                accessible={false}
+              />
+            </View>
+          </View>
 
-      <View className="gap-[6px] rounded-2xl border border-[#D9E7EB] bg-white p-3">
-        <Text className="text-[13px] leading-[19px] text-[#48636E]">
-          {t('learn.lessonsCompletedCount', { done, total: chapterLessons.length })}
-        </Text>
-        <ProgressBar label={t('learn.progress')} value={done} total={chapterLessons.length} />
-      </View>
+          <Text className="mt-3 text-body font-jakarta text-charcoal">{chapter.description[locale]}</Text>
 
-      <View className="rounded-2xl border border-[#D9E7EB] bg-white px-[10px]">
-        {chapterLessons.map((lesson, index) => (
-          <LessonRow
-            key={lesson.id}
-            lesson={lesson}
-            locale={locale}
-            lessonProgress={progress.lessons[lesson.id]}
-            showDivider={index > 0}
-            saved={progress.saved.includes(lesson.id)}
-            onPress={() => router.push(`/(learn)/lesson/${lesson.id}` as Href)}
-            onToggleSaved={() => update((current) => toggleSaved(current, lesson.id))}
-          />
-        ))}
+          {/* One bar part per lesson, filled for each finished lesson (in list order) */}
+          <View
+            className="mt-4 flex-row items-center gap-3"
+            accessible
+            accessibilityRole="progressbar"
+            accessibilityLabel={progressLabel}
+            accessibilityValue={{ min: 0, max: total, now: done }}
+          >
+            <View className="flex-1 flex-row gap-1">
+              {chapterLessons.map((lesson) => (
+                <View
+                  key={lesson.id}
+                  className={`h-1.5 flex-1 rounded-full ${
+                    progress.lessons[lesson.id]?.complete ? 'bg-brand-blue' : 'bg-[#C9E8F7]'
+                  }`}
+                />
+              ))}
+            </View>
+            <Text className="text-small font-jakarta-semibold text-sub">{progressLabel}</Text>
+          </View>
+
+          {nextLesson ? (
+            <>
+              <Text className="mt-4 text-small font-jakarta text-sub" numberOfLines={1}>
+                {t('learn.nextUp', { title: nextLesson.title[locale] })}
+              </Text>
+              <TouchableOpacity
+                className="btn btn--primary mt-2 min-h-[50px] gap-2"
+                activeOpacity={0.85}
+                onPress={() => openLesson(nextLesson.id)}
+                accessibilityRole="button"
+              >
+                <Text className="btn__label btn__label--primary">
+                  {t(started ? 'learn.continueChapter' : 'learn.startChapter')}
+                </Text>
+                <Ionicons name="arrow-forward" size={18} color={colors.surface.white} />
+              </TouchableOpacity>
+            </>
+          ) : (
+            <View className="mt-4 flex-row items-center gap-2 border-t border-[#C9E8F7] pt-3">
+              <Ionicons name="checkmark-circle" size={18} color={colors.status.success} />
+              <Text className="text-body font-jakarta-bold text-success-text">{t('learn.chapterComplete')}</Text>
+            </View>
+          )}
+        </View>
+
+        {/* Lessons in this chapter */}
+        <Text className="section__title mt-8">{t('learn.lessonsTitle')}</Text>
+        <View className="card mt-3 px-4">
+          {chapterLessons.map((lesson, index) => (
+            <LessonRow
+              key={lesson.id}
+              lesson={lesson}
+              locale={locale}
+              lessonProgress={progress.lessons[lesson.id]}
+              showDivider={index > 0}
+              saved={progress.saved.includes(lesson.id)}
+              onPress={() => openLesson(lesson.id)}
+              onToggleSaved={() => update((current) => toggleSaved(current, lesson.id))}
+            />
+          ))}
+        </View>
       </View>
     </LearnPage>
   );
