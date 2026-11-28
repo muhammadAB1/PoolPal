@@ -1325,6 +1325,9 @@ export const en = {
     unsave: 'Remove bookmark',
 
     // Lesson reader
+    lessonInChapter: 'Lesson {{number}} in {{chapter}}',
+    stepPosition: 'Step {{current}} of {{total}}',
+    nextStep: 'Next step',
     cardPosition: 'Card {{current}} / {{total}}',
     cardNumber: 'Card {{number}}',
     previous: 'Previous',
@@ -2760,6 +2763,9 @@ export const es = {
     unsave: 'Quitar de guardadas',
 
     // Lesson reader
+    lessonInChapter: 'Lección {{number}} de {{chapter}}',
+    stepPosition: 'Paso {{current}} de {{total}}',
+    nextStep: 'Siguiente paso',
     cardPosition: 'Ficha {{current}} / {{total}}',
     cardNumber: 'Ficha {{number}}',
     previous: 'Anterior',
