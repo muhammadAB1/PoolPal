@@ -3,29 +3,95 @@ import AskTopBar from '@/components/ask/AskTopBar';
 import ChatMessageRow from '@/components/ask/ChatMessageRow';
 import ThinkingBubbles from '@/components/ask/ThinkingBubbles';
 import { colors } from '@/constants/theme';
-import { useAsk } from '@/providers/AskProvider';
+import { NEW_CHAT_ID, newMessageId, type ChatMessage } from '@/data/askPoolTonic';
+import { askPoolTonic, fetchChat } from '@/data/askPoolTonicMock';
+import { useKeyboardLift } from '@/hooks/useKeyboardLift';
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Keyboard, KeyboardAvoidingView, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Keyboard,
+  ScrollView,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-/** One Ask PoolTonic chat. Opened from the Ask home screen (app/(ask)/ask.tsx). */
+type LoadStatus = 'loading' | 'ready' | 'missing' | 'error';
+
+/**
+ * One Ask PoolTonic chat.
+ * - /chat/<id> opens a saved chat.
+ * - /chat/new?question=... starts a new chat with that question (from Ask home).
+ */
 export default function ChatScreen() {
   const { t } = useTranslation();
   const router = useRouter();
-  const { chatId } = useLocalSearchParams<{ chatId: string }>();
-  const { chats, sendingIds, ask, retry } = useAsk();
-  const [draft, setDraft] = useState('');
+  const params = useLocalSearchParams<{ chatId: string; question?: string }>();
+  const isNew = params.chatId === NEW_CHAT_ID;
+
+  // A new chat has no id until its first answer is saved.
+  const [chatId, setChatId] = useState<string | null>(isNew ? null : params.chatId);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [status, setStatus] = useState<LoadStatus>(isNew ? 'ready' : 'loading');
+  const [loadAttempt, setLoadAttempt] = useState(0);
+  const [sending, setSending] = useState(false);
   const scrollRef = useRef<ScrollView>(null);
+  // Lifts the input bar above the keyboard while it's open.
+  const keyboardLift = useKeyboardLift();
 
-  const chat = chats.find((item) => item.id === chatId);
-  const sending = chat ? sendingIds.includes(chat.id) : false;
+  // Open a saved chat (and again on "Try again").
+  useEffect(() => {
+    if (isNew) return;
+    let active = true;
+    setStatus('loading');
+    fetchChat(params.chatId)
+      .then((chat) => {
+        if (!active) return;
+        if (chat) {
+          setMessages(chat.messages);
+          setStatus('ready');
+        } else {
+          setStatus('missing');
+        }
+      })
+      .catch(() => {
+        if (active) setStatus('error');
+      });
+    return () => {
+      active = false;
+    };
+  }, [isNew, params.chatId, loadAttempt]);
 
-  // Follow-up chips show only under the latest answer, and not while a new one is on its way.
-  const lastMessage = chat?.messages[chat.messages.length - 1];
-  const suggestionsFor = !sending && lastMessage?.role === 'assistant' ? lastMessage.id : null;
+  /** Asks PoolTonic one question and adds the answer, or marks the question "Not sent". */
+  const requestAnswer = useCallback(async (question: ChatMessage, currentChatId: string | null) => {
+    setSending(true);
+    try {
+      const result = await askPoolTonic({ chatId: currentChatId, question: question.text });
+      setChatId(result.chatId);
+      setMessages((current) => [...current, result.answer]);
+    } catch {
+      setMessages((current) =>
+        current.map((message) => (message.id === question.id ? { ...message, failed: true } : message)),
+      );
+    } finally {
+      setSending(false);
+    }
+  }, []);
+
+  // A new chat sends the question it was opened with, once.
+  const firstQuestion = isNew ? params.question?.trim() : undefined;
+  const askedFirst = useRef(false);
+  useEffect(() => {
+    if (!firstQuestion || askedFirst.current) return;
+    askedFirst.current = true;
+    const message: ChatMessage = { id: newMessageId(), role: 'user', text: firstQuestion };
+    setMessages([message]);
+    void requestAnswer(message, null);
+  }, [firstQuestion, requestAnswer]);
 
   // Keep the latest message in view when the keyboard opens.
   useEffect(() => {
@@ -35,18 +101,32 @@ export default function ChatScreen() {
     return () => subscription.remove();
   }, []);
 
-  const send = (text: string) => {
-    if (!chat || !text.trim() || sending) return;
-    ask(chat.id, text);
-    setDraft('');
+  const ask = (text: string) => {
+    const question = text.trim();
+    if (!question || sending) return;
+    const message: ChatMessage = { id: newMessageId(), role: 'user', text: question };
+    setMessages((current) => [...current, message]);
+    void requestAnswer(message, chatId);
   };
+
+  // A failed question moves to the bottom so its answer lands right under it.
+  const retry = (failed: ChatMessage) => {
+    if (sending) return;
+    const message: ChatMessage = { ...failed, failed: false };
+    setMessages((current) => [...current.filter((item) => item.id !== failed.id), message]);
+    void requestAnswer(message, chatId);
+  };
+
+  // Follow-up chips show only under the latest answer, and not while a new one is on its way.
+  const lastMessage = messages[messages.length - 1];
+  const suggestionsFor = !sending && lastMessage?.role === 'assistant' ? lastMessage.id : null;
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.surface.white }} edges={['top', 'left', 'right', 'bottom']}>
-      <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.surface.bg }} behavior="padding">
+      <View style={{ flex: 1, backgroundColor: colors.surface.bg, paddingBottom: keyboardLift }}>
         <AskTopBar fallback={'/ask' as Href} />
 
-        {chat ? (
+        {status === 'ready' ? (
           <>
             <ScrollView
               ref={scrollRef}
@@ -57,38 +137,48 @@ export default function ChatScreen() {
               showsVerticalScrollIndicator={false}
               onContentSizeChange={() => scrollRef.current?.scrollToEnd({ animated: true })}
             >
-              {chat.messages.map((message) => (
+              {messages.map((message) => (
                 <ChatMessageRow
                   key={message.id}
                   message={message}
                   showSuggestions={message.id === suggestionsFor}
-                  onAsk={send}
-                  onRetry={(failed) => retry(chat.id, failed)}
+                  onAsk={ask}
+                  onRetry={retry}
                 />
               ))}
               {sending ? <ThinkingBubbles /> : null}
             </ScrollView>
 
-            <AskComposer value={draft} onChangeText={setDraft} onSend={() => send(draft)} sending={sending} />
+            <AskComposer onSend={ask} sending={sending} />
           </>
+        ) : status === 'loading' ? (
+          <View className="flex-1 items-center justify-center">
+            <ActivityIndicator color={colors.brand.blue} accessibilityLabel={t('ask.loadingChat')} />
+          </View>
         ) : (
-          /* The chat is gone, e.g. the app was restarted or the user signed out. */
-          <View className="flex-1 items-center justify-center px-8">
+          /* Deleted, or couldn't load */
+          <View className="search-empty flex-1">
             <View className="search-empty__icon">
-              <Ionicons name="chatbubbles-outline" size={28} color={colors.brand.blueDark} />
+              <Ionicons
+                name={status === 'error' ? 'cloud-offline-outline' : 'chatbubbles-outline'}
+                size={28}
+                color={colors.brand.blueDark}
+              />
             </View>
-            <Text className="search-empty__body mt-4">{t('ask.chatMissing')}</Text>
+            <Text className="ask-empty__body">{t(status === 'error' ? 'ask.loadChatError' : 'ask.chatMissing')}</Text>
             <TouchableOpacity
               className="btn btn--secondary btn--sm mt-5 min-h-12"
               activeOpacity={0.8}
-              onPress={() => router.replace('/ask' as Href)}
+              onPress={() => (status === 'error' ? setLoadAttempt((count) => count + 1) : router.replace('/ask' as Href))}
               accessibilityRole="button"
             >
-              <Text className="btn__label btn__label--secondary text-body">{t('ask.backToAsk')}</Text>
+              <Text className="btn__label btn__label--secondary">
+                {t(status === 'error' ? 'ask.tryAgain' : 'ask.backToAsk')}
+              </Text>
             </TouchableOpacity>
           </View>
         )}
-      </KeyboardAvoidingView>
+      </View>
     </SafeAreaView>
   );
 }

@@ -1,43 +1,73 @@
 import AskComposer from '@/components/ask/AskComposer';
+import AskGreeting from '@/components/ask/AskGreeting';
 import AskTopBar from '@/components/ask/AskTopBar';
-import AskWelcome from '@/components/ask/AskWelcome';
+import RecentChats from '@/components/ask/RecentChats';
+import StarterQuestions from '@/components/ask/StarterQuestions';
 import { colors } from '@/constants/theme';
+import { NEW_CHAT_ID, RECENT_CHATS_ON_HOME, type ChatSummary } from '@/data/askPoolTonic';
+import { fetchChats } from '@/data/askPoolTonicMock';
+import { useDeleteChat } from '@/hooks/useDeleteChat';
+import { useKeyboardLift } from '@/hooks/useKeyboardLift';
 import { getFirstName } from '@/lib/user';
-import { useAsk } from '@/providers/AskProvider';
 import { useAuth } from '@/providers/AuthProvider';
 import { usePool } from '@/providers/PoolProvider';
 import { useTestStrips } from '@/providers/TestStripProvider';
-import { useRouter, type Href } from 'expo-router';
-import { useState } from 'react';
-import { KeyboardAvoidingView, ScrollView } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { useFocusEffect, useRouter, type Href } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 /**
- * Ask PoolTonic home, opened from the dashboard.
- * Shows the pool answers are based on, this session's chats and starter questions.
- * Asking anything here starts a new chat and opens it (app/(ask)/chat/[chatId].tsx).
+ * Ask PoolTonic home, opened from the dashboard. Top to bottom:
+ * greeting and pool details, your newest chats, starter questions, safety note,
+ * and the question field that starts a new chat.
  */
 export default function AskHomeScreen() {
+  const { t } = useTranslation();
   const router = useRouter();
   const { name } = useAuth();
   const { pools } = usePool();
   const { latestReading } = useTestStrips();
-  const { chats, sendingIds, startChat } = useAsk();
-  const [draft, setDraft] = useState('');
+
+  const [recentChats, setRecentChats] = useState<ChatSummary[] | null>(null);
+  const [totalChats, setTotalChats] = useState(0);
+  const [loadFailed, setLoadFailed] = useState(false);
+  // Lifts the input bar above the keyboard while it's open.
+  const keyboardLift = useKeyboardLift();
+
+  const loadChats = useCallback(async () => {
+    setLoadFailed(false);
+    try {
+      const { chats, total } = await fetchChats({ limit: RECENT_CHATS_ON_HOME });
+      setRecentChats(chats);
+      setTotalChats(total);
+    } catch {
+      setLoadFailed(true);
+    }
+  }, []);
+
+  // Reload every time this screen shows, so a chat you just had is at the top.
+  useFocusEffect(
+    useCallback(() => {
+      void loadChats();
+    }, [loadChats]),
+  );
+
+  const confirmDelete = useDeleteChat(() => void loadChats());
 
   const openChat = (chatId: string) => router.push(`/chat/${chatId}` as Href);
 
-  const ask = (text: string) => {
+  const startChat = (text: string) => {
     const question = text.trim();
     if (!question) return;
-    const chatId = startChat(question);
-    setDraft('');
-    openChat(chatId);
+    router.push(`/chat/${NEW_CHAT_ID}?question=${encodeURIComponent(question)}` as Href);
   };
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.surface.white }} edges={['top', 'left', 'right', 'bottom']}>
-      <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.surface.bg }} behavior="padding">
+      <View style={{ flex: 1, backgroundColor: colors.surface.bg, paddingBottom: keyboardLift }}>
         <AskTopBar fallback={'/(tabs)/dashboard' as Href} />
 
         <ScrollView
@@ -47,19 +77,31 @@ export default function AskHomeScreen() {
           keyboardDismissMode="interactive"
           showsVerticalScrollIndicator={false}
         >
-          <AskWelcome
-            firstName={getFirstName(name)}
-            pool={pools}
-            latestReading={latestReading}
-            chats={chats}
-            sendingIds={sendingIds}
-            onOpenChat={openChat}
-            onAsk={ask}
-          />
+          <View className="gap-5">
+            <AskGreeting firstName={getFirstName(name)} pool={pools} latestReading={latestReading} />
+
+            <RecentChats
+              chats={recentChats}
+              total={totalChats}
+              failed={loadFailed}
+              onRetry={() => void loadChats()}
+              onOpen={openChat}
+              onDelete={confirmDelete}
+              onSeeAll={() => router.push('/chats' as Href)}
+              onSearch={() => router.push('/chats?search=1' as Href)}
+            />
+
+            <StarterQuestions pool={pools} latestReading={latestReading} onAsk={startChat} />
+
+            <View className="ask-safety">
+              <Ionicons name="shield-checkmark-outline" size={20} color="#92400E" />
+              <Text className="ask-safety__text">{t('ask.safety')}</Text>
+            </View>
+          </View>
         </ScrollView>
 
-        <AskComposer value={draft} onChangeText={setDraft} onSend={() => ask(draft)} sending={false} />
-      </KeyboardAvoidingView>
+        <AskComposer onSend={startChat} sending={false} />
+      </View>
     </SafeAreaView>
   );
 }

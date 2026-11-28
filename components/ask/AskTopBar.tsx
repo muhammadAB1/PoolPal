@@ -9,10 +9,14 @@ import { Image, Text, TouchableOpacity, View } from 'react-native';
 type AskTopBarProps = {
   /** Where Back goes if there is no screen to go back to (for example, opened from a link). */
   fallback: Href;
+  /** Replaces "Ask PoolTonic", e.g. "Your chats". */
+  title?: string;
+  /** Replaces "For Backyard Pool". */
+  subtitle?: string;
 };
 
-/** Top bar of the Ask screens: back, PoolTonic's mark, title and the pool it answers for. */
-export default function AskTopBar({ fallback }: AskTopBarProps) {
+/** Top bar of the Ask screens: back, PoolTonic's mark, title and (by default) the pool it answers for. */
+export default function AskTopBar({ fallback, title, subtitle }: AskTopBarProps) {
   const { t } = useTranslation();
   const router = useRouter();
   const { pools } = usePool();
@@ -36,10 +40,10 @@ export default function AskTopBar({ fallback }: AskTopBarProps) {
       <Image source={askImages.mark} className="h-10 w-10" resizeMode="contain" accessible={false} />
       <View className="min-w-0 flex-1">
         <Text accessibilityRole="header" className="ask-bar__title" numberOfLines={1}>
-          {t('ask.title')}
+          {title ?? t('ask.title')}
         </Text>
         <Text className="ask-bar__subtitle" numberOfLines={1}>
-          {pools?.pool_name ? t('ask.subtitlePool', { name: pools.pool_name }) : t('ask.subtitle')}
+          {subtitle ?? (pools?.pool_name ? t('ask.subtitlePool', { name: pools.pool_name }) : t('ask.subtitle'))}
         </Text>
       </View>
     </View>

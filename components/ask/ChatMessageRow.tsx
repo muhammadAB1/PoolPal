@@ -37,8 +37,8 @@ export default function ChatMessageRow({ message, showSuggestions, onAsk, onRetr
             accessibilityLabel={`${t('ask.notSent')} ${t('ask.tryAgain')}`}
           >
             <Ionicons name="refresh" size={16} color={colors.brand.blueDark} />
-            <Text className="text-small font-jakarta-semibold text-sub">{t('ask.notSent')}</Text>
-            <Text className="text-small font-jakarta-bold text-[#285C66]">{t('ask.tryAgain')}</Text>
+            <Text className="text-[13.5px] leading-[19px] font-jakarta-semibold text-sub">{t('ask.notSent')}</Text>
+            <Text className="text-[13.5px] leading-[19px] font-jakarta-bold text-[#285C66]">{t('ask.tryAgain')}</Text>
           </TouchableOpacity>
         ) : null}
       </View>

@@ -1381,12 +1381,38 @@ export const en = {
     starterReading: 'My {{test}} is {{value}} ({{status}}). What should I do?',
     safety: 'Safety first: always follow the product label, and keep pool chemicals away from children.',
 
-    // Your chats
+    // Your chats (Ask home and the full list)
     yourChats: 'Your chats',
-    chatsNote: 'Chats stay here until you close the app.',
-    thinkingPreview: 'PoolTonic is thinking…',
-    chatMissing: 'This chat isn’t here anymore. Chats are cleared when the app closes.',
+    allChatsSubtitle: 'Newest first',
+    search: 'Search',
+    searchChats: 'Search your chats',
+    clearSearch: 'Clear search',
+    seeAll: 'See all chats ({{number}})',
+    sections: {
+      today: 'Today',
+      yesterday: 'Yesterday',
+      thisWeek: 'Earlier this week',
+      older: 'Older',
+    },
+    noMatchesTitle: 'No chats match “{{query}}”',
+    noMatches: 'Try a different word from the question or the answer.',
+    noChatsTitle: 'No chats yet',
+    noChats: 'Questions you ask PoolTonic will show up here.',
+    loadingChats: 'Loading your chats',
+    loadError: 'Your chats couldn’t be loaded.',
+    loadingChat: 'Loading this chat',
+    loadChatError: 'This chat couldn’t be loaded.',
+    chatMissing: 'This chat isn’t here anymore. It may have been deleted.',
     backToAsk: 'Back to Ask PoolTonic',
+
+    // Deleting a chat
+    deleteTitle: 'Delete this chat?',
+    deleteBody: '“{{title}}” will be removed for good.',
+    delete: 'Delete',
+    cancel: 'Cancel',
+    deleteFailed: 'The chat couldn’t be deleted. Please try again.',
+    deleteHint: 'Press and hold to delete',
+    deleteTip: 'Press and hold a chat to delete it.',
 
     // Messages
     youSaid: 'You: {{text}}',
@@ -2787,12 +2813,38 @@ export const es = {
     starterReading: 'Mi {{test}} está en {{value}} ({{status}}). ¿Qué debo hacer?',
     safety: 'La seguridad primero: sigue siempre la etiqueta del producto y mantén los químicos fuera del alcance de los niños.',
 
-    // Your chats
+    // Your chats (Ask home and the full list)
     yourChats: 'Tus chats',
-    chatsNote: 'Los chats se quedan aquí hasta que cierres la app.',
-    thinkingPreview: 'PoolTonic está pensando…',
-    chatMissing: 'Este chat ya no está disponible. Los chats se borran al cerrar la app.',
+    allChatsSubtitle: 'Los más recientes primero',
+    search: 'Buscar',
+    searchChats: 'Busca en tus chats',
+    clearSearch: 'Borrar búsqueda',
+    seeAll: 'Ver todos los chats ({{number}})',
+    sections: {
+      today: 'Hoy',
+      yesterday: 'Ayer',
+      thisWeek: 'Esta semana',
+      older: 'Anteriores',
+    },
+    noMatchesTitle: 'Ningún chat coincide con “{{query}}”',
+    noMatches: 'Prueba con otra palabra de la pregunta o de la respuesta.',
+    noChatsTitle: 'Aún no hay chats',
+    noChats: 'Las preguntas que hagas a PoolTonic aparecerán aquí.',
+    loadingChats: 'Cargando tus chats',
+    loadError: 'No se pudieron cargar tus chats.',
+    loadingChat: 'Cargando este chat',
+    loadChatError: 'No se pudo cargar este chat.',
+    chatMissing: 'Este chat ya no está disponible. Puede que se haya eliminado.',
     backToAsk: 'Volver a PoolTonic',
+
+    // Deleting a chat
+    deleteTitle: '¿Eliminar este chat?',
+    deleteBody: '“{{title}}” se eliminará para siempre.',
+    delete: 'Eliminar',
+    cancel: 'Cancelar',
+    deleteFailed: 'No se pudo eliminar el chat. Inténtalo de nuevo.',
+    deleteHint: 'Mantén pulsado para eliminar',
+    deleteTip: 'Mantén pulsado un chat para eliminarlo.',
 
     // Messages
     youSaid: 'Tú: {{text}}',

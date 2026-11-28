@@ -453,11 +453,11 @@
   }
 
   .ask-bar__title {
-    @apply text-h3 font-jakarta-extrabold text-brand-navy;
+    @apply text-[18px] leading-[23px] font-jakarta-extrabold text-brand-navy;
   }
 
   .ask-bar__subtitle {
-    @apply text-small font-jakarta-semibold text-sub mt-0.5;
+    @apply text-[13.5px] leading-[19px] font-jakarta-semibold text-sub mt-0.5;
   }
 
   /* The pool answers are based on (same look as the dashboard's pool card) */
@@ -474,7 +474,7 @@
   }
 
   .ask-pool__reading-label {
-    @apply text-small font-jakarta-bold text-charcoal;
+    @apply text-[13.5px] leading-[19px] font-jakarta-bold text-charcoal;
   }
 
   .ask-pool__dot {
@@ -495,7 +495,7 @@
   }
 
   .ask-starter__label {
-    @apply min-w-0 flex-1 text-body font-jakarta-semibold text-brand-navy;
+    @apply min-w-0 flex-1 text-[15px] leading-[21px] font-jakarta-semibold text-brand-navy;
   }
 
   /* "Your chats": one row per chat this session */
@@ -504,19 +504,64 @@
   }
 
   .ask-chat-row__title {
-    @apply min-w-0 flex-1 text-body font-jakarta-bold text-brand-navy;
+    @apply min-w-0 flex-1 text-[15px] leading-[21px] font-jakarta-bold text-brand-navy;
   }
 
   .ask-chat-row__time {
-    @apply text-small font-jakarta text-sub;
+    @apply text-[13px] leading-[18px] font-jakarta text-sub;
   }
 
   .ask-chat-row__preview {
-    @apply mt-0.5 text-small font-jakarta text-sub;
+    @apply mt-0.5 text-[13.5px] leading-[19px] font-jakarta text-sub;
   }
 
-  .ask-chat-row__preview--thinking {
-    @apply font-jakarta-semibold text-[#285C66];
+  /* Small "Search" pill beside the "Your chats" heading */
+  .ask-search-btn {
+    @apply min-h-11 flex-row items-center gap-1.5 rounded-full border border-border-default bg-surface-white px-3.5;
+  }
+
+  .ask-search-btn__label {
+    @apply text-[13.5px] leading-[19px] font-jakarta-bold text-brand-navy;
+  }
+
+  /* Last row of the home list: "See all chats (30)" */
+  .ask-see-all {
+    @apply min-h-13 flex-row items-center justify-between gap-3 border-t border-border-default py-3;
+  }
+
+  .ask-see-all__label {
+    @apply text-[15px] leading-[21px] font-jakarta-bold text-[#285C66];
+  }
+
+  /* Grey placeholder bar while chats load */
+  .ask-skeleton {
+    @apply rounded-full bg-border-default;
+  }
+
+  /* Full chat list: a group label, then the group's rows drawn as one card */
+  .ask-section-label {
+    @apply mb-2 mt-4 text-[13.5px] leading-[19px] font-jakarta-bold text-sub;
+  }
+
+  .ask-list-card {
+    @apply border-x border-border-default bg-surface-white px-4;
+  }
+
+  .ask-list-card--first {
+    @apply rounded-t-2xl border-t;
+  }
+
+  .ask-list-card--last {
+    @apply rounded-b-2xl border-b;
+  }
+
+  /* Empty and error messages on the Ask screens (one step bigger than the shared search-empty text) */
+  .ask-empty__title {
+    @apply mt-4 text-center text-[17px] leading-[24px] font-jakarta-extrabold text-brand-navy;
+  }
+
+  .ask-empty__body {
+    @apply mt-1.5 text-center text-[15px] leading-[21px] font-jakarta text-sub;
   }
 
   .ask-safety {
@@ -524,7 +569,7 @@
   }
 
   .ask-safety__text {
-    @apply min-w-0 flex-1 text-small font-jakarta-semibold text-[#92400E];
+    @apply min-w-0 flex-1 text-[13.5px] leading-[19px] font-jakarta-semibold text-[#92400E];
   }
 
   /* Messages */
@@ -533,7 +578,7 @@
   }
 
   .ask-bubble__text {
-    @apply text-[15px] leading-[22px] font-jakarta text-surface-white;
+    @apply text-[16px] leading-[24px] font-jakarta text-surface-white;
   }
 
   .ask-answer {
@@ -541,19 +586,19 @@
   }
 
   .ask-answer__text {
-    @apply text-[15px] leading-[22px] font-jakarta text-charcoal;
+    @apply text-[16px] leading-[24px] font-jakarta text-charcoal;
   }
 
   .ask-answer__bullet {
-    @apply mt-[8px] h-1.5 w-1.5 rounded-full bg-brand-blue-dark;
+    @apply mt-[9px] h-1.5 w-1.5 rounded-full bg-brand-blue-dark;
   }
 
   .ask-answer__step {
-    @apply mt-px h-5 w-5 items-center justify-center rounded-full bg-surface-soft-aqua;
+    @apply mt-0.5 h-5 w-5 items-center justify-center rounded-full bg-surface-soft-aqua;
   }
 
   .ask-answer__step-label {
-    @apply text-tiny font-jakarta-extrabold text-[#285C66];
+    @apply text-[11.5px] leading-[14px] font-jakarta-extrabold text-[#285C66];
   }
 
   .ask-avatar {
@@ -566,7 +611,7 @@
   }
 
   .ask-chip__label {
-    @apply text-small font-jakarta-bold text-brand-navy;
+    @apply text-[13.5px] leading-[19px] font-jakarta-bold text-brand-navy;
   }
 
   /* Composer pinned to the bottom */

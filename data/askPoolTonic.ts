@@ -23,7 +23,7 @@ export type ChatMessage = {
   failed?: boolean;
 };
 
-/** One conversation. The user can have several chats while the app is open. */
+/** One conversation with all its messages. */
 export type Chat = {
   id: string;
   /** The first question, used as the chat's name in "Your chats". */
@@ -32,6 +32,54 @@ export type Chat = {
   /** When the last message was added (milliseconds). The newest chat is listed first. */
   updatedAt: number;
 };
+
+/** What a chat list row needs: the chat's name, its latest message and when it changed. */
+export type ChatSummary = {
+  id: string;
+  title: string;
+  lastMessage: { role: ChatMessage['role']; text: string } | null;
+  updatedAt: number;
+};
+
+/** The chat id in the link for a chat that doesn't exist yet: /chat/new?question=... */
+export const NEW_CHAT_ID = 'new';
+
+/** How many chats the Ask home screen lists before "See all". */
+export const RECENT_CHATS_ON_HOME = 3;
+
+/** Groups for the full chat list, newest first. Text lives in translations under ask.sections. */
+export type ChatSectionKey = 'today' | 'yesterday' | 'thisWeek' | 'older';
+
+const DAY_MS = 86_400_000;
+
+function startOfDay(date: Date) {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+}
+
+function sectionFor(updatedAt: number, now: Date): ChatSectionKey {
+  const today = startOfDay(now);
+  if (updatedAt >= today) return 'today';
+  if (updatedAt >= today - DAY_MS) return 'yesterday';
+  if (updatedAt >= today - 6 * DAY_MS) return 'thisWeek';
+  return 'older';
+}
+
+/** Splits chats (already newest first) into Today, Yesterday, This week and Older. Empty groups are left out. */
+export function chatSections(chats: ChatSummary[], now = new Date()) {
+  const keys: ChatSectionKey[] = ['today', 'yesterday', 'thisWeek', 'older'];
+  return keys
+    .map((key) => ({ key, data: chats.filter((chat) => sectionFor(chat.updatedAt, now) === key) }))
+    .filter((section) => section.data.length > 0);
+}
+
+/** "2:41 PM" for today, "Tue" for this week, "Nov 12" before that. */
+export function chatTimeLabel(updatedAt: number, locale: string, now = new Date()) {
+  const date = new Date(updatedAt);
+  const section = sectionFor(updatedAt, now);
+  if (section === 'today') return date.toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' });
+  if (section === 'yesterday' || section === 'thisWeek') return date.toLocaleDateString(locale, { weekday: 'short' });
+  return date.toLocaleDateString(locale, { month: 'short', day: 'numeric' });
+}
 
 /** A unique enough id for a chat or a message in this session. */
 export function newMessageId() {
