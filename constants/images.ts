@@ -21,6 +21,7 @@ import poolPalLogoLightBg from '../assets/graphics/pool_pal_logo_light_bg.png';
 import testKitCardGraphic from '../assets/graphics/test_kit_card_graphic.png';
 import weeklyReminderIcon from '../assets/graphics/PoolTonic-Set-Reminder-removebg-preview.png';
 import poolTonicLogoFullLight from '../assets/pooltonic-ui/pooltonic-logo-full-light.png';
+import askPoolTonicMark from '../assets/graphics/ask/pooltonic-mark.png';
 import poolTonicButtonGradient from '../assets/welcome/pooltonic_button_gradient.png';
 import poolTonicFeatureEnjoy from '../assets/welcome/pooltonic_feature_enjoy.png';
 import poolTonicFeatureFix from '../assets/welcome/pooltonic_feature_fix.png';
@@ -469,6 +470,12 @@ export const graphics = {
 
 export const brandAssets = {
     logoFull: poolTonicLogoFullLight,
+} as const;
+
+/** Ask PoolTonic chat. */
+export const askImages = {
+    /** The round wave mark from the PoolTonic logo: the assistant's avatar. */
+    mark: askPoolTonicMark,
 } as const;
 
 export const chemistryIcons = {

@@ -441,4 +441,149 @@
     @apply text-body font-jakarta text-sub text-center mt-1.5;
   }
 
+  /* ─── Ask PoolTonic: chat ────────────────────────────────────────────── */
+  /* Navy is the user's voice; white cards with teal-dark marks are PoolTonic's. */
+
+  .ask-bar {
+    @apply flex-row items-center gap-3 border-b border-border-default bg-surface-white pl-2 pr-5 py-2;
+  }
+
+  .ask-bar__back {
+    @apply h-12 w-12 items-center justify-center rounded-full;
+  }
+
+  .ask-bar__title {
+    @apply text-h3 font-jakarta-extrabold text-brand-navy;
+  }
+
+  .ask-bar__subtitle {
+    @apply text-small font-jakarta-semibold text-sub mt-0.5;
+  }
+
+  /* The pool answers are based on (same look as the dashboard's pool card) */
+  .ask-pool {
+    @apply rounded-[18px] border border-[#C9E8F7] bg-[#F3FBFF] p-3.5;
+  }
+
+  .ask-pool__divider {
+    @apply h-px bg-[#C9E8F7] my-3;
+  }
+
+  .ask-pool__reading {
+    @apply flex-row items-center gap-1.5 rounded-full bg-surface-white px-2.5 py-1;
+  }
+
+  .ask-pool__reading-label {
+    @apply text-small font-jakarta-bold text-charcoal;
+  }
+
+  .ask-pool__dot {
+    @apply h-2 w-2 rounded-full;
+  }
+
+  /* Starter questions: rows inside one card */
+  .ask-starter {
+    @apply min-h-14 flex-row items-center gap-3 py-3;
+  }
+
+  .ask-starter__icon {
+    @apply h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface-soft-aqua;
+  }
+
+  .ask-starter__icon--reading {
+    @apply bg-warning-bg;
+  }
+
+  .ask-starter__label {
+    @apply min-w-0 flex-1 text-body font-jakarta-semibold text-brand-navy;
+  }
+
+  /* "Your chats": one row per chat this session */
+  .ask-chat-row {
+    @apply min-h-16 flex-row items-center gap-3 py-3;
+  }
+
+  .ask-chat-row__title {
+    @apply min-w-0 flex-1 text-body font-jakarta-bold text-brand-navy;
+  }
+
+  .ask-chat-row__time {
+    @apply text-small font-jakarta text-sub;
+  }
+
+  .ask-chat-row__preview {
+    @apply mt-0.5 text-small font-jakarta text-sub;
+  }
+
+  .ask-chat-row__preview--thinking {
+    @apply font-jakarta-semibold text-[#285C66];
+  }
+
+  .ask-safety {
+    @apply flex-row items-start gap-3 rounded-2xl bg-warning-bg px-4 py-3.5;
+  }
+
+  .ask-safety__text {
+    @apply min-w-0 flex-1 text-small font-jakarta-semibold text-[#92400E];
+  }
+
+  /* Messages */
+  .ask-bubble {
+    @apply max-w-[84%] rounded-[20px] rounded-br-md bg-brand-navy px-4 py-3;
+  }
+
+  .ask-bubble__text {
+    @apply text-[15px] leading-[22px] font-jakarta text-surface-white;
+  }
+
+  .ask-answer {
+    @apply max-w-full rounded-[20px] rounded-tl-md border border-border-default bg-surface-white px-4 py-3.5;
+  }
+
+  .ask-answer__text {
+    @apply text-[15px] leading-[22px] font-jakarta text-charcoal;
+  }
+
+  .ask-answer__bullet {
+    @apply mt-[8px] h-1.5 w-1.5 rounded-full bg-brand-blue-dark;
+  }
+
+  .ask-answer__step {
+    @apply mt-px h-5 w-5 items-center justify-center rounded-full bg-surface-soft-aqua;
+  }
+
+  .ask-answer__step-label {
+    @apply text-tiny font-jakarta-extrabold text-[#285C66];
+  }
+
+  .ask-avatar {
+    @apply h-8 w-8 shrink-0;
+  }
+
+  /* Follow-up question under the latest answer */
+  .ask-chip {
+    @apply min-h-10 justify-center rounded-full border border-[#C9E8F7] bg-surface-soft-aqua px-3.5 py-2;
+  }
+
+  .ask-chip__label {
+    @apply text-small font-jakarta-bold text-brand-navy;
+  }
+
+  /* Composer pinned to the bottom */
+  .ask-composer {
+    @apply flex-row items-end gap-2.5 border-t border-border-default bg-surface-white px-4 pt-2.5 pb-3;
+  }
+
+  .ask-composer__field {
+    @apply min-h-12 flex-1 justify-center rounded-3xl border border-border-default bg-surface-bg px-4;
+  }
+
+  .ask-send {
+    @apply h-12 w-12 items-center justify-center rounded-full bg-brand-navy;
+  }
+
+  .ask-send--disabled {
+    @apply bg-border-default;
+  }
+
 }

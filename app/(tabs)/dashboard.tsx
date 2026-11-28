@@ -16,7 +16,6 @@ import { Href, useFocusEffect, useRouter } from 'expo-router';
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  Alert,
   Image,
   type ImageSourcePropType,
   ScrollView,
@@ -257,7 +256,7 @@ export default function DashboardScreen() {
               title={t('dashboard_ask_title')}
               description={t('dashboard_ask_desc')}
               last
-              onPress={() => Alert.alert(t('dashboard_ask_title'), t('dashboard_ask_desc'))}
+              onPress={() => router.push('/ask' as Href)}
             />
           </View>
         </View>

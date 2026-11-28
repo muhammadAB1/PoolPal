@@ -1,6 +1,7 @@
 import '@/lib/i18n';
 import '../global.css';
 
+import { AskProvider } from '@/providers/AskProvider';
 import { AuthProvider } from '@/providers/AuthProvider';
 import { LearnProvider } from '@/providers/LearnProvider';
 import { PoolProvider } from '@/providers/PoolProvider';
@@ -54,11 +55,13 @@ export default function RootLayout() {
         <TestStripProvider>
           <ShopListProvider>
             <LearnProvider>
-              <Stack
-                screenOptions={{
-                  headerShown: false,
-                }}
-              />
+              <AskProvider>
+                <Stack
+                  screenOptions={{
+                    headerShown: false,
+                  }}
+                />
+              </AskProvider>
             </LearnProvider>
           </ShopListProvider>
         </TestStripProvider>

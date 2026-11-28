@@ -1351,6 +1351,54 @@ export const en = {
     saveError: 'Progress could not be saved on this device.',
     tryAgain: 'Try again',
   },
+
+  ask: {
+    // Top bar
+    title: 'Ask PoolTonic',
+    subtitle: 'Pool care questions',
+    subtitlePool: 'For {{name}}',
+    back: 'Back',
+
+    // First open: greeting and the pool answers are based on
+    greeting: 'Got a pool question?',
+    greetingName: 'Hi {{name}}, got a pool question?',
+    intro: 'I can help with water, equipment and cleaning. My answers are based on this pool:',
+    introNoPool: 'I can help with water, equipment and cleaning.',
+    poolFallbackName: 'Your pool',
+    gallons: '{{value}} gal',
+    liters: '{{value}} L',
+    lastTest: 'Last test · {{date}}',
+    noTest: 'No water test saved yet. Adding one gives sharper answers.',
+
+    // Starter questions
+    tryAsking: 'Try asking',
+    starters: {
+      cloudy: 'Why is my water cloudy?',
+      shock: 'How do I shock my pool?',
+      algae: 'How do I get rid of algae?',
+      ph: 'What’s a normal pH?',
+    },
+    starterReading: 'My {{test}} is {{value}} ({{status}}). What should I do?',
+    safety: 'Safety first: always follow the product label, and keep pool chemicals away from children.',
+
+    // Your chats
+    yourChats: 'Your chats',
+    chatsNote: 'Chats stay here until you close the app.',
+    thinkingPreview: 'PoolTonic is thinking…',
+    chatMissing: 'This chat isn’t here anymore. Chats are cleared when the app closes.',
+    backToAsk: 'Back to Ask PoolTonic',
+
+    // Messages
+    youSaid: 'You: {{text}}',
+    poolTonicSaid: 'PoolTonic: {{text}}',
+    thinking: 'PoolTonic is thinking',
+    notSent: 'Not sent.',
+    tryAgain: 'Try again',
+
+    // Composer
+    placeholder: 'Ask anything about your pool…',
+    send: 'Send question',
+  },
 };
 
 export const es = {
@@ -2708,5 +2756,53 @@ export const es = {
     loadError: 'No se pudo cargar tu progreso guardado.',
     saveError: 'No se pudo guardar el progreso en este dispositivo.',
     tryAgain: 'Volver a intentar',
+  },
+
+  ask: {
+    // Top bar
+    title: 'Pregunta a PoolTonic',
+    subtitle: 'Preguntas sobre tu piscina',
+    subtitlePool: 'Para {{name}}',
+    back: 'Atrás',
+
+    // First open: greeting and the pool answers are based on
+    greeting: '¿Tienes una pregunta sobre tu piscina?',
+    greetingName: 'Hola {{name}}, ¿tienes una pregunta sobre tu piscina?',
+    intro: 'Te ayudo con el agua, el equipo y la limpieza. Mis respuestas se basan en esta piscina:',
+    introNoPool: 'Te ayudo con el agua, el equipo y la limpieza.',
+    poolFallbackName: 'Tu piscina',
+    gallons: '{{value}} gal',
+    liters: '{{value}} L',
+    lastTest: 'Última prueba · {{date}}',
+    noTest: 'Aún no hay ninguna prueba del agua guardada. Añadir una da respuestas más precisas.',
+
+    // Starter questions
+    tryAsking: 'Prueba a preguntar',
+    starters: {
+      cloudy: '¿Por qué está turbia el agua?',
+      shock: '¿Cómo hago un tratamiento de choque?',
+      algae: '¿Cómo elimino las algas?',
+      ph: '¿Cuál es un pH normal?',
+    },
+    starterReading: 'Mi {{test}} está en {{value}} ({{status}}). ¿Qué debo hacer?',
+    safety: 'La seguridad primero: sigue siempre la etiqueta del producto y mantén los químicos fuera del alcance de los niños.',
+
+    // Your chats
+    yourChats: 'Tus chats',
+    chatsNote: 'Los chats se quedan aquí hasta que cierres la app.',
+    thinkingPreview: 'PoolTonic está pensando…',
+    chatMissing: 'Este chat ya no está disponible. Los chats se borran al cerrar la app.',
+    backToAsk: 'Volver a PoolTonic',
+
+    // Messages
+    youSaid: 'Tú: {{text}}',
+    poolTonicSaid: 'PoolTonic: {{text}}',
+    thinking: 'PoolTonic está pensando',
+    notSent: 'No enviado.',
+    tryAgain: 'Reintentar',
+
+    // Composer
+    placeholder: 'Pregunta lo que quieras sobre tu piscina…',
+    send: 'Enviar pregunta',
   },
 };
