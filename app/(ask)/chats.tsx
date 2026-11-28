@@ -2,8 +2,9 @@ import AskTopBar from '@/components/ask/AskTopBar';
 import ChatListItem from '@/components/ask/ChatListItem';
 import { colors, fontFamily, shadow } from '@/constants/theme';
 import { chatSections, type ChatSummary } from '@/data/askPoolTonic';
-import { fetchChats } from '@/data/askPoolTonicMock';
+import { fetchChats } from '@/data/askPoolTonicChats';
 import { useDeleteChat } from '@/hooks/useDeleteChat';
+import { usePool } from '@/providers/PoolProvider';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
@@ -22,6 +23,7 @@ export default function AllChatsScreen() {
   const { t } = useTranslation();
   const router = useRouter();
   const { search } = useLocalSearchParams<{ search?: string }>();
+  const { poolId } = usePool();
 
   const [query, setQuery] = useState('');
   const [chats, setChats] = useState<ChatSummary[] | null>(null);
@@ -35,11 +37,12 @@ export default function AllChatsScreen() {
   const trimmedQuery = query.trim();
 
   useEffect(() => {
+    if (!poolId) return;
     let active = true;
     const timer = setTimeout(
       async () => {
         try {
-          const result = await fetchChats({ query: trimmedQuery });
+          const result = await fetchChats({ poolId, query: trimmedQuery });
           if (!active) return;
           setChats(result.chats);
           setLoadFailed(false);
@@ -53,7 +56,7 @@ export default function AllChatsScreen() {
       active = false;
       clearTimeout(timer);
     };
-  }, [trimmedQuery, reloadCount]);
+  }, [poolId, trimmedQuery, reloadCount]);
 
   const confirmDelete = useDeleteChat(reload);
 

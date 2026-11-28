@@ -24,7 +24,7 @@ type RecentChatsProps = {
 /**
  * "Your chats" on the Ask home screen: the newest few chats, a search button and "See all".
  * However many chats there are, home only ever shows a few; the rest live on the chats screen.
- * Hidden for a user with no chats yet.
+ * With no chats yet, it says where they will appear.
  */
 export default function RecentChats({
   chats,
@@ -37,9 +37,6 @@ export default function RecentChats({
   onSearch,
 }: RecentChatsProps) {
   const { t } = useTranslation();
-
-  if (chats && chats.length === 0) return null;
-
   const hasMore = total > (chats?.length ?? 0);
 
   return (
@@ -96,6 +93,17 @@ export default function RecentChats({
               ))}
             </View>
           )
+        ) : chats.length === 0 ? (
+          /* No chats yet: say where they'll appear */
+          <View className="ask-chat-row" accessible>
+            <View className="ask-starter__icon">
+              <Ionicons name="chatbubbles-outline" size={18} color={colors.brand.blueDark} />
+            </View>
+            <View className="min-w-0 flex-1">
+              <Text className="ask-chat-row__title">{t('ask.noChatsTitle')}</Text>
+              <Text className="ask-chat-row__preview">{t('ask.noChats')}</Text>
+            </View>
+          </View>
         ) : (
           <>
             {chats.map((chat, index) => (

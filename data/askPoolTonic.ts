@@ -15,7 +15,7 @@ import type { Ionicons } from '@expo/vector-icons';
 
 /**
  * Ask PoolTonic: types and small helpers for the chat screen.
- * The sample chats used while the screen is being built live in askPoolTonicMock.ts.
+ * Loading, saving and asking live in askPoolTonicChats.ts.
  */
 
 /** Longest question the user can type. */

@@ -5,7 +5,7 @@ import RecentChats from '@/components/ask/RecentChats';
 import StarterQuestions from '@/components/ask/StarterQuestions';
 import { colors } from '@/constants/theme';
 import { NEW_CHAT_ID, RECENT_CHATS_ON_HOME, type ChatSummary } from '@/data/askPoolTonic';
-import { fetchChats } from '@/data/askPoolTonicMock';
+import { fetchChats } from '@/data/askPoolTonicChats';
 import { useDeleteChat } from '@/hooks/useDeleteChat';
 import { useKeyboardLift } from '@/hooks/useKeyboardLift';
 import { getFirstName } from '@/lib/user';
@@ -28,7 +28,7 @@ export default function AskHomeScreen() {
   const { t } = useTranslation();
   const router = useRouter();
   const { name } = useAuth();
-  const { pools } = usePool();
+  const { pools, poolId } = usePool();
   const { latestReading } = useTestStrips();
 
   const [recentChats, setRecentChats] = useState<ChatSummary[] | null>(null);
@@ -37,16 +37,18 @@ export default function AskHomeScreen() {
   // Lifts the input bar above the keyboard while it's open.
   const keyboardLift = useKeyboardLift();
 
+  // Chats belong to a pool, so only the selected pool's chats are listed.
   const loadChats = useCallback(async () => {
+    if (!poolId) return;
     setLoadFailed(false);
     try {
-      const { chats, total } = await fetchChats({ limit: RECENT_CHATS_ON_HOME });
+      const { chats, total } = await fetchChats({ poolId, limit: RECENT_CHATS_ON_HOME });
       setRecentChats(chats);
       setTotalChats(total);
     } catch {
       setLoadFailed(true);
     }
-  }, []);
+  }, [poolId]);
 
   // Reload every time this screen shows, so a chat you just had is at the top.
   useFocusEffect(

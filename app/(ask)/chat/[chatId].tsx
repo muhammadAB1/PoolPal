@@ -3,9 +3,11 @@ import AskTopBar from '@/components/ask/AskTopBar';
 import ChatMessageRow from '@/components/ask/ChatMessageRow';
 import ThinkingBubbles from '@/components/ask/ThinkingBubbles';
 import { colors } from '@/constants/theme';
-import { NEW_CHAT_ID, newMessageId, type ChatMessage } from '@/data/askPoolTonic';
-import { askPoolTonic, fetchChat } from '@/data/askPoolTonicMock';
+import { askContext, NEW_CHAT_ID, newMessageId, type ChatMessage } from '@/data/askPoolTonic';
+import { askPoolTonic, fetchChat } from '@/data/askPoolTonicChats';
 import { useKeyboardLift } from '@/hooks/useKeyboardLift';
+import { usePool } from '@/providers/PoolProvider';
+import { useTestStrips } from '@/providers/TestStripProvider';
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -28,9 +30,12 @@ type LoadStatus = 'loading' | 'ready' | 'missing' | 'error';
  * - /chat/new?question=... starts a new chat with that question (from Ask home).
  */
 export default function ChatScreen() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const router = useRouter();
   const params = useLocalSearchParams<{ chatId: string; question?: string }>();
+  const { pools, poolId } = usePool();
+  const { latestReading } = useTestStrips();
+  const language = i18n.language.startsWith('es') ? 'es' : 'en';
   const isNew = params.chatId === NEW_CHAT_ID;
 
   // A new chat has no id until its first answer is saved.
@@ -67,20 +72,31 @@ export default function ChatScreen() {
   }, [isNew, params.chatId, loadAttempt]);
 
   /** Asks PoolTonic one question and adds the answer, or marks the question "Not sent". */
-  const requestAnswer = useCallback(async (question: ChatMessage, currentChatId: string | null) => {
-    setSending(true);
-    try {
-      const result = await askPoolTonic({ chatId: currentChatId, question: question.text });
-      setChatId(result.chatId);
-      setMessages((current) => [...current, result.answer]);
-    } catch {
-      setMessages((current) =>
-        current.map((message) => (message.id === question.id ? { ...message, failed: true } : message)),
-      );
-    } finally {
-      setSending(false);
-    }
-  }, []);
+  const requestAnswer = useCallback(
+    async (question: ChatMessage, currentChatId: string | null) => {
+      setSending(true);
+      try {
+        if (!poolId) throw new Error('No pool selected');
+        const result = await askPoolTonic({
+          chatId: currentChatId,
+          poolId,
+          question: question.text,
+          language,
+          // The readings, ideal ranges and treatment plan the app shows, so the answer matches them.
+          context: askContext(pools, latestReading),
+        });
+        setChatId(result.chatId);
+        setMessages((current) => [...current, result.answer]);
+      } catch {
+        setMessages((current) =>
+          current.map((message) => (message.id === question.id ? { ...message, failed: true } : message)),
+        );
+      } finally {
+        setSending(false);
+      }
+    },
+    [poolId, pools, latestReading, language],
+  );
 
   // A new chat sends the question it was opened with, once.
   const firstQuestion = isNew ? params.question?.trim() : undefined;

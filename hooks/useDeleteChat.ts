@@ -1,5 +1,5 @@
 import type { ChatSummary } from '@/data/askPoolTonic';
-import { deleteChat } from '@/data/askPoolTonicMock';
+import { deleteChat } from '@/data/askPoolTonicChats';
 import { useTranslation } from 'react-i18next';
 import { Alert } from 'react-native';
 
