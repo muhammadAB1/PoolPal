@@ -4,6 +4,7 @@ import { withSupabase } from "@supabase/server"
 const priceEnv = {
   monthly: "STRIPE_PRICE_MONTHLY",
   yearly: "STRIPE_PRICE_YEARLY",
+  premium: "STRIPE_PRICE_PRO_YEARLY",
 } as const
 
 // These open the portal, so nobody buys a second plan.

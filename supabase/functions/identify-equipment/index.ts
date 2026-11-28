@@ -18,7 +18,8 @@ export default {
     }
 
     const { data: profile } = await ctx.supabase.from('profiles').select('membership_tier').eq('id', ctx.userClaims?.id).maybeSingle()
-    if (profile?.membership_tier !== 'premium'){
+    // Both paid tiers include photo identification.
+    if (profile?.membership_tier !== 'plus' && profile?.membership_tier !== 'premium'){
       console.log('premium required')
       return Response.json({ error: 'Premium required' }, { status: 403 })
     }

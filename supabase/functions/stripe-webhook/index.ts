@@ -19,7 +19,8 @@ export default {
   fetch: withSupabase({ auth: "none" }, async (req, ctx) => {
     const secretKey = Deno.env.get("STRIPE_SECRET_KEY");
     const webhookSecret = Deno.env.get("STRIPE_WEBHOOK_SIGNING_SECRET");
-    if (!secretKey || !webhookSecret) {
+    const premiumPriceId = Deno.env.get("STRIPE_PRICE_PRO_YEARLY");
+    if (!secretKey || !webhookSecret || !premiumPriceId) {
       console.log("stripe-webhook: stopped, missing configuration");
       return Response.json({ error: "Missing configuration" }, { status: 500 });
     }
@@ -49,13 +50,10 @@ export default {
       if (!customerId) return Response.json({ received: true });
 
       // Events can arrive late or out of order, so save what Stripe says now.
-      let status = await getStatus(stripe, customerId);
+      let billing = await getBilling(stripe, customerId, premiumPriceId);
       for (let attempt = 0; attempt < 3; attempt++) {
         const { data, error } = await profiles()
-          .update({
-            subscription_status: status,
-            membership_tier: premiumStatuses.includes(status) ? "premium" : "free",
-          })
+          .update({ subscription_status: billing.status, membership_tier: billing.tier })
           .eq("stripe_customer_id", customerId)
           .select("id")
           .maybeSingle();
@@ -66,12 +64,12 @@ export default {
         }
 
         // Two events can run at the same time, so write again only if Stripe changed meanwhile.
-        const latest = await getStatus(stripe, customerId);
-        if (latest === status) {
-          console.log("stripe-webhook: saved", { type: event.type, status });
+        const latest = await getBilling(stripe, customerId, premiumPriceId);
+        if (latest.status === billing.status && latest.tier === billing.tier) {
+          console.log("stripe-webhook: saved", { type: event.type, ...billing });
           return Response.json({ received: true });
         }
-        status = latest;
+        billing = latest;
       }
       throw new Error("Status kept changing");
     } catch (error) {
@@ -98,7 +96,14 @@ function getCustomerId(event: Stripe.Event) {
   }
 }
 
-async function getStatus(stripe: Stripe, customerId: string) {
+async function getBilling(stripe: Stripe, customerId: string, premiumPriceId: string) {
   const { data } = await stripe.subscriptions.list({ customer: customerId, status: "all", limit: 100 });
-  return statusPriority.find((status) => data.some((item) => item.status === status)) ?? "inactive";
+  const status = statusPriority.find((status) => data.some((item) => item.status === status)) ?? "inactive";
+  if (!premiumStatuses.includes(status)) return { status, tier: "free" };
+
+  // Monthly and yearly are "plus". The $229 plan is "premium" and includes everything in plus.
+  const hasPremium = data.some(
+    (item) => item.status === status && item.items.data.some((line) => line.price.id === premiumPriceId),
+  );
+  return { status, tier: hasPremium ? "premium" : "plus" };
 }
