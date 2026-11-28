@@ -1,0 +1,64 @@
+# EAS uses this file instead of .gitignore, so the Git rules are copied here.
+# https://docs.expo.dev/build-reference/easignore/
+# Only ignored paths are listed. Everything else is uploaded.
+
+# dependencies
+node_modules/
+
+# Expo
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+
+# Native
+.kotlin/
+*.orig.*
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+
+# Metro
+.metro-health-check*
+
+# debug
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+*.log
+
+# macOS / Windows
+.DS_Store
+Thumbs.db
+*.pem
+
+# local env files
+.env*.local
+
+# typescript
+*.tsbuildinfo
+
+app-example
+
+# generated native folders
+/ios
+/android
+
+# Not used by development, preview, or production builds
+.git
+.cursor/
+.claude/
+.vscode/
+.impeccable/
+supabase/
+README.md
+AGENTS.md
+PRODUCT.md
+DESIGN.md
+ONBOARDING_PORT.md
+LICENSE
+eslint.config.js
+index.html
+nativewind-env.d.ts

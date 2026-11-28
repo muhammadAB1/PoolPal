@@ -111,6 +111,8 @@ export async function askPoolTonic(request: {
   chatId: string | null;
   poolId: string;
   question: string;
+  /** The chat's messages so far, so the function doesn't load them again. */
+  history: { role: ChatMessage['role']; text: string }[];
   language: 'en' | 'es';
   context: AskContext;
 }): Promise<{ chatId: string; answer: ChatMessage }> {

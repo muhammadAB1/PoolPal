@@ -5,8 +5,10 @@ import { z } from 'zod'
 
 /** Same limit as MAX_QUESTION_LENGTH in the app. */
 const MAX_QUESTION_LENGTH = 500
-/** How many earlier messages PoolTonic sees, so follow-up questions make sense. */
+/** Messages loaded from the database when the app didn't send any. */
 const HISTORY_SIZE = 10
+/** Most earlier messages PoolTonic sees. Older ones are left out so a very long chat stays fast and cheap. */
+const MAX_HISTORY = 50
 
 const POOL_FIELDS =
   'pool_name, pool_type, body_type, pool_screen, pool_use_type, usage_frequency, number_of_users, shape, ' +
@@ -54,6 +56,11 @@ const contextSchema = z.object({
 })
 
 type AskContext = z.infer<typeof contextSchema>
+
+/** The chat's messages so far, sent by the app so they don't have to be loaded again. */
+const historySchema = z
+  .array(z.object({ role: z.enum(['user', 'assistant']), text: z.string().max(4000) }))
+  .max(1000)
 
 const instructions = (language: string) => `You are PoolTonic, a calm, friendly pool-care helper for homeowners.
 Answer questions about the user's pool using its profile, latest reading and treatment plan below.
@@ -110,7 +117,7 @@ const known = (row: Record<string, unknown>) =>
 export default {
   fetch: withSupabase({ auth: 'user' }, async (req, ctx) => {
     console.log('[ask-pool-tonic] started')
-    const { chatId, poolId, question, language, context } = await req.json()
+    const { chatId, poolId, question, language, context, history: sentHistory } = await req.json()
     const text = typeof question === 'string' ? question.trim() : ''
     if (!poolId || !text || text.length > MAX_QUESTION_LENGTH || (chatId && typeof chatId !== 'string')) {
       return Response.json({ error: 'Bad request' }, { status: 400 })
@@ -123,8 +130,10 @@ export default {
     const { data: pool } = await ctx.supabase.from('pools').select(POOL_FIELDS).eq('id', poolId).maybeSingle()
     if (!pool) return Response.json({ error: 'Pool not found' }, { status: 404 })
 
-    // An existing chat must belong to this pool. Its last few messages give PoolTonic the context.
-    let history: { role: 'user' | 'assistant'; text: string }[] = []
+    // An existing chat must belong to this pool. Its last few messages give PoolTonic the context:
+    // the app sends them, and only if it didn't are they loaded from the database.
+    const sent = historySchema.safeParse(sentHistory)
+    let history: { role: 'user' | 'assistant'; text: string }[] = sent.success ? sent.data.slice(-MAX_HISTORY) : []
     if (chatId) {
       const { data: chat } = await ctx.supabase
         .from('ask_chats')
@@ -134,13 +143,15 @@ export default {
         .maybeSingle()
       if (!chat) return Response.json({ error: 'Chat not found' }, { status: 404 })
 
-      const { data: rows } = await ctx.supabase
-        .from('ask_messages')
-        .select('role, text')
-        .eq('chat_id', chatId)
-        .order('created_at', { ascending: false })
-        .limit(HISTORY_SIZE)
-      history = (rows ?? []).reverse()
+      if (history.length === 0) {
+        const { data: rows } = await ctx.supabase
+          .from('ask_messages')
+          .select('role, text')
+          .eq('chat_id', chatId)
+          .order('created_at', { ascending: false })
+          .limit(HISTORY_SIZE)
+        history = (rows ?? []).reverse()
+      }
     }
 
     const askedAt = new Date().toISOString()

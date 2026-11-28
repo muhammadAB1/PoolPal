@@ -12,14 +12,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  ActivityIndicator,
-  Keyboard,
-  ScrollView,
-  Text,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { ActivityIndicator, FlatList, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 type LoadStatus = 'loading' | 'ready' | 'missing' | 'error';
@@ -44,7 +37,6 @@ export default function ChatScreen() {
   const [status, setStatus] = useState<LoadStatus>(isNew ? 'ready' : 'loading');
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [sending, setSending] = useState(false);
-  const scrollRef = useRef<ScrollView>(null);
   // Lifts the input bar above the keyboard while it's open.
   const keyboardLift = useKeyboardLift();
 
@@ -81,6 +73,10 @@ export default function ChatScreen() {
           chatId: currentChatId,
           poolId,
           question: question.text,
+          // Every message on screen, without this question or ones that never sent.
+          history: messages
+            .filter((message) => !message.failed && message.id !== question.id)
+            .map((message) => ({ role: message.role, text: message.text })),
           language,
           // The readings, ideal ranges and treatment plan the app shows, so the answer matches them.
           context: askContext(pools, latestReading),
@@ -95,7 +91,7 @@ export default function ChatScreen() {
         setSending(false);
       }
     },
-    [poolId, pools, latestReading, language],
+    [messages, poolId, pools, latestReading, language],
   );
 
   // A new chat sends the question it was opened with, once.
@@ -108,14 +104,6 @@ export default function ChatScreen() {
     setMessages([message]);
     void requestAnswer(message, null);
   }, [firstQuestion, requestAnswer]);
-
-  // Keep the latest message in view when the keyboard opens.
-  useEffect(() => {
-    const subscription = Keyboard.addListener('keyboardDidShow', () => {
-      scrollRef.current?.scrollToEnd({ animated: true });
-    });
-    return () => subscription.remove();
-  }, []);
 
   const ask = (text: string) => {
     const question = text.trim();
@@ -144,26 +132,38 @@ export default function ChatScreen() {
 
         {status === 'ready' ? (
           <>
-            <ScrollView
-              ref={scrollRef}
-              style={{ flex: 1 }}
-              contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 20, paddingBottom: 24, gap: 16 }}
-              keyboardShouldPersistTaps="handled"
-              keyboardDismissMode="interactive"
-              showsVerticalScrollIndicator={false}
-              onContentSizeChange={() => scrollRef.current?.scrollToEnd({ animated: true })}
-            >
-              {messages.map((message) => (
+            {/*
+              Inverted: the list starts at the bottom, so the newest message is in view when the chat
+              opens, when an answer arrives and when the keyboard opens. Only messages on screen are drawn,
+              so long chats stay smooth. The data is reversed to match, and the top/bottom padding swap.
+            */}
+            <FlatList
+              inverted
+              data={[...messages].reverse()}
+              keyExtractor={(message) => message.id}
+              renderItem={({ item }) => (
                 <ChatMessageRow
-                  key={message.id}
-                  message={message}
-                  showSuggestions={message.id === suggestionsFor}
+                  message={item}
+                  showSuggestions={item.id === suggestionsFor}
                   onAsk={ask}
                   onRetry={retry}
                 />
-              ))}
-              {sending ? <ThinkingBubbles /> : null}
-            </ScrollView>
+              )}
+              ItemSeparatorComponent={() => <View className="h-4" />}
+              // The header of an inverted list sits at the bottom, under the newest message.
+              ListHeaderComponent={
+                sending ? (
+                  <View className={messages.length > 0 ? 'pt-4' : ''}>
+                    <ThinkingBubbles />
+                  </View>
+                ) : null
+              }
+              style={{ flex: 1 }}
+              contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 24, paddingBottom: 20 }}
+              keyboardShouldPersistTaps="handled"
+              keyboardDismissMode="interactive"
+              showsVerticalScrollIndicator={false}
+            />
 
             <AskComposer onSend={ask} sending={sending} />
           </>

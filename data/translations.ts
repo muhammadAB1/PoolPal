@@ -1417,6 +1417,9 @@ export const en = {
     // Messages
     youSaid: 'You: {{text}}',
     poolTonicSaid: 'PoolTonic: {{text}}',
+    copy: 'Copy',
+    copied: 'Copied',
+    copyAnswer: 'Copy answer',
     thinking: 'PoolTonic is thinking',
     notSent: 'Not sent.',
     tryAgain: 'Try again',
@@ -2849,6 +2852,9 @@ export const es = {
     // Messages
     youSaid: 'Tú: {{text}}',
     poolTonicSaid: 'PoolTonic: {{text}}',
+    copy: 'Copiar',
+    copied: 'Copiado',
+    copyAnswer: 'Copiar respuesta',
     thinking: 'PoolTonic está pensando',
     notSent: 'No enviado.',
     tryAgain: 'Reintentar',

@@ -614,6 +614,15 @@
     @apply text-[13.5px] leading-[19px] font-jakarta-bold text-brand-navy;
   }
 
+  /* Small "Copy" action under an answer */
+  .ask-copy {
+    @apply min-h-11 flex-row items-center gap-1.5 self-start pr-2;
+  }
+
+  .ask-copy__label {
+    @apply text-[13.5px] leading-[19px] font-jakarta-semibold text-sub;
+  }
+
   /* Composer pinned to the bottom */
   .ask-composer {
     @apply flex-row items-end gap-2.5 border-t border-border-default bg-surface-white px-4 pt-2.5 pb-3;
