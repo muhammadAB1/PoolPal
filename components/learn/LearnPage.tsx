@@ -10,6 +10,8 @@ type LearnPageProps = {
   children: ReactNode;
   /** True for the Learn tab: the tab bar already covers the bottom edge. */
   inTabs?: boolean;
+  /** A bar fixed under the scrolling content, e.g. the lesson's Back / Next buttons. */
+  footer?: ReactNode;
 };
 
 /**
@@ -17,7 +19,7 @@ type LearnPageProps = {
  * padding, the loading / "could not load" states and the "could not save" banner.
  * The screen's content is shown only once progress has loaded.
  */
-export default function LearnPage({ children, inTabs = false }: LearnPageProps) {
+export default function LearnPage({ children, inTabs = false, footer }: LearnPageProps) {
   const { t } = useTranslation();
   const { loadStatus, saveStatus, retryLoad, retrySave } = useLearn();
 
@@ -76,6 +78,8 @@ export default function LearnPage({ children, inTabs = false }: LearnPageProps) 
           {loadStatus === 'ready' ? children : null}
         </View>
       </ScrollView>
+
+      {loadStatus === 'ready' ? footer : null}
     </SafeAreaView>
   );
 }
