@@ -1,5 +1,14 @@
-import { HAVE_RESULTS_FIELDS } from '@/data/chooseTestMethod';
-import { getIdealStatusRange, getReadingStatus, type ReadingStatus } from '@/data/readingBands';
+import { getReadingsThatNeedTreatment, stepsForActiveCase } from '@/app/(treatment)/reading/_data';
+import { HAVE_RESULTS_FIELDS, mainFieldsFor, poolTypeToResultSanitizer, readingUnit } from '@/data/chooseTestMethod';
+import {
+  getIdealStatusRange,
+  getReadingStatus,
+  type IdealRange,
+  type OverallStatus,
+  type ReadingStatus,
+  type SwimmingStatus,
+} from '@/data/readingBands';
+import { isHotTubPool } from '@/lib/pool';
 import type { Pool, PoolType } from '@/lib/types';
 import type { LatestReading } from '@/providers/TestStripProvider';
 import type { Ionicons } from '@expo/vector-icons';
@@ -159,6 +168,73 @@ export function readingChips(latestReading: LatestReading | null, pool: Pool | n
       },
     ];
   });
+}
+
+/**
+ * What the app already worked out about the water, sent with each question so PoolTonic
+ * sees the same ranges, statuses and treatment plan as the Readings tab.
+ */
+export type AskContext = {
+  /** The main tests for this pool's sanitizer, e.g. no bromine for a chlorine pool. */
+  testsForThisPool: string[];
+  reading: {
+    testedAt: string | null;
+    poolStatus: OverallStatus | null;
+    swimmingStatus: SwimmingStatus | null;
+    tests: { test: string; value: string; unit: string; status: ReadingStatus; ideal: IdealRange | null }[];
+  } | null;
+  /** The reading the treatment plan fixes first, its steps, and what waits until after. */
+  treatment: { test: string; value: string; message: string; steps: string[]; later: string[] } | null;
+};
+
+export function askContext(pool: Pool | null, latestReading: LatestReading | null): AskContext {
+  const sanitizer = poolTypeToResultSanitizer(pool?.pool_type);
+  const testsForThisPool = mainFieldsFor(sanitizer, isHotTubPool(pool) ? 'standalone_spa' : 'pool').map(
+    (field) => field.testName,
+  );
+  if (!latestReading) return { testsForThisPool, reading: null, treatment: null };
+
+  // Same steps as the Readings tab and the treatment plan screen.
+  const ranges = getIdealStatusRange(latestReading.selections, pool);
+  const tests = HAVE_RESULTS_FIELDS.flatMap((field) => {
+    const value = latestReading.selections[field.testName];
+    if (value == null) return [];
+    const ideal = ranges[field.testName] ?? null;
+    return [
+      {
+        test: field.testName,
+        value,
+        unit: readingUnit(field.unitKey),
+        status: getReadingStatus(field.testName, value, ideal),
+        ideal,
+      },
+    ];
+  });
+
+  const statuses = Object.fromEntries(tests.map((test) => [test.test, test.status]));
+  const alerts = getReadingsThatNeedTreatment(latestReading, statuses);
+  const first = alerts.find((alert) => alert.actionable);
+
+  return {
+    testsForThisPool,
+    reading: {
+      testedAt: latestReading.createdAt,
+      poolStatus: latestReading.poolStatus,
+      swimmingStatus: latestReading.swimmingStatus,
+      tests,
+    },
+    treatment: first
+      ? {
+          test: first.testName,
+          value: first.value,
+          message: first.message,
+          steps: stepsForActiveCase(alerts).map((step) =>
+            [step.title, step.body, ...(step.substeps ?? [])].filter(Boolean).join(' '),
+          ),
+          later: alerts.filter((alert) => alert !== first).map((alert) => alert.testName),
+        }
+      : null,
+  };
 }
 
 /** Dot colour next to a reading: green when ideal, amber when off, red when far off. */
