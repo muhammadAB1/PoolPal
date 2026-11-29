@@ -211,8 +211,7 @@ ${describeWater(water.success ? water.data : null)}`
       model: openai('gpt-5.2'),
       // textVerbosity 'low' asks the model itself for shorter answers (the default is 'medium').
       providerOptions: { openai: { reasoningEffort: 'low', textVerbosity: 'low' } },
-      // TEMP: web search off to test whether the tool stops the answer from streaming.
-      // tools: { web_search: openai.tools.webSearch({ searchContextSize: 'low' }) },
+      tools: { web_search: openai.tools.webSearch({ searchContextSize: 'low' }) },
       system,
       messages: [
         ...history.map((message) => ({ role: message.role, content: message.text })),
@@ -232,17 +231,12 @@ ${describeWater(water.success ? water.data : null)}`
           // Plain text streams word by word; the answer comes first, then "---" and the follow-up questions.
           let full = ''
           let sentText = ''
-          const startedAt = Date.now()
           for await (const delta of result.textStream) {
             full += delta
             // Only the answer part, without a "-" that may be the start of the "---" line,
             // or a "([site](url))" link that is still being written.
             const soFar = clean(full.split('\n---')[0].replace(/\n-*$/, '').replace(/\s*\(\[[^)]*\)?$/, ''))
-            if (soFar && soFar !== sentText) {
-              // TEMP: shows whether the answer goes out bit by bit (many lines, growing ms) or all at once.
-              console.log(`[ask-pool-tonic] stream +${Date.now() - startedAt}ms`, soFar.length, 'chars')
-              send({ text: (sentText = soFar) })
-            }
+            if (soFar && soFar !== sentText) send({ text: (sentText = soFar) })
           }
           if (streamError) throw streamError
           const [answerPart, suggestionPart = ''] = full.split('\n---')

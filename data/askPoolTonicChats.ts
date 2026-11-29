@@ -150,11 +150,7 @@ export async function askPoolTonic(
       if (!line.trim()) continue;
       const event: { text?: string } & Partial<AskResult> = JSON.parse(line);
       if (event.chatId && event.answer) result = { chatId: event.chatId, answer: event.answer };
-      else if (event.text) {
-        // TEMP: compare with the function's "stream" logs to see if the app gets it bit by bit too.
-        console.log('[ask-pool-tonic] app got', event.text.length, 'chars', new Date().toISOString());
-        onText(event.text);
-      }
+      else if (event.text) onText(event.text);
     }
     if (done) break;
   }
