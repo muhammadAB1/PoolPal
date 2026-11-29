@@ -1,8 +1,10 @@
 import { withSupabase } from '@supabase/server'
-import { generateText, Output } from 'ai'
+import { Output, streamText } from 'ai'
 import { openai } from '@ai-sdk/openai'
 import { z } from 'zod'
 
+/** Plans that can chat. Same rule as hasPlus() in the app's lib/user.ts. */
+const PLUS_PLANS = ['plus', 'premium']
 /** Same limit as MAX_QUESTION_LENGTH in the app. */
 const MAX_QUESTION_LENGTH = 500
 /** Messages loaded from the database when the app didn't send any. */
@@ -63,22 +65,56 @@ const historySchema = z
   .max(1000)
 
 const instructions = (language: string) => `You are PoolTonic, a calm, friendly pool-care helper for homeowners.
-Answer questions about the user's pool using its profile, latest reading and treatment plan below.
-- Keep answers short and practical: a one-line summary, then what to do.
-- Use plain text only. For a list use lines starting with "• ". For steps in order use "1. ", "2. ".
-- Give doses for this pool's volume when you know it, and say which reading you are basing it on.
-- The ideal ranges and treatment plan are what the app shows the user. Use them as the starting point.
-  If the question or symptoms point to a different cause, say so, explain why, and give the better fix.
-- Search the web when you are unsure, for a product's label directions, or for an unusual problem.
-  Prefer strong sources: product labels and manufacturers, CDC, PHTA, university extension guides.
-  Do not put links, sources or citations in the answer.
-- If a reading is missing or old, suggest testing first.
-- For safety (chemical mixing, electrical faults, someone unwell, cloudy water hiding the drain) say clearly not to swim and to call a professional when needed.
-- Only answer pool, hot tub and water-care questions. Politely decline anything else.
-- suggestions: 2 short follow-up questions the user might tap next, written as the user.
-- Reply in ${language === 'es' ? 'Spanish' : 'English'}.`
+Answer the user's question about their pool or hot tub, using its profile, latest reading and treatment plan below.
+
+Length and shape:
+- Answer only what was asked. Leave out background, theory and anything the user doesn't need to act now.
+- Start with one short sentence: the direct answer, or the most likely cause.
+- If there is something to do, add at most 4 numbered steps, one action each, one line each.
+- A simple question gets 1–2 sentences and no steps. Keep every answer under 100 words.
+- Use everyday words. Write test names in full ("free chlorine", not "FC"). Explain a pool term in a few words or leave it out.
+- Don't repeat the question, don't add a summary at the end, and don't end with an offer or a question.
+- Plain text only. "1. " for steps, "• " for a short list.
+
+Accuracy:
+- Give the most likely cause first. Only name causes you are confident in.
+- Give amounts for this pool's volume, with the product in plain words (for example "liquid chlorine (10%)").
+  Check every amount against the volume before answering.
+  If an amount depends on a number you don't have, say which test to do instead of guessing.
+- Use the pool's equipment (salt system, filter type, heater) when it changes what to do.
+- Mention a reading only when it explains the answer.
+- The ideal ranges and treatment plan are what the app already shows the user, so don't repeat them in full.
+  Use them as the starting point. If the question points to a different cause, say so and give the better fix.
+- If the latest reading is missing or more than 7 days old, say in a few words to test first, then still answer.
+
+Web search:
+- Answer common pool care from what you know, without searching: shocking, balancing, adding chlorine,
+  pH, alkalinity, cleaning, filters, algae, cloudy water and similar everyday tasks.
+- Only search for a specific product or brand the user names, or a problem standard pool care can't answer.
+  Then prefer strong sources: product labels and manufacturers, CDC, PHTA, university extension guides.
+- Do not put links, sources or citations in the answer.
+
+Safety and scope:
+- For safety (chemical mixing, electrical faults, someone unwell, water too cloudy to see the drain)
+  say in one clear line not to swim, and to call a professional when needed.
+- Only answer pool, hot tub and water-care questions. Politely decline anything else in one sentence.
+
+suggestions: 2 follow-up questions the user might tap next, written as the user, under 8 words each.
+Reply in ${language === 'es' ? 'Spanish' : 'English'}.`
+
+/** Web search sometimes leaves "([site](url))" in the text even when asked not to. */
+const clean = (answer: string) => answer.replace(/\s*\(\[[^\]]*\]\([^)]*\)\)/g, '').trim()
 
 const words = (value: string | null) => (value ? value.replaceAll('_', ' ') : 'unknown')
+
+/** "2026-10-28, 32 days ago", so PoolTonic doesn't have to work out how old the reading is. */
+function testedWhen(testedAt: string | null) {
+  const time = Date.parse(testedAt ?? '')
+  if (!testedAt || Number.isNaN(time)) return 'unknown'
+  const days = Math.floor((Date.now() - time) / 86_400_000)
+  const age = days < 1 ? 'today' : days === 1 ? 'yesterday' : `${days} days ago`
+  return `${testedAt.slice(0, 10)}, ${age}`
+}
 
 /** Turns the app's reading and treatment plan into short lines for the prompt. */
 function describeWater(context: AskContext | null) {
@@ -90,7 +126,7 @@ function describeWater(context: AskContext | null) {
     lines.push('Latest reading: none yet.')
   } else {
     lines.push(
-      `Latest reading (tested ${reading.testedAt?.slice(0, 10) ?? 'unknown'}). ` +
+      `Latest reading (tested ${testedWhen(reading.testedAt)}). ` +
         `Pool status: ${words(reading.poolStatus)}. Swimming: ${words(reading.swimmingStatus)}.`,
     )
     for (const test of reading.tests) {
@@ -117,6 +153,19 @@ const known = (row: Record<string, unknown>) =>
 export default {
   fetch: withSupabase({ auth: 'user' }, async (req, ctx) => {
     console.log('[ask-pool-tonic] started')
+    const userId = ctx.userClaims?.id
+
+    // First: chat needs Plus or higher (plans go free → plus → premium).
+    const { data: profile } = await ctx.supabase
+      .from('profiles')
+      .select('membership_tier')
+      .eq('id', userId)
+      .maybeSingle()
+    if (!PLUS_PLANS.includes(profile?.membership_tier)) {
+      console.log('[ask-pool-tonic] plus required')
+      return Response.json({ error: 'Plus required' }, { status: 403 })
+    }
+
     const { chatId, poolId, question, language, context, history: sentHistory } = await req.json()
     const text = typeof question === 'string' ? question.trim() : ''
     if (!poolId || !text || text.length > MAX_QUESTION_LENGTH || (chatId && typeof chatId !== 'string')) {
@@ -125,7 +174,6 @@ export default {
     // A broken context shouldn't stop the answer; PoolTonic just answers without it.
     const water = contextSchema.safeParse(context)
 
-    const userId = ctx.userClaims?.id
     // ctx.supabase acts as the signed-in user, so RLS only lets them reach their own pool and chats.
     const { data: pool } = await ctx.supabase.from('pools').select(POOL_FIELDS).eq('id', poolId).maybeSingle()
     if (!pool) return Response.json({ error: 'Pool not found' }, { status: 404 })
@@ -162,61 +210,81 @@ Today: ${askedAt.slice(0, 10)}
 Pool profile: ${JSON.stringify(known(pool))}
 ${describeWater(water.success ? water.data : null)}`
 
-    try {
-      console.log('[ask-pool-tonic] system prompt\n' + system)
-      const { output } = await generateText({
-        model: openai('gpt-5.2'),
-        providerOptions: { openai: { reasoningEffort: 'low' } },
-        tools: { web_search: openai.tools.webSearch({ searchContextSize: 'low' }) },
-        output: Output.object({ schema }),
-        system,
-        messages: [
-          ...history.map((message) => ({ role: message.role, content: message.text })),
-          { role: 'user' as const, content: text },
-        ],
-      })
+    console.log('[ask-pool-tonic] system prompt\n' + system)
+    const result = streamText({
+      model: openai('gpt-5.2'),
+      // textVerbosity 'low' asks the model itself for shorter answers (the default is 'medium').
+      providerOptions: { openai: { reasoningEffort: 'low', textVerbosity: 'low' } },
+      tools: { web_search: openai.tools.webSearch({ searchContextSize: 'low' }) },
+      output: Output.object({ schema }),
+      system,
+      messages: [
+        ...history.map((message) => ({ role: message.role, content: message.text })),
+        { role: 'user' as const, content: text },
+      ],
+    })
 
-      // Web search sometimes leaves "([site](url))" in the text even when asked not to.
-      const answer = output.answer.replace(/\s*\(\[[^\]]*\]\([^)]*\)\)/g, '').trim()
+    // Streams one JSON object per line: { text } with the answer so far, then { chatId, answer } once it's saved.
+    const encoder = new TextEncoder()
+    const body = new ReadableStream({
+      async start(controller) {
+        // If the app leaves mid-answer, keep going anyway so the answer is still saved.
+        const send = (event: object) => {
+          try { controller.enqueue(encoder.encode(JSON.stringify(event) + '\n')) } catch { /* app left */ }
+        }
+        try {
+          let sentText = ''
+          for await (const partial of result.partialOutputStream) {
+            const soFar = clean(partial.answer ?? '')
+            if (soFar && soFar !== sentText) send({ text: (sentText = soFar) })
+          }
+          const output = await result.output
+          const answer = clean(output.answer)
 
-      // Save only once there is an answer, so a failed request leaves nothing half-saved and "Try again" is safe.
-      let currentChatId: string = chatId
-      if (!currentChatId) {
-        const { data: chat, error } = await ctx.supabase
-          .from('ask_chats')
-          .insert({ user_id: userId, pool_id: poolId, title: text.slice(0, 60) })
-          .select('id')
-          .single()
-        if (error) throw error
-        currentChatId = chat.id
-      }
+          // Save only once there is an answer, so a failed request leaves nothing half-saved and "Try again" is safe.
+          let currentChatId: string = chatId
+          if (!currentChatId) {
+            const { data: chat, error } = await ctx.supabase
+              .from('ask_chats')
+              .insert({ user_id: userId, pool_id: poolId, title: text.slice(0, 60) })
+              .select('id')
+              .single()
+            if (error) throw error
+            currentChatId = chat.id
+          }
 
-      const { data: saved, error } = await ctx.supabase
-        .from('ask_messages')
-        .insert([
-          { chat_id: currentChatId, user_id: userId, role: 'user', text, created_at: askedAt },
-          {
-            chat_id: currentChatId,
-            user_id: userId,
-            role: 'assistant',
-            text: answer,
-            suggestions: output.suggestions,
-            created_at: new Date().toISOString(),
-          },
-        ])
-        .select('id, role')
-      if (error) throw error
+          const { data: saved, error } = await ctx.supabase
+            .from('ask_messages')
+            .insert([
+              { chat_id: currentChatId, user_id: userId, role: 'user', text, created_at: askedAt },
+              {
+                chat_id: currentChatId,
+                user_id: userId,
+                role: 'assistant',
+                text: answer,
+                suggestions: output.suggestions,
+                created_at: new Date().toISOString(),
+              },
+            ])
+            .select('id, role')
+          if (error) throw error
 
-      const answerId = saved.find((message) => message.role === 'assistant')?.id
-      console.log('[ask-pool-tonic] answered', currentChatId)
-      return Response.json({
-        chatId: currentChatId,
-        answer: { id: answerId, role: 'assistant', text: answer, suggestions: output.suggestions },
-      })
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error)
-      console.error('[ask-pool-tonic]', message)
-      return Response.json({ error: message }, { status: 500 })
-    }
+          const answerId = saved.find((message) => message.role === 'assistant')?.id
+          console.log('[ask-pool-tonic] answered', currentChatId)
+          send({
+            chatId: currentChatId,
+            answer: { id: answerId, role: 'assistant', text: answer, suggestions: output.suggestions },
+          })
+        } catch (error) {
+          // Nothing was saved, so the app shows "Not sent" and "Try again" is safe.
+          const message = error instanceof Error ? error.message : String(error)
+          console.error('[ask-pool-tonic]', message)
+          send({ error: message })
+        }
+        try { controller.close() } catch { /* app left */ }
+      },
+    })
+
+    return new Response(body, { headers: { 'Content-Type': 'application/x-ndjson' } })
   }),
 }

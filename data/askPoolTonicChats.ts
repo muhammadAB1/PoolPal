@@ -1,5 +1,6 @@
 import type { AskContext, Chat, ChatMessage, ChatSummary } from '@/data/askPoolTonic';
 import { supabase } from '@/lib/Supabase';
+import { fetch } from 'expo/fetch';
 
 /**
  * Ask PoolTonic chats in Supabase: the ask_chats and ask_messages tables,
@@ -103,20 +104,56 @@ export async function deleteChat(chatId: string) {
   if (error) throw error;
 }
 
+type AskResult = { chatId: string; answer: ChatMessage };
+
 /**
  * Asks PoolTonic a question. The function saves the question and answer.
  * With no chatId, it creates a new chat named after the question.
+ * The answer streams in: `onText` gets the text written so far, as it grows.
  */
-export async function askPoolTonic(request: {
-  chatId: string | null;
-  poolId: string;
-  question: string;
-  /** The chat's messages so far, so the function doesn't load them again. */
-  history: { role: ChatMessage['role']; text: string }[];
-  language: 'en' | 'es';
-  context: AskContext;
-}): Promise<{ chatId: string; answer: ChatMessage }> {
-  const { data, error } = await supabase.functions.invoke('ask-pool-tonic', { body: request });
-  if (error) throw error;
-  return data;
+export async function askPoolTonic(
+  request: {
+    chatId: string | null;
+    poolId: string;
+    question: string;
+    /** The chat's messages so far, so the function doesn't load them again. */
+    history: { role: ChatMessage['role']; text: string }[];
+    language: 'en' | 'es';
+    context: AskContext;
+  },
+  onText: (text: string) => void,
+): Promise<AskResult> {
+  // expo/fetch, not supabase.functions.invoke, because only it can read a response while it streams.
+  const { data } = await supabase.auth.getSession();
+  const response = await fetch(`${process.env.EXPO_PUBLIC_SUPABASE_URL}/functions/v1/ask-pool-tonic`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      apikey: process.env.EXPO_PUBLIC_SUPABASE_KEY!,
+      Authorization: `Bearer ${data.session?.access_token}`,
+    },
+    body: JSON.stringify(request),
+  });
+  if (!response.ok || !response.body) throw new Error(`ask-pool-tonic failed (${response.status})`);
+
+  // One JSON object per line: { text } while the answer is written, then { chatId, answer } at the end.
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = '';
+  let result: AskResult | null = null;
+  while (true) {
+    const { done, value } = await reader.read();
+    buffer += done ? decoder.decode() : decoder.decode(value, { stream: true });
+    const lines = buffer.split('\n');
+    buffer = done ? '' : (lines.pop() ?? '');
+    for (const line of lines) {
+      if (!line.trim()) continue;
+      const event: { text?: string } & Partial<AskResult> = JSON.parse(line);
+      if (event.chatId && event.answer) result = { chatId: event.chatId, answer: event.answer };
+      else if (event.text) onText(event.text);
+    }
+    if (done) break;
+  }
+  if (!result) throw new Error('ask-pool-tonic sent no answer');
+  return result;
 }

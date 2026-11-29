@@ -42,6 +42,8 @@ export default function ChatScreen() {
   const [status, setStatus] = useState<LoadStatus>(isNew ? 'ready' : 'loading');
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [sending, setSending] = useState(false);
+  /** The answer written so far while it streams in. */
+  const [streamText, setStreamText] = useState('');
   // Lifts the input bar above the keyboard while it's open.
   const keyboardLift = useKeyboardLift();
 
@@ -85,7 +87,7 @@ export default function ChatScreen() {
           language,
           // The readings, ideal ranges and treatment plan the app shows, so the answer matches them.
           context: askContext(pools, latestReading),
-        });
+        }, setStreamText);
         setChatId(result.chatId);
         setMessages((current) => [...current, result.answer]);
       } catch {
@@ -94,6 +96,7 @@ export default function ChatScreen() {
         );
       } finally {
         setSending(false);
+        setStreamText('');
       }
     },
     [messages, poolId, pools, latestReading, language],
@@ -159,7 +162,17 @@ export default function ChatScreen() {
               ListHeaderComponent={
                 sending ? (
                   <View className={messages.length > 0 ? 'pt-4' : ''}>
-                    <ThinkingBubbles />
+                    {/* The answer as it streams in, or the thinking dots until its first words arrive. */}
+                    {streamText ? (
+                      <ChatMessageRow
+                        message={{ id: 'streaming', role: 'assistant', text: streamText }}
+                        showSuggestions={false}
+                        onAsk={ask}
+                        onRetry={retry}
+                      />
+                    ) : (
+                      <ThinkingBubbles />
+                    )}
                   </View>
                 ) : null
               }
