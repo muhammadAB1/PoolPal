@@ -92,9 +92,10 @@ export default function ChatMessageRow({ message, showSuggestions, onAsk, onRetr
 
         {suggestions.length > 0 ? (
           <View className="mt-3 flex-row flex-wrap gap-2">
-            {suggestions.map((suggestion) => (
+            {suggestions.map((suggestion, index) => (
               <TouchableOpacity
-                key={suggestion}
+                // Index too: the model sometimes suggests the same question twice.
+                key={`${index}-${suggestion}`}
                 className="ask-chip"
                 activeOpacity={0.75}
                 onPress={() => onAsk(suggestion)}

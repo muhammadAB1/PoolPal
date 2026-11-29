@@ -1,5 +1,5 @@
 import { withSupabase } from '@supabase/server'
-import { Output, streamText } from 'ai'
+import { streamText } from 'ai'
 import { openai } from '@ai-sdk/openai'
 import { z } from 'zod'
 
@@ -16,11 +16,6 @@ const POOL_FIELDS =
   'pool_name, pool_type, body_type, pool_screen, pool_use_type, usage_frequency, number_of_users, shape, ' +
   'measurement_unit, volume_us_gallons, volume_liters, gallons, surface_type, filter_type, pump_type, heater, ' +
   'salt_system_status, pool_condition'
-
-const schema = z.object({
-  answer: z.string(),
-  suggestions: z.array(z.string()).max(2),
-})
 
 /**
  * What the app already worked out about the water (askContext in data/askPoolTonic.ts).
@@ -99,7 +94,8 @@ Safety and scope:
   say in one clear line not to swim, and to call a professional when needed.
 - Only answer pool, hot tub and water-care questions. Politely decline anything else in one sentence.
 
-suggestions: 2 follow-up questions the user might tap next, written as the user, under 8 words each.
+After the answer, write a line with only "---", then 2 follow-up questions the user might tap next,
+one per line, written as the user, under 8 words each, with no numbers or bullets.
 Reply in ${language === 'es' ? 'Spanish' : 'English'}.`
 
 /** Web search sometimes leaves "([site](url))" in the text even when asked not to. */
@@ -155,17 +151,6 @@ export default {
     console.log('[ask-pool-tonic] started')
     const userId = ctx.userClaims?.id
 
-    // First: chat needs Plus or higher (plans go free → plus → premium).
-    const { data: profile } = await ctx.supabase
-      .from('profiles')
-      .select('membership_tier')
-      .eq('id', userId)
-      .maybeSingle()
-    if (!PLUS_PLANS.includes(profile?.membership_tier)) {
-      console.log('[ask-pool-tonic] plus required')
-      return Response.json({ error: 'Plus required' }, { status: 403 })
-    }
-
     const { chatId, poolId, question, language, context, history: sentHistory } = await req.json()
     const text = typeof question === 'string' ? question.trim() : ''
     if (!poolId || !text || text.length > MAX_QUESTION_LENGTH || (chatId && typeof chatId !== 'string')) {
@@ -174,23 +159,29 @@ export default {
     // A broken context shouldn't stop the answer; PoolTonic just answers without it.
     const water = contextSchema.safeParse(context)
 
+    // The plan, pool and chat checks run at the same time instead of one after another.
     // ctx.supabase acts as the signed-in user, so RLS only lets them reach their own pool and chats.
-    const { data: pool } = await ctx.supabase.from('pools').select(POOL_FIELDS).eq('id', poolId).maybeSingle()
+    const [{ data: profile }, { data: pool }, { data: chat }] = await Promise.all([
+      ctx.supabase.from('profiles').select('membership_tier').eq('id', userId).maybeSingle(),
+      ctx.supabase.from('pools').select(POOL_FIELDS).eq('id', poolId).maybeSingle(),
+      // An existing chat must belong to this pool.
+      chatId
+        ? ctx.supabase.from('ask_chats').select('id').eq('id', chatId).eq('pool_id', poolId).maybeSingle()
+        : { data: null },
+    ])
+    // Chat needs Plus or higher (plans go free → plus → premium).
+    if (!PLUS_PLANS.includes(profile?.membership_tier)) {
+      console.log('[ask-pool-tonic] plus required')
+      return Response.json({ error: 'Plus required' }, { status: 403 })
+    }
     if (!pool) return Response.json({ error: 'Pool not found' }, { status: 404 })
+    if (chatId && !chat) return Response.json({ error: 'Chat not found' }, { status: 404 })
 
-    // An existing chat must belong to this pool. Its last few messages give PoolTonic the context:
+    // The chat's last few messages give PoolTonic the context:
     // the app sends them, and only if it didn't are they loaded from the database.
     const sent = historySchema.safeParse(sentHistory)
     let history: { role: 'user' | 'assistant'; text: string }[] = sent.success ? sent.data.slice(-MAX_HISTORY) : []
     if (chatId) {
-      const { data: chat } = await ctx.supabase
-        .from('ask_chats')
-        .select('id')
-        .eq('id', chatId)
-        .eq('pool_id', poolId)
-        .maybeSingle()
-      if (!chat) return Response.json({ error: 'Chat not found' }, { status: 404 })
-
       if (history.length === 0) {
         const { data: rows } = await ctx.supabase
           .from('ask_messages')
@@ -211,12 +202,17 @@ Pool profile: ${JSON.stringify(known(pool))}
 ${describeWater(water.success ? water.data : null)}`
 
     console.log('[ask-pool-tonic] system prompt\n' + system)
+    // textStream doesn't throw when OpenAI fails mid-answer, so the error is kept here and checked after.
+    let streamError: unknown
     const result = streamText({
+      onError: ({ error }) => {
+        streamError = error
+      },
       model: openai('gpt-5.2'),
       // textVerbosity 'low' asks the model itself for shorter answers (the default is 'medium').
       providerOptions: { openai: { reasoningEffort: 'low', textVerbosity: 'low' } },
-      tools: { web_search: openai.tools.webSearch({ searchContextSize: 'low' }) },
-      output: Output.object({ schema }),
+      // TEMP: web search off to test whether the tool stops the answer from streaming.
+      // tools: { web_search: openai.tools.webSearch({ searchContextSize: 'low' }) },
       system,
       messages: [
         ...history.map((message) => ({ role: message.role, content: message.text })),
@@ -233,13 +229,30 @@ ${describeWater(water.success ? water.data : null)}`
           try { controller.enqueue(encoder.encode(JSON.stringify(event) + '\n')) } catch { /* app left */ }
         }
         try {
+          // Plain text streams word by word; the answer comes first, then "---" and the follow-up questions.
+          let full = ''
           let sentText = ''
-          for await (const partial of result.partialOutputStream) {
-            const soFar = clean(partial.answer ?? '')
-            if (soFar && soFar !== sentText) send({ text: (sentText = soFar) })
+          const startedAt = Date.now()
+          for await (const delta of result.textStream) {
+            full += delta
+            // Only the answer part, without a "-" that may be the start of the "---" line,
+            // or a "([site](url))" link that is still being written.
+            const soFar = clean(full.split('\n---')[0].replace(/\n-*$/, '').replace(/\s*\(\[[^)]*\)?$/, ''))
+            if (soFar && soFar !== sentText) {
+              // TEMP: shows whether the answer goes out bit by bit (many lines, growing ms) or all at once.
+              console.log(`[ask-pool-tonic] stream +${Date.now() - startedAt}ms`, soFar.length, 'chars')
+              send({ text: (sentText = soFar) })
+            }
           }
-          const output = await result.output
-          const answer = clean(output.answer)
+          if (streamError) throw streamError
+          const [answerPart, suggestionPart = ''] = full.split('\n---')
+          const answer = clean(answerPart)
+          if (!answer) throw new Error('No answer')
+          const suggestions = suggestionPart
+            .split('\n')
+            .map((line) => line.replace(/^(\d+\.|[-•])\s*/, '').trim())
+            .filter(Boolean)
+            .slice(0, 2)
 
           // Save only once there is an answer, so a failed request leaves nothing half-saved and "Try again" is safe.
           let currentChatId: string = chatId
@@ -262,7 +275,7 @@ ${describeWater(water.success ? water.data : null)}`
                 user_id: userId,
                 role: 'assistant',
                 text: answer,
-                suggestions: output.suggestions,
+                suggestions,
                 created_at: new Date().toISOString(),
               },
             ])
@@ -273,7 +286,7 @@ ${describeWater(water.success ? water.data : null)}`
           console.log('[ask-pool-tonic] answered', currentChatId)
           send({
             chatId: currentChatId,
-            answer: { id: answerId, role: 'assistant', text: answer, suggestions: output.suggestions },
+            answer: { id: answerId, role: 'assistant', text: answer, suggestions },
           })
         } catch (error) {
           // Nothing was saved, so the app shows "Not sent" and "Try again" is safe.
@@ -285,6 +298,7 @@ ${describeWater(water.success ? water.data : null)}`
       },
     })
 
-    return new Response(body, { headers: { 'Content-Type': 'application/x-ndjson' } })
+    // text/event-stream so proxies on the way pass each line through as it comes instead of holding the reply.
+    return new Response(body, { headers: { 'Content-Type': 'text/event-stream' } })
   }),
 }
