@@ -1,5 +1,6 @@
 import AskComposer from '@/components/ask/AskComposer';
 import AskGreeting from '@/components/ask/AskGreeting';
+import AskPlusPanel from '@/components/ask/AskPlusPanel';
 import AskTopBar from '@/components/ask/AskTopBar';
 import RecentChats from '@/components/ask/RecentChats';
 import StarterQuestions from '@/components/ask/StarterQuestions';
@@ -8,7 +9,7 @@ import { NEW_CHAT_ID, RECENT_CHATS_ON_HOME, type ChatSummary } from '@/data/askP
 import { fetchChats } from '@/data/askPoolTonicChats';
 import { useDeleteChat } from '@/hooks/useDeleteChat';
 import { useKeyboardLift } from '@/hooks/useKeyboardLift';
-import { getFirstName } from '@/lib/user';
+import { getFirstName, hasPlus } from '@/lib/user';
 import { useAuth } from '@/providers/AuthProvider';
 import { usePool } from '@/providers/PoolProvider';
 import { useTestStrips } from '@/providers/TestStripProvider';
@@ -16,7 +17,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useRouter, type Href } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, Text, View } from 'react-native';
+import { Alert, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 /**
@@ -27,7 +28,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 export default function AskHomeScreen() {
   const { t } = useTranslation();
   const router = useRouter();
-  const { name } = useAuth();
+  const { name, plan } = useAuth();
+  // Without Plus, the page is a preview: no new chats, but old chats still open.
+  const isPlus = hasPlus(plan);
   const { pools, poolId } = usePool();
   const { latestReading } = useTestStrips();
 
@@ -64,6 +67,10 @@ export default function AskHomeScreen() {
   const startChat = (text: string) => {
     const question = text.trim();
     if (!question) return;
+    if (!isPlus) {
+      Alert.alert(t('ask.plusTitle'), t('ask.plusBody'), [{ text: t('ask.gotIt') }]);
+      return;
+    }
     router.push(`/chat/${NEW_CHAT_ID}?question=${encodeURIComponent(question)}` as Href);
   };
 
@@ -93,7 +100,7 @@ export default function AskHomeScreen() {
               onSearch={() => router.push('/chats?search=1' as Href)}
             />
 
-            <StarterQuestions pool={pools} latestReading={latestReading} onAsk={startChat} />
+            <StarterQuestions pool={pools} latestReading={latestReading} onAsk={startChat} locked={!isPlus} />
 
             <View className="ask-safety">
               <Ionicons name="shield-checkmark-outline" size={20} color="#92400E" />
@@ -102,7 +109,7 @@ export default function AskHomeScreen() {
           </View>
         </ScrollView>
 
-        <AskComposer onSend={startChat} sending={false} />
+        {isPlus ? <AskComposer onSend={startChat} sending={false} /> : <AskPlusPanel />}
       </View>
     </SafeAreaView>
   );

@@ -12,10 +12,12 @@ type StarterQuestionsProps = {
   latestReading: LatestReading | null;
   /** Starts a new chat with the tapped question. */
   onAsk: (question: string) => void;
+  /** True without PoolTonic Plus: the questions stay as a preview, with a lock instead of the arrow. */
+  locked: boolean;
 };
 
 /** "Try asking": 4 questions that start a new chat. A reading that's off becomes the first one. */
-export default function StarterQuestions({ pool, latestReading, onAsk }: StarterQuestionsProps) {
+export default function StarterQuestions({ pool, latestReading, onAsk, locked }: StarterQuestionsProps) {
   const { t } = useTranslation();
 
   // "My pH is 7.9 (high). What should I do?"
@@ -56,12 +58,13 @@ export default function StarterQuestions({ pool, latestReading, onAsk }: Starter
             activeOpacity={0.7}
             onPress={() => onAsk(starter.text)}
             accessibilityRole="button"
+            accessibilityHint={locked ? t('ask.plusFeature') : undefined}
           >
             <View className={`ask-starter__icon ${starter.fromReading ? 'ask-starter__icon--reading' : ''}`}>
               <Ionicons name={starter.icon} size={18} color={starter.fromReading ? '#92400E' : colors.brand.blueDark} />
             </View>
             <Text className="ask-starter__label">{starter.text}</Text>
-            <Ionicons name="chevron-forward" size={18} color={colors.text.sub} />
+            <Ionicons name={locked ? 'lock-closed-outline' : 'chevron-forward'} size={18} color={colors.text.sub} />
           </TouchableOpacity>
         ))}
       </View>

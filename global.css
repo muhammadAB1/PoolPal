@@ -614,15 +614,6 @@
     @apply text-[13.5px] leading-[19px] font-jakarta-bold text-brand-navy;
   }
 
-  /* Small "Copy" action under an answer */
-  .ask-copy {
-    @apply min-h-11 flex-row items-center gap-1.5 self-start pr-2;
-  }
-
-  .ask-copy__label {
-    @apply text-[13.5px] leading-[19px] font-jakarta-semibold text-sub;
-  }
-
   /* Composer pinned to the bottom */
   .ask-composer {
     @apply flex-row items-end gap-2.5 border-t border-border-default bg-surface-white px-4 pt-2.5 pb-3;
@@ -630,6 +621,23 @@
 
   .ask-composer__field {
     @apply min-h-12 flex-1 justify-center rounded-3xl border border-border-default bg-surface-bg px-4;
+  }
+
+  /* Takes the composer's place for users without PoolTonic Plus */
+  .ask-plus {
+    @apply flex-row items-center gap-3 border-t border-border-default bg-surface-white px-4 pt-3 pb-3.5;
+  }
+
+  .ask-plus__icon {
+    @apply h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#C9E8F7] bg-surface-soft-aqua;
+  }
+
+  .ask-plus__title {
+    @apply text-[15px] leading-[21px] font-jakarta-bold text-brand-navy;
+  }
+
+  .ask-plus__body {
+    @apply mt-0.5 text-[13.5px] leading-[19px] font-jakarta text-sub;
   }
 
   .ask-send {

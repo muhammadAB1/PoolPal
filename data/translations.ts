@@ -1420,9 +1420,11 @@ export const en = {
     // Messages
     youSaid: 'You: {{text}}',
     poolTonicSaid: 'PoolTonic: {{text}}',
-    copy: 'Copy',
-    copied: 'Copied',
-    copyAnswer: 'Copy answer',
+    // Plus
+    plusTitle: 'Chatting is part of PoolTonic Plus',
+    plusBody: 'You can look around and read your chats. Asking new questions needs the Plus plan.',
+    plusFeature: 'Plus feature',
+    gotIt: 'Got it',
     thinking: 'PoolTonic is thinking',
     notSent: 'Not sent.',
     tryAgain: 'Try again',
@@ -2858,9 +2860,11 @@ export const es = {
     // Messages
     youSaid: 'Tú: {{text}}',
     poolTonicSaid: 'PoolTonic: {{text}}',
-    copy: 'Copiar',
-    copied: 'Copiado',
-    copyAnswer: 'Copiar respuesta',
+    // Plus
+    plusTitle: 'Chatear es parte de PoolTonic Plus',
+    plusBody: 'Puedes echar un vistazo y leer tus chats. Para hacer preguntas nuevas necesitas el plan Plus.',
+    plusFeature: 'Función Plus',
+    gotIt: 'Entendido',
     thinking: 'PoolTonic está pensando',
     notSent: 'No enviado.',
     tryAgain: 'Reintentar',

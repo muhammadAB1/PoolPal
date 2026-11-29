@@ -2,8 +2,6 @@ import { askImages } from '@/constants/images';
 import { colors, shadow } from '@/constants/theme';
 import { answerBlocks, type ChatMessage } from '@/data/askPoolTonic';
 import { Ionicons } from '@expo/vector-icons';
-import * as Clipboard from 'expo-clipboard';
-import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Image, Text, TouchableOpacity, View } from 'react-native';
 
@@ -20,19 +18,6 @@ type ChatMessageRowProps = {
 /** One message: the user's question on the right, or PoolTonic's answer on the left. */
 export default function ChatMessageRow({ message, showSuggestions, onAsk, onRetry }: ChatMessageRowProps) {
   const { t } = useTranslation();
-  // "Copied" shows for a moment after tapping Copy.
-  const [copied, setCopied] = useState(false);
-
-  useEffect(() => {
-    if (!copied) return;
-    const timer = setTimeout(() => setCopied(false), 2000);
-    return () => clearTimeout(timer);
-  }, [copied]);
-
-  const copy = async () => {
-    await Clipboard.setStringAsync(message.text);
-    setCopied(true);
-  };
 
   if (message.role === 'user') {
     return (
@@ -105,23 +90,8 @@ export default function ChatMessageRow({ message, showSuggestions, onAsk, onRetr
           })}
         </View>
 
-        <TouchableOpacity
-          className="ask-copy"
-          activeOpacity={0.7}
-          onPress={copy}
-          accessibilityRole="button"
-          accessibilityLabel={copied ? t('ask.copied') : t('ask.copyAnswer')}
-        >
-          <Ionicons
-            name={copied ? 'checkmark' : 'copy-outline'}
-            size={16}
-            color={copied ? colors.brand.blueDark : colors.text.sub}
-          />
-          <Text className="ask-copy__label">{copied ? t('ask.copied') : t('ask.copy')}</Text>
-        </TouchableOpacity>
-
         {suggestions.length > 0 ? (
-          <View className="mt-1 flex-row flex-wrap gap-2">
+          <View className="mt-3 flex-row flex-wrap gap-2">
             {suggestions.map((suggestion) => (
               <TouchableOpacity
                 key={suggestion}

@@ -6,6 +6,14 @@ export function getFirstName(name: string | null): string | null {
   return first || null;
 }
 
+/**
+ * True when the user's plan (profile `membership_tier`, loaded by AuthProvider) is Plus or higher.
+ * Plans go free → plus → premium, so premium includes everything in Plus.
+ */
+export function hasPlus(plan: string | null): boolean {
+  return plan === 'plus' || plan === 'premium';
+}
+
 /** Avatar image URL from Google OAuth metadata, or null if unavailable. */
 export function getAvatarUrl(user: User | null): string | null {
   const metadata = user?.user_metadata as Record<string, unknown> | undefined;

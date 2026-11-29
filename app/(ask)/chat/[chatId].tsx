@@ -1,4 +1,5 @@
 import AskComposer from '@/components/ask/AskComposer';
+import AskPlusPanel from '@/components/ask/AskPlusPanel';
 import AskTopBar from '@/components/ask/AskTopBar';
 import ChatMessageRow from '@/components/ask/ChatMessageRow';
 import ThinkingBubbles from '@/components/ask/ThinkingBubbles';
@@ -6,6 +7,8 @@ import { colors } from '@/constants/theme';
 import { askContext, NEW_CHAT_ID, newMessageId, type ChatMessage } from '@/data/askPoolTonic';
 import { askPoolTonic, fetchChat } from '@/data/askPoolTonicChats';
 import { useKeyboardLift } from '@/hooks/useKeyboardLift';
+import { hasPlus } from '@/lib/user';
+import { useAuth } from '@/providers/AuthProvider';
 import { usePool } from '@/providers/PoolProvider';
 import { useTestStrips } from '@/providers/TestStripProvider';
 import { Ionicons } from '@expo/vector-icons';
@@ -27,6 +30,8 @@ export default function ChatScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ chatId: string; question?: string }>();
   const { pools, poolId } = usePool();
+  // Without Plus, a chat opens read-only: no input bar and no follow-up chips.
+  const isPlus = hasPlus(useAuth().plan);
   const { latestReading } = useTestStrips();
   const language = i18n.language.startsWith('es') ? 'es' : 'en';
   const isNew = params.chatId === NEW_CHAT_ID;
@@ -98,12 +103,12 @@ export default function ChatScreen() {
   const firstQuestion = isNew ? params.question?.trim() : undefined;
   const askedFirst = useRef(false);
   useEffect(() => {
-    if (!firstQuestion || askedFirst.current) return;
+    if (!firstQuestion || askedFirst.current || !isPlus) return;
     askedFirst.current = true;
     const message: ChatMessage = { id: newMessageId(), role: 'user', text: firstQuestion };
     setMessages([message]);
     void requestAnswer(message, null);
-  }, [firstQuestion, requestAnswer]);
+  }, [firstQuestion, isPlus, requestAnswer]);
 
   const ask = (text: string) => {
     const question = text.trim();
@@ -123,7 +128,7 @@ export default function ChatScreen() {
 
   // Follow-up chips show only under the latest answer, and not while a new one is on its way.
   const lastMessage = messages[messages.length - 1];
-  const suggestionsFor = !sending && lastMessage?.role === 'assistant' ? lastMessage.id : null;
+  const suggestionsFor = isPlus && !sending && lastMessage?.role === 'assistant' ? lastMessage.id : null;
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.surface.white }} edges={['top', 'left', 'right', 'bottom']}>
@@ -165,7 +170,7 @@ export default function ChatScreen() {
               showsVerticalScrollIndicator={false}
             />
 
-            <AskComposer onSend={ask} sending={sending} />
+            {isPlus ? <AskComposer onSend={ask} sending={sending} /> : <AskPlusPanel />}
           </>
         ) : status === 'loading' ? (
           <View className="flex-1 items-center justify-center">
