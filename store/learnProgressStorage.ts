@@ -2,10 +2,8 @@ import { parseProgress, type LearnProgress } from '@/data/learn';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 /**
- * The only file that reads or writes Learn progress.
- * Progress is saved on this phone, separately for each user.
- *
- * To move progress to Supabase later, change only these two functions.
+ * Learn progress saved on this phone, separately for each user.
+ * Finished lessons and bookmarks are also in Supabase (see LearnProvider).
  */
 
 function storageKey(userId: string | null) {

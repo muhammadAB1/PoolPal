@@ -8,7 +8,6 @@ import { colors } from '@/constants/theme';
 import { NEW_CHAT_ID, RECENT_CHATS_ON_HOME, type ChatSummary } from '@/data/askPoolTonic';
 import { fetchChats } from '@/data/askPoolTonicChats';
 import { useDeleteChat } from '@/hooks/useDeleteChat';
-import { useKeyboardLift } from '@/hooks/useKeyboardLift';
 import { getFirstName, hasPlus } from '@/lib/user';
 import { useAuth } from '@/providers/AuthProvider';
 import { usePool } from '@/providers/PoolProvider';
@@ -17,7 +16,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useRouter, type Href } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, ScrollView, Text, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 /**
@@ -37,8 +36,6 @@ export default function AskHomeScreen() {
   const [recentChats, setRecentChats] = useState<ChatSummary[] | null>(null);
   const [totalChats, setTotalChats] = useState(0);
   const [loadFailed, setLoadFailed] = useState(false);
-  // Lifts the input bar above the keyboard while it's open.
-  const keyboardLift = useKeyboardLift();
 
   // Chats belong to a pool, so only the selected pool's chats are listed.
   const loadChats = useCallback(async () => {
@@ -76,7 +73,8 @@ export default function AskHomeScreen() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.surface.white }} edges={['top', 'left', 'right', 'bottom']}>
-      <View style={{ flex: 1, backgroundColor: colors.surface.bg, paddingBottom: keyboardLift }}>
+      {/* Lifts the input bar above the keyboard while it's open. */}
+      <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: colors.surface.bg }}>
         <AskTopBar fallback={'/(tabs)/dashboard' as Href} />
 
         <ScrollView
@@ -110,7 +108,7 @@ export default function AskHomeScreen() {
         </ScrollView>
 
         {isPlus ? <AskComposer onSend={startChat} sending={false} /> : <AskPlusPanel />}
-      </View>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }

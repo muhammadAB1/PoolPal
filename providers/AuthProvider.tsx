@@ -1,7 +1,7 @@
 import { setLanguage as setAppLanguage } from '@/lib/i18n';
 import { supabase } from '@/lib/Supabase';
 import { Country, Language, Measurement, Profile } from '@/lib/types';
-import type { Session, User } from '@supabase/supabase-js';
+import type { AuthChangeEvent, Session, User } from '@supabase/supabase-js';
 import {
   createContext,
   useContext,
@@ -82,9 +82,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   useEffect(() => {
-    async function syncSession(session: Session | null) {
-      setUser(session?.user ?? null);
+    // The user id from the last auth event (undefined = no event yet).
+    let currentUserId: string | null | undefined;
+
+    async function syncSession(event: AuthChangeEvent, session: Session | null) {
       setAccessToken(session?.access_token ?? null);
+      // Same user (token refresh, repeated sign-in event): keep the same user object,
+      // so the profile, pools and test strips don't load again.
+      const nextUserId = session?.user.id ?? null;
+      if (event !== 'USER_UPDATED' && nextUserId === currentUserId) return;
+      currentUserId = nextUserId;
+      setUser(session?.user ?? null);
 
       if (session?.user) {
         await loadProfile(session.user.id);
@@ -95,14 +103,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setLoading(false);
     }
 
-    supabase.auth.getSession().then(({ data }) => {
-      syncSession(data.session);
-    });
-
+    // Also sends INITIAL_SESSION with the saved session when the app starts.
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
-      syncSession(session);
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      syncSession(event, session);
     });
 
     return () => subscription.unsubscribe();

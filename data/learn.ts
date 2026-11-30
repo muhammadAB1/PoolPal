@@ -53,6 +53,8 @@ export function contentLocale(language: string): LearnLocale {
 export type LessonProgress = {
   index: number;
   complete: boolean;
+  /** When the lesson was last opened on this phone (Date.now()). */
+  openedAt?: number;
 };
 
 /** Everything we remember about the user's learning. */
@@ -61,12 +63,10 @@ export type LearnProgress = {
   lessons: Record<string, LessonProgress>;
   /** Bookmarked lesson codes, newest first. */
   saved: string[];
-  /** The lesson opened most recently. */
-  last: string | null;
 };
 
 /** A brand-new user: nothing done, nothing saved. */
-export const emptyProgress: LearnProgress = { lessons: {}, saved: [], last: null };
+export const emptyProgress: LearnProgress = { lessons: {}, saved: [] };
 
 function isLessonId(value: unknown): value is string {
   return typeof value === 'string' && lessonById.has(value);
@@ -102,14 +102,29 @@ export function parseProgress(raw: string | null): LearnProgress {
     for (const [lessonId, lesson] of Object.entries(value.lessons)) {
       if (!isLessonId(lessonId) || !isObject(lesson)) continue;
       const index = typeof lesson.index === 'number' && Number.isInteger(lesson.index) ? clampCard(lesson.index) : 0;
-      lessons[lessonId] = { index, complete: lesson.complete === true };
+      const openedAt = typeof lesson.openedAt === 'number' ? lesson.openedAt : undefined;
+      lessons[lessonId] = { index, complete: lesson.complete === true, openedAt };
     }
   }
 
   const saved = Array.isArray(value.saved) ? [...new Set(value.saved.filter(isLessonId))] : [];
-  const last = isLessonId(value.last) ? value.last : null;
 
-  return { lessons, saved, last };
+  return { lessons, saved };
+}
+
+/**
+ * Puts the database's progress together with the progress saved on this phone.
+ * - Finished: finished in either place (a finished lesson never becomes unfinished).
+ * - Bookmarks: the database decides, so a bookmark removed on another phone stays removed.
+ * - Card position: only the phone knows it.
+ */
+export function mergeProgress(local: LearnProgress, fromDb: { completed: string[]; saved: string[] }): LearnProgress {
+  const lessons: LearnProgress['lessons'] = { ...local.lessons };
+  for (const lessonId of fromDb.completed.filter(isLessonId)) {
+    lessons[lessonId] = { index: lessons[lessonId]?.index ?? 0, complete: true };
+  }
+
+  return { ...local, lessons, saved: fromDb.saved.filter(isLessonId) };
 }
 
 /**
@@ -123,12 +138,18 @@ export function recordCard(current: LearnProgress, lessonId: string, index: numb
 
   return {
     ...current,
-    last: lessonId,
     lessons: {
       ...current.lessons,
-      [lessonId]: { index: clampCard(index), complete: finish || wasComplete },
+      [lessonId]: { index: clampCard(index), complete: finish || wasComplete, openedAt: Date.now() },
     },
   };
+}
+
+/** The lesson opened most recently on this phone (newest openedAt). */
+function lastOpened(current: LearnProgress): LearnLesson | undefined {
+  const openedAt = (lessonId: string) => current.lessons[lessonId].openedAt ?? 0;
+  const lastId = Object.keys(current.lessons).sort((a, b) => openedAt(b) - openedAt(a))[0];
+  return lastId && openedAt(lastId) ? lessonById.get(lastId) : undefined;
 }
 
 /** Bookmarks a lesson, or removes the bookmark if it is already saved. */
@@ -150,7 +171,7 @@ export function toggleSaved(current: LearnProgress, lessonId: string): LearnProg
  */
 export function recommendedLesson(current: LearnProgress): LearnLesson | undefined {
   const isDone = (lessonId: string) => current.lessons[lessonId]?.complete === true;
-  const last = current.last ? lessonById.get(current.last) : undefined;
+  const last = lastOpened(current);
 
   if (last && !isDone(last.id)) return last;
 
@@ -172,7 +193,7 @@ export function recommendedLesson(current: LearnProgress): LearnLesson | undefin
  */
 export function chapterNextLesson(current: LearnProgress, chapter: LearnChapter): LearnLesson | undefined {
   const isDone = (lessonId: string) => current.lessons[lessonId]?.complete === true;
-  const last = current.last ? lessonById.get(current.last) : undefined;
+  const last = lastOpened(current);
 
   if (last && last.chapterId === chapter.id && !isDone(last.id)) return last;
 

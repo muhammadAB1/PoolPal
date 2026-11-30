@@ -6,7 +6,6 @@ import ThinkingBubbles from '@/components/ask/ThinkingBubbles';
 import { colors } from '@/constants/theme';
 import { askContext, NEW_CHAT_ID, newMessageId, type ChatMessage } from '@/data/askPoolTonic';
 import { askPoolTonic, fetchChat } from '@/data/askPoolTonicChats';
-import { useKeyboardLift } from '@/hooks/useKeyboardLift';
 import { hasPlus } from '@/lib/user';
 import { useAuth } from '@/providers/AuthProvider';
 import { usePool } from '@/providers/PoolProvider';
@@ -15,7 +14,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, FlatList, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, FlatList, KeyboardAvoidingView, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 type LoadStatus = 'loading' | 'ready' | 'missing' | 'error';
@@ -44,8 +43,6 @@ export default function ChatScreen() {
   const [sending, setSending] = useState(false);
   /** The answer written so far while it streams in. */
   const [streamText, setStreamText] = useState('');
-  // Lifts the input bar above the keyboard while it's open.
-  const keyboardLift = useKeyboardLift();
 
   // Open a saved chat (and again on "Try again").
   useEffect(() => {
@@ -135,7 +132,8 @@ export default function ChatScreen() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.surface.white }} edges={['top', 'left', 'right', 'bottom']}>
-      <View style={{ flex: 1, backgroundColor: colors.surface.bg, paddingBottom: keyboardLift }}>
+      {/* Lifts the input bar above the keyboard while it's open. */}
+      <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: colors.surface.bg }}>
         <AskTopBar fallback={'/ask' as Href} />
 
         {status === 'ready' ? (
@@ -212,7 +210,7 @@ export default function ChatScreen() {
             </TouchableOpacity>
           </View>
         )}
-      </View>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
