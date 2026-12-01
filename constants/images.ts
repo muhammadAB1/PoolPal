@@ -470,6 +470,8 @@ export const graphics = {
 
 export const brandAssets = {
     logoFull: poolTonicLogoFullLight,
+    /** The round wave mark from the PoolTonic logo. */
+    mark: askPoolTonicMark,
 } as const;
 
 /** Ask PoolTonic chat. */

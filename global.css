@@ -640,12 +640,239 @@
     @apply mt-0.5 text-[13.5px] leading-[19px] font-jakarta text-sub;
   }
 
+  /* "See plans" pill on the right (the whole panel is the button) */
+  .ask-plus__cta {
+    @apply min-h-10 shrink-0 justify-center rounded-full bg-brand-navy px-3.5;
+  }
+
+  .ask-plus__cta-label {
+    @apply text-[13.5px] leading-[19px] font-jakarta-bold text-surface-white;
+  }
+
   .ask-send {
     @apply h-12 w-12 items-center justify-center rounded-full bg-brand-navy;
   }
 
   .ask-send--disabled {
     @apply bg-border-default;
+  }
+
+  /* ─── Plans (subscription page) ──────────────────────────────────────── */
+  /* Three tones of one pool: soft-aqua Free (what you have), white Plus, navy Premium. */
+
+  .plans-title {
+    @apply text-[26px] leading-[32px] font-jakarta-extrabold text-brand-navy;
+  }
+
+  .plans-intro {
+    @apply mt-1.5 text-[15px] leading-[22px] font-jakarta text-sub;
+  }
+
+  /* Free: same look as the dashboard's pool card */
+  .plans-free {
+    @apply rounded-[20px] border border-[#C9E8F7] bg-[#F3FBFF] p-4;
+  }
+
+  .plans-free__chip {
+    @apply flex-row items-center gap-1.5 rounded-full bg-surface-white px-3 py-1.5;
+  }
+
+  .plans-free__chip-label {
+    @apply text-[13.5px] leading-[18px] font-jakarta-semibold text-charcoal;
+  }
+
+  /* Plus and Premium: cards you pick from. Selected adds a 2px ring (padding drops 1px so nothing moves). */
+  .plan-card {
+    @apply rounded-[22px] border border-border-default bg-surface-white p-4;
+  }
+
+  .plan-card--selected {
+    @apply border-2 border-brand-blue-dark p-[15px];
+  }
+
+  .plan-card--navy {
+    @apply border-brand-navy bg-brand-navy;
+  }
+
+  .plan-card--navy-selected {
+    @apply border-2 border-brand-aqua p-[15px];
+  }
+
+  .plan-card__name {
+    @apply text-[20px] leading-[26px] font-jakarta-extrabold text-brand-navy;
+  }
+
+  .plan-card__name--navy {
+    @apply text-surface-white;
+  }
+
+  .plan-card__price {
+    @apply text-[30px] leading-[36px] font-jakarta-extrabold text-brand-navy;
+  }
+
+  .plan-card__price--navy {
+    @apply text-surface-white;
+  }
+
+  .plan-card__period {
+    @apply mb-1 ml-1 text-[15px] leading-[21px] font-jakarta-semibold text-sub;
+  }
+
+  .plan-card__period--navy {
+    @apply text-[#B9D3E3];
+  }
+
+  .plan-card__note {
+    @apply mt-0.5 text-[13.5px] leading-[19px] font-jakarta text-sub;
+  }
+
+  .plan-card__note--navy {
+    @apply text-[#B9D3E3];
+  }
+
+  .plan-card__divider {
+    @apply my-4 h-px bg-border-default;
+  }
+
+  .plan-card__divider--navy {
+    @apply bg-[#1F5577];
+  }
+
+  .plan-card__feature-label {
+    @apply text-[15px] leading-[21px] font-jakarta-semibold text-charcoal;
+  }
+
+  .plan-card__feature-label--navy {
+    @apply text-surface-white;
+  }
+
+  .plan-card__feature-detail {
+    @apply mt-0.5 text-[13.5px] leading-[19px] font-jakarta text-sub;
+  }
+
+  .plan-card__feature-detail--navy {
+    @apply text-[#B9D3E3];
+  }
+
+  /* Small tag beside a plan name: "Best value", "Your plan" */
+  .plan-tag {
+    @apply rounded-full border border-[#C9E8F7] bg-surface-soft-aqua px-2.5 py-1;
+  }
+
+  .plan-tag--navy {
+    @apply border-[#2A6A8F] bg-[#0E4D73];
+  }
+
+  /* On the soft-aqua Free card */
+  .plan-tag--white {
+    @apply bg-surface-white;
+  }
+
+  .plan-tag__label {
+    @apply text-[12px] leading-[16px] font-jakarta-extrabold text-[#285C66];
+  }
+
+  .plan-tag__label--navy {
+    @apply text-brand-aqua;
+  }
+
+  /* Yearly / Monthly switch inside the Plus card */
+  .billing-switch {
+    @apply flex-row rounded-full border border-border-default bg-surface-bg p-1;
+  }
+
+  /* Wraps "Save 36%" under the label when the system text size is large */
+  .billing-switch__option {
+    @apply min-h-12 flex-1 flex-row flex-wrap items-center justify-center gap-x-1.5 rounded-full px-3 py-1;
+  }
+
+  .billing-switch__option--active {
+    @apply bg-brand-navy;
+  }
+
+  .billing-switch__label {
+    @apply text-[14.5px] leading-[20px] font-jakarta-bold text-brand-navy;
+  }
+
+  .billing-switch__label--active {
+    @apply text-surface-white;
+  }
+
+  .billing-switch__save {
+    @apply text-[12.5px] leading-[16px] font-jakarta-extrabold text-brand-blue-dark;
+  }
+
+  .billing-switch__save--active {
+    @apply text-brand-aqua;
+  }
+
+  /* Plus / Premium avatar: a 3px gradient ring, a thin white gap, and a tag on its bottom edge.
+     Plus is light water (aqua → blue), Premium is deep water (navy → blue → aqua), like its plans card. */
+  .avatar-ring {
+    @apply rounded-full p-[3px];
+  }
+
+  .avatar-ring--plus {
+    @apply bg-linear-to-br from-[#5ED6D1] via-[#0FB7BC] to-[#0B84F3];
+  }
+
+  .avatar-ring--premium {
+    @apply bg-linear-to-br from-brand-navy via-[#0B84F3] to-brand-aqua;
+  }
+
+  .avatar-ring__gap {
+    @apply rounded-full bg-surface-white p-0.5;
+  }
+
+  /* Plus tag is darker than its ring so white text stays readable; Premium is navy with aqua text and a diamond */
+  .avatar-tag {
+    @apply flex-row items-center gap-[3px] rounded-full border-[1.5px] border-surface-white px-1.5 py-px;
+  }
+
+  .avatar-tag--plus {
+    @apply bg-linear-to-r from-[#078B8F] to-[#0B66C2];
+  }
+
+  .avatar-tag--premium {
+    @apply bg-linear-to-r from-brand-navy to-[#0B5A8C];
+  }
+
+  .avatar-tag__label {
+    @apply text-[9.5px] leading-[12px] font-jakarta-extrabold tracking-[0.4px];
+  }
+
+  .avatar-tag__label--plus {
+    @apply text-surface-white;
+  }
+
+  .avatar-tag__label--premium {
+    @apply text-brand-aqua;
+  }
+
+  /* "Have a promo code?" row */
+  .plans-code {
+    @apply min-h-14 flex-row items-center gap-3 rounded-2xl border border-border-default bg-surface-white px-4 py-2.5;
+  }
+
+  .plans-code__icon {
+    @apply h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface-soft-aqua;
+  }
+
+  .plans-code__label {
+    @apply min-w-0 flex-1 text-[15px] leading-[21px] font-jakarta-bold text-brand-navy;
+  }
+
+  .plans-fine-print {
+    @apply text-[12.5px] leading-[18px] font-jakarta text-sub;
+  }
+
+  /* Continue button pinned to the bottom */
+  .plans-checkout {
+    @apply border-t border-border-default bg-surface-white px-5 pt-3 pb-3;
+  }
+
+  .plans-checkout__note {
+    @apply mt-2 text-center text-[12.5px] leading-[17px] font-jakarta text-sub;
   }
 
 }

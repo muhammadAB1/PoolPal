@@ -65,7 +65,10 @@ export default function AskHomeScreen() {
     const question = text.trim();
     if (!question) return;
     if (!isPlus) {
-      Alert.alert(t('ask.plusTitle'), t('ask.plusBody'), [{ text: t('ask.gotIt') }]);
+      Alert.alert(t('ask.plusTitle'), t('ask.plusBody'), [
+        { text: t('ask.notNow'), style: 'cancel' },
+        { text: t('ask.seePlans'), onPress: () => router.push('/plans' as Href) },
+      ]);
       return;
     }
     router.push(`/chat/${NEW_CHAT_ID}?question=${encodeURIComponent(question)}` as Href);

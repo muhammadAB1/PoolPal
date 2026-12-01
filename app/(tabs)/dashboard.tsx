@@ -1,4 +1,5 @@
 import NextStepCard from '@/components/NextStepCard';
+import PlanAvatarFrame from '@/components/plans/PlanAvatarFrame';
 import { brandAssets } from '@/constants/images';
 import ProfileCompletionRing from '@/components/ProfileCompletionRing';
 import { dashboardImages } from '@/constants/images';
@@ -6,7 +7,7 @@ import { colors } from '@/constants/theme';
 import { REQUIRED_TASK_IDS } from '@/data/checklist';
 import { OVERALL_STATUS, SWIM_STATUS } from '@/data/readingPoolAndSwimStatusUiLabelsColorsAndIcons';
 import { checklistProgress } from '@/lib/checklistStorage';
-import { getAvatarUrl, getFirstName, getInitials } from '@/lib/user';
+import { getAvatarUrl, getFirstName, getInitials, hasPlus } from '@/lib/user';
 import { useAuth } from '@/providers/AuthProvider';
 import { useChecklist } from '@/providers/ChecklistProvider';
 import { usePool } from '@/providers/PoolProvider';
@@ -79,10 +80,32 @@ function DashboardToolRow({
   );
 }
 
+/** Free users only: a quiet way into the plans page. */
+function PlusUpsellCard({ onPress }: { onPress: () => void }) {
+  const { t } = useTranslation();
+
+  return (
+    <TouchableOpacity
+      className="min-h-22 flex-row items-center gap-3 rounded-[18px] border border-[#C9E8F7] bg-[#F3FBFF] px-3.5 py-3"
+      activeOpacity={0.8}
+      onPress={onPress}
+      accessibilityRole="button"
+    >
+      <Image source={brandAssets.mark} className="w-12 h-12 shrink-0" resizeMode="contain" accessible={false} />
+      <View className="flex-1 min-w-0">
+        <Text className="text-body-lg font-jakarta-bold text-[#071C5A]">{t('dashboard_plus_title')}</Text>
+        <Text className="text-[13px] leading-4.5 font-jakarta text-[#5B6A84] mt-0.5">{t('dashboard_plus_desc')}</Text>
+      </View>
+      <Ionicons name="chevron-forward" size={22} color="#74819A" />
+    </TouchableOpacity>
+  );
+}
+
 export default function DashboardScreen() {
   const { t } = useTranslation();
   const router = useRouter();
-  const { user, name } = useAuth();
+  const { user, name, plan } = useAuth();
+  const isPlus = hasPlus(plan);
   const { pools, refreshPoolsIfStale } = usePool();
   const { latestReading } = useTestStrips();
   const { checklist } = useChecklist();
@@ -138,15 +161,17 @@ export default function DashboardScreen() {
                 activeOpacity={0.7}
                 onPress={() => router.push('/(tabs)/profile')}
               >
-                {avatarUrl ? (
-                  <Image source={{ uri: avatarUrl }} className="w-11 h-11 rounded-full" />
-                ) : (
-                  <View className="w-11 h-11 rounded-full bg-brand-blue items-center justify-center">
-                    <Text className="text-body-lg font-jakarta-extrabold text-surface-white">
-                      {initials}
-                    </Text>
-                  </View>
-                )}
+                <PlanAvatarFrame plan={plan}>
+                  {avatarUrl ? (
+                    <Image source={{ uri: avatarUrl }} className="w-11 h-11 rounded-full" />
+                  ) : (
+                    <View className="w-11 h-11 rounded-full bg-brand-blue items-center justify-center">
+                      <Text className="text-body-lg font-jakarta-extrabold text-surface-white">
+                        {initials}
+                      </Text>
+                    </View>
+                  )}
+                </PlanAvatarFrame>
               </TouchableOpacity>
             </View>
           </View>
@@ -234,6 +259,13 @@ export default function DashboardScreen() {
             </View>
             <Image source={dashboardImages.chevronRight} className="w-8 h-8 ml-2" />
           </TouchableOpacity>
+
+          {/* Free users only: the way into the plans page. */}
+          {isPlus ? null : (
+            <View className="mt-4">
+              <PlusUpsellCard onPress={() => router.push('/plans' as Href)} />
+            </View>
+          )}
 
           <Text className="text-[20px] font-jakarta-extrabold text-[#071C5A] mt-6 mb-2.5">
             {t('dashboard_more_tools')}

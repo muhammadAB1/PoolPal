@@ -1,5 +1,8 @@
 import Preferences from '@/components/Preferences';
+import PlanAvatarFrame from '@/components/plans/PlanAvatarFrame';
+import { brandAssets } from '@/constants/images';
 import { colors, shadow } from '@/constants/theme';
+import { toPlanTier } from '@/data/subscriptionPlans';
 import { useSupabase } from '@/hooks/supabaseHooks';
 import { setLanguage as changeAppLanguage } from '@/lib/i18n';
 import type { Country, Language, Measurement } from '@/lib/types';
@@ -7,7 +10,7 @@ import { getAvatarUrl, getInitials } from '@/lib/user';
 import { useAuth } from '@/providers/AuthProvider';
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useRouter } from 'expo-router';
+import { useRouter, type Href } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -34,7 +37,9 @@ export default function ProfileScreen() {
     name,
     cityOrTown: savedCityOrTown,
     cityOrTownId: savedCityOrTownId,
+    plan,
   } = useAuth();
+  const planTier = toPlanTier(plan);
 
   const [country, setCountry] = useState<Country>(savedCountry ?? 'US');
   const [cityOrTown, setCityOrTown] = useState(savedCityOrTown ?? '');
@@ -111,17 +116,21 @@ export default function ProfileScreen() {
           </View>
 
           <View className="card flex-row items-center p-4" style={shadow.card}>
-            {avatarUrl ? (
-              <Image source={{ uri: avatarUrl }} className="w-16 h-16 rounded-full mr-3.5" />
-            ) : (
-              <View className="w-16 h-16 rounded-full bg-surface-soft-aqua items-center justify-center mr-3.5">
-                {initials && initials !== '?' ? (
-                  <Text className="text-h2 font-jakarta-extrabold text-brand-navy">{initials}</Text>
+            <View className="mr-3.5">
+              <PlanAvatarFrame plan={plan}>
+                {avatarUrl ? (
+                  <Image source={{ uri: avatarUrl }} className="w-16 h-16 rounded-full" />
                 ) : (
-                  <Ionicons name="person-outline" size={34} color={colors.brand.navy} />
+                  <View className="w-16 h-16 rounded-full bg-surface-soft-aqua items-center justify-center">
+                    {initials && initials !== '?' ? (
+                      <Text className="text-h2 font-jakarta-extrabold text-brand-navy">{initials}</Text>
+                    ) : (
+                      <Ionicons name="person-outline" size={34} color={colors.brand.navy} />
+                    )}
+                  </View>
                 )}
-              </View>
-            )}
+              </PlanAvatarFrame>
+            </View>
             <View className="flex-1">
               <Text className="text-[18px] font-jakarta-bold text-brand-navy">{fullName}</Text>
               <Text className="text-[13px] font-jakarta text-sub mt-[3px]">
@@ -129,6 +138,28 @@ export default function ProfileScreen() {
               </Text>
             </View>
           </View>
+
+          <Text className="text-h2 font-jakarta-extrabold text-brand-navy mt-[22px] mb-2.5">
+            {t('profile_plan_title')}
+          </Text>
+          <TouchableOpacity
+            className="card min-h-18 flex-row items-center gap-3 p-4"
+            style={shadow.card}
+            activeOpacity={0.8}
+            onPress={() => router.push('/plans' as Href)}
+            accessibilityRole="button"
+          >
+            <Image source={brandAssets.mark} className="h-11 w-11" resizeMode="contain" accessible={false} />
+            <View className="min-w-0 flex-1">
+              <Text className="text-[17px] leading-[23px] font-jakarta-bold text-brand-navy">
+                {t('profile_plan_name', { plan: t(`plans.names.${planTier}`) })}
+              </Text>
+              <Text className="text-[13px] leading-[18px] font-jakarta text-sub mt-0.5">
+                {t(planTier === 'free' ? 'profile_plan_upgrade' : 'profile_plan_manage')}
+              </Text>
+            </View>
+            <Ionicons name="chevron-forward" size={22} color="#74819A" />
+          </TouchableOpacity>
 
           <Text className="text-h2 font-jakarta-extrabold text-brand-navy mt-[22px] mb-2.5">
             {t('profile_preferences_title')}

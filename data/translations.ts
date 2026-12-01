@@ -546,6 +546,7 @@ export const en = {
   equipment_photo_id_unsure: 'Not sure from that photo. Pick the closest match below.',
   equipment_premium_badge: 'PLUS',
   equipment_premium_feature: 'PoolTonic Plus feature',
+  equipment_photo_id_unlock: 'Unlock with Plus',
   equipment_heater_yes_title: 'Yes, I have a heater',
   equipment_heater_yes_desc: 'Keeps your pool water warm whenever you want to swim.',
   equipment_heater_no_title: 'No heater',
@@ -735,6 +736,10 @@ export const en = {
   account_update_error_desc: 'Please check your connection and try again.',
   account_measurement_sheet_subtitle: 'Switches units like gallons and °F across the whole app.',
   profile_email_unavailable: 'No email available',
+  profile_plan_title: 'Your plan',
+  profile_plan_name: 'PoolTonic {{plan}}',
+  profile_plan_upgrade: 'See what Plus and Premium add',
+  profile_plan_manage: 'See or change your plan',
   profile_preferences_title: 'Account Settings',
   profile_preferences_desc: 'Update your location, language, and measurement system.',
   profile_preferences_save: 'Save preferences',
@@ -915,6 +920,8 @@ export const en = {
   dashboard_more_tools: 'More tools',
   dashboard_ask_title: 'Ask PoolTonic',
   dashboard_ask_desc: 'Get quick answers to your pool questions.',
+  dashboard_plus_title: 'Get more with PoolTonic Plus',
+  dashboard_plus_desc: 'Photo ID for your filter and pump, and room for up to three pools.',
   dashboard_notification_a11y: 'Notifications',
   dashboard_notification_unread_a11y: 'Notifications, new notifications available',
   dashboard_profile_a11y: 'Open user profile',
@@ -1424,7 +1431,8 @@ export const en = {
     plusTitle: 'Chatting is part of PoolTonic Plus',
     plusBody: 'You can look around and read your chats. Asking new questions needs the Plus plan.',
     plusFeature: 'Plus feature',
-    gotIt: 'Got it',
+    seePlans: 'See plans',
+    notNow: 'Not now',
     thinking: 'PoolTonic is thinking',
     notSent: 'Not sent.',
     tryAgain: 'Try again',
@@ -1432,6 +1440,67 @@ export const en = {
     // Composer
     placeholder: 'Ask anything about your pool…',
     send: 'Send question',
+  },
+
+  plans: {
+    // Top bar and heading
+    title: 'PoolTonic plans',
+    subtitle: 'Free · Plus · Premium',
+    heading: 'Get more help for {{name}}',
+    headingNoPool: 'Get more help for your pool',
+    intro: 'The app you use today is free. Upgrade when you want more pools, photo ID or a real pool tech.',
+
+    // Plans
+    names: {
+      free: 'Free',
+      plus: 'Plus',
+      premium: 'Premium',
+    },
+    yourPlan: 'Your plan',
+    bestValue: 'Best value',
+
+    // Billing
+    yearly: 'Yearly',
+    monthly: 'Monthly',
+    save: 'Save {{percent}}%',
+    periodYear: '/ year',
+    periodMonth: '/ month',
+    perYear: '{{price}} a year',
+    perMonth: '{{price}} a month',
+    yearlyNote: 'That’s {{price}} a month, billed once a year',
+    monthlyNote: 'Billed every month',
+    premiumNote: 'Billed once a year',
+
+    // What each plan includes
+    features: {
+      free: {
+        profile: 'Pool profile',
+        readings: 'Readings & treatment plans',
+        checklist: 'Weekly checklist',
+        learn: 'Learn lessons',
+        shop: 'Shop',
+      },
+      plus: {
+        everythingFree: 'Everything in the free app',
+        threePools: 'Up to three pools, spas, or hot tubs',
+        photoId: 'Photo identification for your filter and pump',
+      },
+      premium: {
+        everythingPlus: 'Everything in Plus',
+        proChat: 'Chat with a professional pool technician when needed',
+        proChatDetail: 'We’ll connect you with a local tech whenever you have a serious problem you can’t solve yourself.',
+      },
+    },
+
+    promoCode: 'Have a promo code?',
+    finePrint:
+      'Plus and Premium renew automatically until you cancel. You can cancel anytime in your {{store}} subscriptions. Prices are in US dollars.',
+
+    // Bottom button
+    continueWith: 'Continue with {{plan}}',
+    currentPlanButton: 'Your current plan',
+    currentPlanNote: 'You’re already on this plan.',
+    renewNote: '{{price}}. Renews automatically, cancel anytime.',
   },
 };
 
@@ -1983,6 +2052,7 @@ export const es = {
   equipment_photo_id_unsure: 'No está claro con esa foto. Elige la opción más cercana abajo.',
   equipment_premium_badge: 'PLUS',
   equipment_premium_feature: 'Función de PoolTonic Plus',
+  equipment_photo_id_unlock: 'Desbloquear con Plus',
   equipment_heater_yes_title: 'Sí, tengo un calentador',
   equipment_heater_yes_desc: 'Mantiene el agua de tu piscina caliente cuando quieras nadar.',
   equipment_heater_no_title: 'Sin calentador',
@@ -2178,6 +2248,10 @@ export const es = {
   account_update_error_desc: 'Comprueba tu conexión e inténtalo de nuevo.',
   account_measurement_sheet_subtitle: 'Cambia unidades como galones y °F en toda la app.',
   profile_email_unavailable: 'No hay correo disponible',
+  profile_plan_title: 'Tu plan',
+  profile_plan_name: 'PoolTonic {{plan}}',
+  profile_plan_upgrade: 'Mira lo que añaden Plus y Premium',
+  profile_plan_manage: 'Ver o cambiar tu plan',
   profile_preferences_title: 'Ajustes de la cuenta',
   profile_preferences_desc: 'Actualiza tu ubicación, idioma y sistema de medidas.',
   profile_preferences_save: 'Guardar preferencias',
@@ -2358,6 +2432,8 @@ export const es = {
   dashboard_more_tools: 'Más herramientas',
   dashboard_ask_title: 'Pregunta a Pool Tonic',
   dashboard_ask_desc: 'Obtén respuestas rápidas a tus dudas sobre la piscina.',
+  dashboard_plus_title: 'Consigue más con PoolTonic Plus',
+  dashboard_plus_desc: 'Identificación por foto de tu filtro y tu bomba, y espacio para hasta tres piscinas.',
   dashboard_notification_a11y: 'Notificaciones',
   dashboard_notification_unread_a11y: 'Notificaciones, hay notificaciones nuevas',
   dashboard_profile_a11y: 'Abrir perfil de usuario',
@@ -2864,7 +2940,8 @@ export const es = {
     plusTitle: 'Chatear es parte de PoolTonic Plus',
     plusBody: 'Puedes echar un vistazo y leer tus chats. Para hacer preguntas nuevas necesitas el plan Plus.',
     plusFeature: 'Función Plus',
-    gotIt: 'Entendido',
+    seePlans: 'Ver planes',
+    notNow: 'Ahora no',
     thinking: 'PoolTonic está pensando',
     notSent: 'No enviado.',
     tryAgain: 'Reintentar',
@@ -2872,5 +2949,66 @@ export const es = {
     // Composer
     placeholder: 'Pregunta lo que quieras sobre tu piscina…',
     send: 'Enviar pregunta',
+  },
+
+  plans: {
+    // Top bar and heading
+    title: 'Planes de PoolTonic',
+    subtitle: 'Gratis · Plus · Premium',
+    heading: 'Más ayuda para {{name}}',
+    headingNoPool: 'Más ayuda para tu piscina',
+    intro: 'La app que usas hoy es gratis. Mejora tu plan cuando quieras más piscinas, identificación por foto o un técnico de piscinas de verdad.',
+
+    // Plans
+    names: {
+      free: 'Gratis',
+      plus: 'Plus',
+      premium: 'Premium',
+    },
+    yourPlan: 'Tu plan',
+    bestValue: 'Mejor precio',
+
+    // Billing
+    yearly: 'Anual',
+    monthly: 'Mensual',
+    save: 'Ahorra {{percent}}%',
+    periodYear: '/ año',
+    periodMonth: '/ mes',
+    perYear: '{{price}} al año',
+    perMonth: '{{price}} al mes',
+    yearlyNote: 'Son {{price}} al mes, con un solo pago al año',
+    monthlyNote: 'Se cobra cada mes',
+    premiumNote: 'Se cobra una vez al año',
+
+    // What each plan includes
+    features: {
+      free: {
+        profile: 'Perfil de la piscina',
+        readings: 'Lecturas y planes de tratamiento',
+        checklist: 'Checklist semanal',
+        learn: 'Lecciones para aprender',
+        shop: 'Tienda',
+      },
+      plus: {
+        everythingFree: 'Todo lo de la app gratis',
+        threePools: 'Hasta tres piscinas, spas o jacuzzis',
+        photoId: 'Identificación por foto de tu filtro y tu bomba',
+      },
+      premium: {
+        everythingPlus: 'Todo lo de Plus',
+        proChat: 'Chatea con un técnico de piscinas profesional cuando lo necesites',
+        proChatDetail: 'Te ponemos en contacto con un técnico local cuando tengas un problema serio que no puedas resolver tú mismo.',
+      },
+    },
+
+    promoCode: '¿Tienes un código promocional?',
+    finePrint:
+      'Plus y Premium se renuevan automáticamente hasta que los canceles. Puedes cancelar cuando quieras en tus suscripciones de {{store}}. Los precios están en dólares estadounidenses.',
+
+    // Bottom button
+    continueWith: 'Continuar con {{plan}}',
+    currentPlanButton: 'Tu plan actual',
+    currentPlanNote: 'Ya tienes este plan.',
+    renewNote: '{{price}}. Se renueva automáticamente, cancela cuando quieras.',
   },
 };

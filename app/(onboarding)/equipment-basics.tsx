@@ -16,6 +16,8 @@ import {
 import { identifyEquipmentFromPhoto, useSupabase } from '@/hooks/supabaseHooks';
 import { parseRemainingSteps, resumeOnboardingHref } from '@/lib/onboardingFlow';
 import type { FilterType, HeaterOption, PumpType } from '@/lib/types';
+import { hasPlus } from '@/lib/user';
+import { useAuth } from '@/providers/AuthProvider';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { Href, useLocalSearchParams, useRouter } from 'expo-router';
@@ -68,8 +70,10 @@ function PhotoIdentifyCard({
     previewUri,
     foundType,
     disabled,
+    locked,
     onCamera,
     onUpload,
+    onUnlock,
 }: {
     title: string;
     description: string;
@@ -77,8 +81,11 @@ function PhotoIdentifyCard({
     previewUri?: string;
     foundType?: string;
     disabled?: boolean;
+    /** True without PoolTonic Plus: one "Unlock with Plus" button replaces Camera and Upload. */
+    locked: boolean;
     onCamera: () => void;
     onUpload: () => void;
+    onUnlock: () => void;
 }) {
     const { t } = useTranslation();
 
@@ -132,7 +139,19 @@ function PhotoIdentifyCard({
                 </View>
             ) : null}
 
-            {phase ? null : (
+            {phase ? null : locked ? (
+                <TouchableOpacity
+                    className="mt-3 bg-surface-white border border-border-default rounded-full py-3 flex-row items-center justify-center gap-2"
+                    activeOpacity={0.85}
+                    onPress={onUnlock}
+                    accessibilityRole="button"
+                >
+                    <Ionicons name="lock-closed-outline" size={18} color={colors.brand.blue} />
+                    <Text className="text-small font-jakarta-bold text-brand-blue">
+                        {t('equipment_photo_id_unlock')}
+                    </Text>
+                </TouchableOpacity>
+            ) : (
                 <View className="flex-row gap-2 mt-3">
                     <TouchableOpacity
                         className={`flex-1 bg-surface-white border border-border-default rounded-full py-3 flex-row items-center justify-center gap-2 ${disabled ? 'opacity-50' : ''}`}
@@ -244,6 +263,9 @@ export default function EquipmentBasicsScreen({
     const isResuming = resume === '1';
     const remainingSteps = parseRemainingSteps(remaining);
     const isEmbedded = Boolean(onSuccess);
+    // Photo identification needs PoolTonic Plus (the server checks this too).
+    const isPlus = hasPlus(useAuth().plan);
+    const openPlans = () => router.push('/plans' as Href);
 
     const [filterType, setFilterType] = useState<FilterType>(initialFilterType ?? 'Sand');
     const [filterExamplesVisible, setFilterExamplesVisible] = useState(false);
@@ -435,8 +457,10 @@ export default function EquipmentBasicsScreen({
                                 previewUri={photoJob?.target === 'filter' ? photoJob.previewUri : photoMatch.filter?.previewUri}
                                 foundType={photoMatch.filter?.typeName}
                                 disabled={photoJob !== null}
+                                locked={!isPlus}
                                 onCamera={() => identifyFromPhoto('filter', 'camera')}
                                 onUpload={() => identifyFromPhoto('filter', 'library')}
+                                onUnlock={openPlans}
                             />
                         ) : null}
                     </View>
@@ -478,8 +502,10 @@ export default function EquipmentBasicsScreen({
                                 previewUri={photoJob?.target === 'pump' ? photoJob.previewUri : photoMatch.pump?.previewUri}
                                 foundType={photoMatch.pump?.typeName}
                                 disabled={photoJob !== null}
+                                locked={!isPlus}
                                 onCamera={() => identifyFromPhoto('pump', 'camera')}
                                 onUpload={() => identifyFromPhoto('pump', 'library')}
+                                onUnlock={openPlans}
                             />
                         ) : null}
                     </View>

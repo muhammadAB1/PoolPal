@@ -1,0 +1,75 @@
+/**
+ * PoolTonic plans shown on the subscription page (app/(subscription)/plans.tsx).
+ *
+ * Plans go free → plus → premium, and each one includes everything in the plan before it.
+ * Prices are in US dollars for now. Once store purchases are added, Google Play and the
+ * App Store send the real (local) price, and that replaces these numbers on screen.
+ */
+
+/** A user's plan, the same values as the profile's `membership_tier` (see lib/user.ts). */
+export type PlanTier = 'free' | 'plus' | 'premium';
+
+/**
+ * What can be bought. Same keys the `create-checkout-session` function accepts:
+ * Plus monthly, Plus yearly, and Premium (yearly only).
+ */
+export type PaidPlanId = 'monthly' | 'yearly' | 'premium';
+
+/** How often a paid plan renews. */
+export type BillingPeriod = 'month' | 'year';
+
+export type PaidPlan = {
+  id: PaidPlanId;
+  tier: Exclude<PlanTier, 'free'>;
+  /** Price in US dollars, e.g. 99.99 */
+  price: number;
+  period: BillingPeriod;
+};
+
+export const PAID_PLANS: Record<PaidPlanId, PaidPlan> = {
+  monthly: { id: 'monthly', tier: 'plus', price: 12.99, period: 'month' },
+  yearly: { id: 'yearly', tier: 'plus', price: 99.99, period: 'year' },
+  premium: { id: 'premium', tier: 'premium', price: 229, period: 'year' },
+};
+
+/** The plan that opens selected. */
+export const DEFAULT_PLAN: PaidPlanId = 'yearly';
+
+/**
+ * What each plan includes. Values are translation keys under `plans.features`.
+ * A feature with a `detail` key shows one more line of explanation under it.
+ */
+export type PlanFeature = { key: string; detail?: string };
+
+export const PLAN_FEATURES: Record<PlanTier, PlanFeature[]> = {
+  free: [
+    { key: 'free.profile' },
+    { key: 'free.readings' },
+    { key: 'free.checklist' },
+    { key: 'free.learn' },
+    { key: 'free.shop' },
+  ],
+  plus: [{ key: 'plus.everythingFree' }, { key: 'plus.threePools' }, { key: 'plus.photoId' }],
+  premium: [{ key: 'premium.everythingPlus' }, { key: 'premium.proChat', detail: 'premium.proChatDetail' }],
+};
+
+/** The profile's `membership_tier` (from AuthProvider) as a plan. Anything unknown counts as Free. */
+export function toPlanTier(plan: string | null): PlanTier {
+  return plan === 'plus' || plan === 'premium' ? plan : 'free';
+}
+
+/** "$99.99", or "$229" for whole numbers. */
+export function formatPrice(price: number): string {
+  return Number.isInteger(price) ? `$${price}` : `$${price.toFixed(2)}`;
+}
+
+/** Plus yearly as a monthly price: $99.99 / 12 → "$8.33". */
+export function yearlyPerMonth(): string {
+  return formatPrice(Math.floor((PAID_PLANS.yearly.price / 12) * 100) / 100);
+}
+
+/** How much cheaper Plus yearly is than 12 months of Plus monthly, rounded: 36. */
+export function yearlySavingsPercent(): number {
+  const twelveMonths = PAID_PLANS.monthly.price * 12;
+  return Math.round((1 - PAID_PLANS.yearly.price / twelveMonths) * 100);
+}
