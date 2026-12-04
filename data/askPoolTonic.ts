@@ -1,5 +1,11 @@
 import { getReadingsThatNeedTreatment, stepsForActiveCase } from '@/app/(treatment)/reading/_data';
-import { HAVE_RESULTS_FIELDS, mainFieldsFor, poolTypeToResultSanitizer, readingUnit } from '@/data/chooseTestMethod';
+import {
+  HAVE_RESULTS_FIELDS,
+  mainFieldsFor,
+  poolTypeToResultSanitizer,
+  readingUnit,
+  testReadingRowToSelections,
+} from '@/data/chooseTestMethod';
 import {
   getIdealStatusRange,
   getReadingStatus,
@@ -9,7 +15,7 @@ import {
   type SwimmingStatus,
 } from '@/data/readingBands';
 import { isHotTubPool } from '@/lib/pool';
-import type { Pool, PoolType } from '@/lib/types';
+import type { Pool, PoolType, TestReadingRow } from '@/lib/types';
 import type { LatestReading } from '@/providers/TestStripProvider';
 import type { Ionicons } from '@expo/vector-icons';
 
@@ -185,14 +191,36 @@ export type AskContext = {
   } | null;
   /** The reading the treatment plan fixes first, its steps, and what waits until after. */
   treatment: { test: string; value: string; message: string; steps: string[]; later: string[] } | null;
+  /** Up to 10 readings before the latest, newest first, so PoolTonic can spot a trend. */
+  earlierReadings: { testedAt: string | null; poolStatus: OverallStatus | null; tests: string }[];
 };
 
-export function askContext(pool: Pool | null, latestReading: LatestReading | null): AskContext {
+/** How many earlier readings go with each question. Enough to see a trend, and keeps the prompt small. */
+const EARLIER_READINGS = 10;
+
+export function askContext(
+  pool: Pool | null,
+  latestReading: LatestReading | null,
+  allReadings: TestReadingRow[],
+): AskContext {
   const sanitizer = poolTypeToResultSanitizer(pool?.pool_type);
   const testsForThisPool = mainFieldsFor(sanitizer, isHotTubPool(pool) ? 'standalone_spa' : 'pool').map(
     (field) => field.testName,
   );
-  if (!latestReading) return { testsForThisPool, reading: null, treatment: null };
+
+  // allReadings is newest first, and the first one is the latest reading.
+  const earlierReadings = allReadings.slice(1, EARLIER_READINGS + 1).map((row) => {
+    const selections = testReadingRowToSelections(row);
+    const tests = HAVE_RESULTS_FIELDS.flatMap((field) => {
+      const value = selections[field.testName];
+      if (value == null) return [];
+      const unit = readingUnit(field.unitKey);
+      return [`${field.testName} ${value}${unit ? ` ${unit}` : ''}`];
+    }).join(', ');
+    return { testedAt: row.created_at ?? null, poolStatus: row.pool_status ?? null, tests };
+  });
+
+  if (!latestReading) return { testsForThisPool, reading: null, treatment: null, earlierReadings };
 
   // Same steps as the Readings tab and the treatment plan screen.
   const ranges = getIdealStatusRange(latestReading.selections, pool);
@@ -234,6 +262,7 @@ export function askContext(pool: Pool | null, latestReading: LatestReading | nul
           later: alerts.filter((alert) => alert !== first).map((alert) => alert.testName),
         }
       : null,
+    earlierReadings,
   };
 }
 

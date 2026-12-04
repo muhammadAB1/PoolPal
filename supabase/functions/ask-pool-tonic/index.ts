@@ -50,6 +50,17 @@ const contextSchema = z.object({
       later: z.array(z.string().max(40)).max(20),
     })
     .nullable(),
+  // Optional: app builds from before reading history don't send it.
+  earlierReadings: z
+    .array(
+      z.object({
+        testedAt: z.string().max(40).nullable(),
+        poolStatus: z.string().max(40).nullable(),
+        tests: z.string().max(600),
+      }),
+    )
+    .max(10)
+    .optional(),
 })
 
 type AskContext = z.infer<typeof contextSchema>
@@ -60,7 +71,7 @@ const historySchema = z
   .max(1000)
 
 const instructions = (language: string) => `You are PoolTonic, a calm, friendly pool-care helper for homeowners.
-Answer the user's question about their pool or hot tub, using its profile, latest reading and treatment plan below.
+Answer the user's question about their pool or hot tub, using its profile, latest reading, earlier readings and treatment plan below.
 
 Length and shape:
 - Answer only what was asked. Leave out background, theory and anything the user doesn't need to act now.
@@ -81,6 +92,7 @@ Accuracy:
 - The ideal ranges and treatment plan are what the app already shows the user, so don't repeat them in full.
   Use them as the starting point. If the question points to a different cause, say so and give the better fix.
 - If the latest reading is missing or more than 7 days old, say in a few words to test first, then still answer.
+- Use earlier readings only to spot a trend or a repeat problem when it helps the answer (for example chlorine keeps dropping).
 
 Web search:
 - Answer common pool care from what you know, without searching: shocking, balancing, adding chlorine,
@@ -138,6 +150,13 @@ function describeWater(context: AskContext | null) {
     if (treatment.later.length) lines.push(`Also off, treated after that: ${treatment.later.join(', ')}`)
   } else if (reading) {
     lines.push('Treatment plan: nothing needs treating.')
+  }
+
+  if (context.earlierReadings?.length) {
+    lines.push('Earlier readings, newest first:')
+    for (const earlier of context.earlierReadings) {
+      lines.push(`- ${testedWhen(earlier.testedAt)}, ${words(earlier.poolStatus)}: ${earlier.tests}`)
+    }
   }
   return lines.join('\n')
 }

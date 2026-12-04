@@ -32,7 +32,7 @@ export default function ChatScreen() {
   const { pools, poolId } = usePool();
   // Without Plus, a chat opens read-only: no input bar and no follow-up chips.
   const isPlus = hasPlus(useAuth().plan);
-  const { latestReading } = useTestStrips();
+  const { latestReading, allReadings } = useTestStrips();
   const language = i18n.language.startsWith('es') ? 'es' : 'en';
   const isNew = params.chatId === NEW_CHAT_ID;
 
@@ -84,7 +84,7 @@ export default function ChatScreen() {
             .map((message) => ({ role: message.role, text: message.text })),
           language,
           // The readings, ideal ranges and treatment plan the app shows, so the answer matches them.
-          context: askContext(pools, latestReading),
+          context: askContext(pools, latestReading, allReadings),
         }, setStreamText);
         setChatId(result.chatId);
         setMessages((current) => [...current, result.answer]);
@@ -97,7 +97,7 @@ export default function ChatScreen() {
         setStreamText('');
       }
     },
-    [messages, poolId, pools, latestReading, language],
+    [messages, poolId, pools, latestReading, allReadings, language],
   );
 
   // A new chat sends the question it was opened with, once.
