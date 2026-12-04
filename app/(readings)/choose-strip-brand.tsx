@@ -9,13 +9,14 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Image,
-  ScrollView,
+  Keyboard,
   Text,
   TextInput,
   TouchableOpacity,
   View,
   type ImageSourcePropType,
 } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 const OTHER_BRAND = 'Other';
@@ -51,7 +52,9 @@ export default function ChooseStripBrandScreen() {
         </View>
       </View>
 
-      <ScrollView
+      {/* Lets you scroll the whole list above the keyboard while searching. */}
+      <KeyboardAwareScrollView
+        bottomOffset={24}
         contentContainerStyle={{ paddingBottom: 24 }}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
@@ -146,7 +149,7 @@ export default function ChooseStripBrandScreen() {
             </View>
           </View>
         </View>
-      </ScrollView>
+      </KeyboardAwareScrollView>
 
       {/* Fixed footer */}
       <View className="px-5 pt-2 pb-3">
@@ -185,7 +188,11 @@ function BrandRow({
         : 'bg-surface-white border-border-default'
         }`}
       activeOpacity={0.8}
-      onPress={onPress}
+      onPress={() => {
+        // Close the keyboard so the Continue button is visible again.
+        Keyboard.dismiss();
+        onPress();
+      }}
     >
       <Image source={icon} className="w-10 h-12" resizeMode="contain" />
 

@@ -4,11 +4,9 @@ import {
     Text,
     TouchableOpacity,
     Image,
-    ScrollView,
-    KeyboardAvoidingView,
-    Platform,
     TextInput,
 } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Redirect, router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
@@ -62,15 +60,13 @@ export default function SignupScreen() {
 
     return (
         <SafeAreaView style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
-            <KeyboardAvoidingView
-                style={{ flex: 1 }}
-                behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+            {/* Stays scrollable above the keyboard and scrolls the tapped field into view. */}
+            <KeyboardAwareScrollView
+                bottomOffset={24}
+                contentContainerStyle={{ flexGrow: 1, paddingBottom: 48 }}
+                keyboardShouldPersistTaps="handled"
+                showsVerticalScrollIndicator={false}
             >
-                <ScrollView
-                    contentContainerStyle={{ flexGrow: 1, paddingBottom: 48 }}
-                    keyboardShouldPersistTaps="handled"
-                    showsVerticalScrollIndicator={false}
-                >
                     <View className="flex-1 px-5 pt-2">
 
                         <TouchableOpacity
@@ -197,8 +193,7 @@ export default function SignupScreen() {
                             </TouchableOpacity>
                         </View>
                     </View>
-                </ScrollView>
-            </KeyboardAvoidingView>
+            </KeyboardAwareScrollView>
         </SafeAreaView>
     );
 }

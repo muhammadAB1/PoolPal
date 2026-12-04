@@ -22,13 +22,14 @@ import { useTranslation } from 'react-i18next';
 import {
     Image,
     type ImageSourcePropType,
-    ScrollView,
+    Keyboard,
     StyleSheet,
     Text,
     TextInput,
     TouchableOpacity,
     View,
 } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 const US_GALLONS_PER_CUBIC_FOOT = 7.48052;
@@ -334,7 +335,9 @@ export default function PoolSizeGallonsScreen({
 
     const content = (
         <>
-            <ScrollView
+            {/* Keeps the lower fields and the volume card reachable above the keyboard. */}
+            <KeyboardAwareScrollView
+                bottomOffset={24}
                 style={{ flex: 1 }}
                 contentContainerStyle={{ paddingBottom: showSkip ? 168 : 124 }}
                 showsVerticalScrollIndicator={false}
@@ -371,7 +374,7 @@ export default function PoolSizeGallonsScreen({
                                 <TouchableOpacity
                                     key={unit}
                                     style={[styles.segment, selected && styles.selected]}
-                                    onPress={() => setUnits(unit)}
+                                    onPress={() => pickOption(() => setUnits(unit))}
                                     activeOpacity={0.86}
                                 >
                                     <Text style={styles.segmentText}>
@@ -394,7 +397,7 @@ export default function PoolSizeGallonsScreen({
                                 <TouchableOpacity
                                     key={item}
                                     style={[styles.shapeCard, selected && styles.selected]}
-                                    onPress={() => setShape(item)}
+                                    onPress={() => pickOption(() => setShape(item))}
                                     activeOpacity={0.86}
                                 >
                                     {shapeImage ? (
@@ -428,7 +431,7 @@ export default function PoolSizeGallonsScreen({
                                         <TouchableOpacity
                                             key={profile}
                                             style={[styles.row, selected && styles.selected]}
-                                            onPress={() => handleDepthProfileChange(profile)}
+                                            onPress={() => pickOption(() => handleDepthProfileChange(profile))}
                                             activeOpacity={0.86}
                                         >
                                             <Text style={styles.rowText}>
@@ -547,7 +550,7 @@ export default function PoolSizeGallonsScreen({
                         <Text style={styles.tipText}>{t('pool_size_adjust_later_note')}</Text>
                     </View>
                 </View>
-            </ScrollView>
+            </KeyboardAwareScrollView>
 
             <View className="absolute bottom-0 left-0 right-0 bg-surface-white px-5 pt-3 pb-7 border-t border-border-default">
                 {errorMessage ? (
@@ -591,6 +594,12 @@ export default function PoolSizeGallonsScreen({
     );
 }
 
+/** Picking an option means you're done typing, so the keyboard closes first. */
+function pickOption(select: () => void) {
+    Keyboard.dismiss();
+    select();
+}
+
 function MethodCard({
     image,
     title,
@@ -607,7 +616,7 @@ function MethodCard({
     return (
         <TouchableOpacity
             style={[styles.methodCard, selected && styles.selected]}
-            onPress={onPress}
+            onPress={() => pickOption(onPress)}
             activeOpacity={0.86}
         >
             <View style={styles.methodImageShell}>

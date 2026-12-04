@@ -22,12 +22,13 @@ import { useTranslation } from 'react-i18next';
 import {
   Alert,
   Image,
-  ScrollView,
+  Keyboard,
   Text,
   TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 const INFO_KEYS: Partial<Record<HaveResultsFieldKey, string>> = {
@@ -198,8 +199,10 @@ export default function EnterTestResultsScreen() {
         </View>
       </View>
 
-      <ScrollView
-        className="flex-1"
+      {/* Scrolls the tapped reading above the keyboard, and keeps every field reachable while typing. */}
+      <KeyboardAwareScrollView
+        bottomOffset={24}
+        style={{ flex: 1 }}
         contentContainerStyle={{ paddingBottom: 24 }}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
@@ -261,7 +264,11 @@ export default function EnterTestResultsScreen() {
               additionalOpen ? 'border-brand-blue rounded-b-none' : ''
             }`}
             activeOpacity={0.82}
-            onPress={() => setAdditionalOpen((open) => !open)}
+            onPress={() => {
+              // Close the keyboard so the opened section and the Continue button are in view.
+              Keyboard.dismiss();
+              setAdditionalOpen((open) => !open);
+            }}
           >
             <Image source={chooseTestMethodImages.settings} className="w-12 h-12" resizeMode="contain" />
             <View className="flex-1 min-w-0">
@@ -322,7 +329,7 @@ export default function EnterTestResultsScreen() {
             </Text>
           ) : null}
         </View>
-      </ScrollView>
+      </KeyboardAwareScrollView>
 
       <View className="px-5 pt-2 pb-3 border-t border-[#EFF3F6] bg-surface-white">
         <TouchableOpacity

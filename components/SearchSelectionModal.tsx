@@ -3,15 +3,18 @@ import { Ionicons } from '@expo/vector-icons';
 import { useMemo, useState } from 'react';
 import {
     FlatList,
-    KeyboardAvoidingView,
     Modal,
-    Platform,
     Text,
     TextInput,
     TouchableOpacity,
     View,
+    type ScrollViewProps,
 } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { SafeAreaView } from 'react-native-safe-area-context';
+
+/** Lets the list scroll to the last item while the keyboard is open. */
+const renderKeyboardAwareScroll = (props: ScrollViewProps) => <KeyboardAwareScrollView {...props} />;
 
 export type SearchSelectionItem = {
     id: string;
@@ -67,10 +70,7 @@ export default function SearchSelectionModal({
     return (
         <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={close}>
             <SafeAreaView style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
-                <KeyboardAvoidingView
-                    style={{ flex: 1 }}
-                    behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-                >
+                <View className="flex-1">
                     <View className="flex-row items-center justify-between px-5 pt-2 pb-3 border-b border-border-default">
                         <Text className="text-h2 font-jakarta-extrabold text-brand-navy flex-1 pr-4">{title}</Text>
                         <TouchableOpacity
@@ -108,7 +108,9 @@ export default function SearchSelectionModal({
                             <Text className="text-body font-jakarta text-sub text-center py-8">{emptyLabel}</Text>
                         ) : null}
                         keyExtractor={(item) => item.id}
+                        // Scrolling keeps the keyboard open; picking an item closes the popup.
                         keyboardShouldPersistTaps="handled"
+                        renderScrollComponent={renderKeyboardAwareScroll}
                         contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 32 }}
                         renderItem={({ item }) => {
                             const selected = item.id === selectedId;
@@ -132,7 +134,7 @@ export default function SearchSelectionModal({
                             );
                         }}
                     />
-                </KeyboardAvoidingView>
+                </View>
             </SafeAreaView>
         </Modal>
     );

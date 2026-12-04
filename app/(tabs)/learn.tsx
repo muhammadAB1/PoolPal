@@ -21,7 +21,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Image, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Image, Keyboard, Text, TextInput, TouchableOpacity, View } from 'react-native';
 
 type LibraryFilter = 'all' | 'saved' | 'completed';
 
@@ -50,10 +50,19 @@ export default function LearnScreen() {
       ? t('learn.startFirst')
       : t('learn.start');
 
+  // Opening a lesson or chapter closes the search keyboard first.
   const openNextLesson = () => {
+    Keyboard.dismiss();
     if (nextLesson) router.push(`/(learn)/lesson/${nextLesson.id}?from=library` as Href);
   };
-  const openLesson = (lessonId: string) => router.push(`/(learn)/lesson/${lessonId}?from=library` as Href);
+  const openLesson = (lessonId: string) => {
+    Keyboard.dismiss();
+    router.push(`/(learn)/lesson/${lessonId}?from=library` as Href);
+  };
+  const openChapter = (chapterId: string) => {
+    Keyboard.dismiss();
+    router.push(`/(learn)/chapter/${chapterId}` as Href);
+  };
   const toggleBookmark = (lessonId: string) => update((current) => toggleSaved(current, lessonId));
 
   // Which list shows under the filters. Resets to the chapter list when the screen reloads.
@@ -312,7 +321,7 @@ export default function LearnScreen() {
                           locale={locale}
                           lessonProgress={progress.lessons}
                           showDivider={index > 0}
-                          onPress={() => router.push(`/(learn)/chapter/${chapter.id}` as Href)}
+                          onPress={() => openChapter(chapter.id)}
                         />
                       ))}
                     </View>

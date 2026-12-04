@@ -24,6 +24,7 @@ import { useTranslation } from 'react-i18next';
 import {
     Image,
     type ImageSourcePropType,
+    Keyboard,
     ScrollView,
     StyleSheet,
     Text,
@@ -658,6 +659,12 @@ export default function PoolBasicsScreen({
     );
 }
 
+/** Picking an option means you're done typing the name, so the keyboard closes first. */
+function pickOption(select: () => void) {
+    Keyboard.dismiss();
+    select();
+}
+
 function Section({ title, subtitle, children }: { title: string; subtitle?: string; children: ReactNode }) {
     return (
         <View style={styles.section}>
@@ -707,7 +714,7 @@ function SelectionCard<T extends string>({
     return (
         <TouchableOpacity
             style={[styles.card, { width }, selected && styles.selected]}
-            onPress={onPress}
+            onPress={() => pickOption(onPress)}
             activeOpacity={0.8}
         >
             <View style={styles.check}>
@@ -732,7 +739,7 @@ function WideSelectionCard<T extends string>({
     onPress,
 }: CardOption<T> & { selected: boolean; onPress: () => void }) {
     return (
-        <TouchableOpacity style={[styles.wideCard, selected && styles.selected]} onPress={onPress} activeOpacity={0.8}>
+        <TouchableOpacity style={[styles.wideCard, selected && styles.selected]} onPress={() => pickOption(onPress)} activeOpacity={0.8}>
             {image ? <Image source={image} style={styles.wideImage} resizeMode="contain" /> : null}
             <View style={styles.wideCopy}>
                 <Text style={styles.wideTitle}>{label}</Text>
@@ -749,7 +756,7 @@ function WideSelectionCard<T extends string>({
 
 function InlineChoice({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
     return (
-        <TouchableOpacity style={[styles.inlineChoice, selected && styles.selected]} onPress={onPress} activeOpacity={0.8}>
+        <TouchableOpacity style={[styles.inlineChoice, selected && styles.selected]} onPress={() => pickOption(onPress)} activeOpacity={0.8}>
             <Text style={styles.choiceTitle}>{label}</Text>
             <Image
                 source={selected ? icons.selectedCheckBadge : icons.unselectedRadioIndicator}
@@ -781,7 +788,7 @@ function ChoiceGrid({
                         spacious && styles.spaciousSmallChoice,
                         selected === option.value && styles.selected,
                     ]}
-                    onPress={() => onSelect(option.value)}
+                    onPress={() => pickOption(() => onSelect(option.value))}
                     activeOpacity={0.8}
                 >
                     <Text style={styles.smallChoiceText}>{option.label}</Text>
@@ -801,7 +808,7 @@ function MonthPicker({ title, selected, onToggle }: { title: string; selected: s
                     <TouchableOpacity
                         key={month}
                         style={[styles.month, selected.includes(month) && styles.monthSelected]}
-                        onPress={() => onToggle(month)}
+                        onPress={() => pickOption(() => onToggle(month))}
                     >
                         <Text style={[styles.monthText, selected.includes(month) && styles.monthTextSelected]}>
                             {t(`month_short_${month.toLowerCase()}`)}

@@ -14,12 +14,26 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useRouter, type Href } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FlatList, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import {
+  FlatList,
+  Keyboard,
+  Pressable,
+  ScrollView,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+  type ScrollViewProps,
+} from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 /** Width of one "Customized for you" card, plus the gap to the next one. */
 const FEATURE_CARD_WIDTH = 248;
 const FEATURE_CARD_GAP = 12;
+
+/** Lets the search results scroll to the last card while the keyboard is open. */
+const renderKeyboardAwareScroll = (props: ScrollViewProps) => <KeyboardAwareScrollView {...props} />;
 
 export default function ShopScreen() {
   const router = useRouter();
@@ -43,18 +57,28 @@ export default function ShopScreen() {
   };
   const results = useMemo(() => searchProducts(debouncedQuery), [debouncedQuery]);
 
-  const openProduct = (productId: string) => router.push(`/(shop)/product/${productId}` as Href);
-  const openCategory = (categoryId: string) => router.push(`/(shop)/category/${categoryId}` as Href);
+  // Scrolling keeps the keyboard open. Opening a product or category closes it.
+  const openProduct = (productId: string) => {
+    Keyboard.dismiss();
+    router.push(`/(shop)/product/${productId}` as Href);
+  };
+  const openCategory = (categoryId: string) => {
+    Keyboard.dismiss();
+    router.push(`/(shop)/category/${categoryId}` as Href);
+  };
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.surface.bg }} edges={['top', 'left', 'right']}>
-        <View className="px-5 pt-2 flex-row items-start justify-between">
-          <View className="flex-1 pr-3">
-            <Text className="text-h1 font-jakarta-extrabold text-brand-navy">{t('nav_shop')}</Text>
-            <Text className="text-body font-jakarta text-sub mt-1">{t('shop.subtitle')}</Text>
+        {/* Tapping the header closes the keyboard, like tapping empty space in the list. */}
+        <Pressable onPress={Keyboard.dismiss} accessible={false}>
+          <View className="px-5 pt-2 flex-row items-start justify-between">
+            <View className="flex-1 pr-3">
+              <Text className="text-h1 font-jakarta-extrabold text-brand-navy">{t('nav_shop')}</Text>
+              <Text className="text-body font-jakarta text-sub mt-1">{t('shop.subtitle')}</Text>
+            </View>
+            <ListButton />
           </View>
-          <ListButton />
-        </View>
+        </Pressable>
 
         <View className="px-5 mt-5 pb-3">
           <View className="search-field" style={shadow.card}>
@@ -93,7 +117,7 @@ export default function ShopScreen() {
             contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 32 }}
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
-            keyboardDismissMode="on-drag"
+            renderScrollComponent={renderKeyboardAwareScroll}
             ListHeaderComponent={
               results.length > 0 ? (
                 <View className="mt-3 mb-3.5">
@@ -129,11 +153,11 @@ export default function ShopScreen() {
             )}
           />
         ) : (
-          <ScrollView
+          // Scrolls to the last category while the keyboard is open.
+          <KeyboardAwareScrollView
             contentContainerStyle={{ paddingBottom: 32 }}
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
-            keyboardDismissMode="on-drag"
           >
             <View className="px-5 mt-4">
               <Text className="section__title">{t('shop.forYouTitle')}</Text>
@@ -187,7 +211,7 @@ export default function ShopScreen() {
                 })}
               </View>
             </View>
-          </ScrollView>
+          </KeyboardAwareScrollView>
         )}
     </SafeAreaView>
   );

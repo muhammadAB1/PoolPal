@@ -3,7 +3,8 @@ import { useLearn } from '@/providers/LearnProvider';
 import { Ionicons } from '@expo/vector-icons';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Text, TouchableOpacity, View } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 type LearnPageProps = {
@@ -28,10 +29,14 @@ export default function LearnPage({ children, inTabs = false, footer }: LearnPag
       style={{ flex: 1, backgroundColor: colors.surface.bg }}
       edges={inTabs ? ['top', 'left', 'right'] : ['top', 'left', 'right', 'bottom']}
     >
-      <ScrollView
+      {/*
+        Scrolls the Learn search field above the keyboard and keeps the list scrollable while typing.
+        Scrolling keeps the keyboard open; tapping empty space closes it.
+      */}
+      <KeyboardAwareScrollView
+        bottomOffset={24}
         contentContainerStyle={{ flexGrow: 1 }}
         keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="on-drag"
         showsVerticalScrollIndicator={false}
       >
         <View className="w-full max-w-[1150px] gap-[13px] self-center px-5 pb-8 pt-2">
@@ -77,7 +82,7 @@ export default function LearnPage({ children, inTabs = false, footer }: LearnPag
 
           {loadStatus === 'ready' ? children : null}
         </View>
-      </ScrollView>
+      </KeyboardAwareScrollView>
 
       {loadStatus === 'ready' ? footer : null}
     </SafeAreaView>

@@ -9,11 +9,24 @@ import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, SectionList, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Keyboard,
+  SectionList,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+  type ScrollViewProps,
+} from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 /** Wait this long after the last keystroke before searching. */
 const SEARCH_DELAY_MS = 250;
+
+/** Lets the chat list scroll to the last chat while the keyboard is open. */
+const renderKeyboardAwareScroll = (props: ScrollViewProps) => <KeyboardAwareScrollView {...props} />;
 
 /**
  * Every Ask PoolTonic chat, newest first, grouped Today / Yesterday / This week / Older,
@@ -128,8 +141,9 @@ export default function AllChatsScreen() {
             sections={chatSections(chats)}
             keyExtractor={(chat) => chat.id}
             stickySectionHeadersEnabled={false}
+            // Scrolling keeps the keyboard open; tapping empty space or opening a chat closes it.
             keyboardShouldPersistTaps="handled"
-            keyboardDismissMode="on-drag"
+            renderScrollComponent={renderKeyboardAwareScroll}
             showsVerticalScrollIndicator={false}
             contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 32, flexGrow: 1 }}
             renderSectionHeader={({ section }) => (
@@ -147,7 +161,10 @@ export default function AllChatsScreen() {
                 <ChatListItem
                   chat={item}
                   showDivider={index > 0}
-                  onPress={() => router.push(`/chat/${item.id}` as Href)}
+                  onPress={() => {
+                    Keyboard.dismiss();
+                    router.push(`/chat/${item.id}` as Href);
+                  }}
                   onLongPress={() => confirmDelete(item)}
                 />
               </View>
