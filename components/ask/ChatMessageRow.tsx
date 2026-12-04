@@ -1,3 +1,4 @@
+import AnswerProducts from '@/components/ask/AnswerProducts';
 import { askImages } from '@/constants/images';
 import { colors, shadow } from '@/constants/theme';
 import { answerBlocks, type ChatMessage } from '@/data/askPoolTonic';
@@ -89,6 +90,8 @@ export default function ChatMessageRow({ message, showSuggestions, onAsk, onRetr
             );
           })}
         </View>
+
+        {message.productIds?.length ? <AnswerProducts productIds={message.productIds} /> : null}
 
         {suggestions.length > 0 ? (
           <View className="mt-3 flex-row flex-wrap gap-2">

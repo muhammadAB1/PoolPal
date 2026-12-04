@@ -605,6 +605,45 @@
     @apply h-8 w-8 shrink-0;
   }
 
+  /* "Products that can help" under an answer: the answer card's white hairline world, full width of the column. */
+  .ask-products {
+    @apply mt-3 self-stretch rounded-[20px] border border-border-default bg-surface-white px-4 pt-3.5 pb-1;
+  }
+
+  .ask-products__header {
+    @apply flex-row items-center gap-2 pb-2.5;
+  }
+
+  .ask-products__title {
+    @apply text-[13.5px] leading-[19px] font-jakarta-bold text-brand-navy;
+  }
+
+  /* One product: photo tile, name with label and rating, chevron. Hairline between rows. */
+  .ask-product {
+    @apply min-h-[76px] flex-row items-center gap-3 border-t border-border-default py-3;
+  }
+
+  .ask-product__image {
+    @apply h-14 w-14 shrink-0 overflow-hidden rounded-xl border border-border-default bg-surface-white;
+  }
+
+  .ask-product__name {
+    @apply text-[14.5px] leading-[20px] font-jakarta-bold text-brand-navy;
+  }
+
+  .ask-product__label {
+    @apply text-[12.5px] leading-[17px] font-jakarta-bold text-[#285C66];
+  }
+
+  /* "Finding products…" under an answer: lined up with the answer card (avatar 32px + 10px gap). */
+  .ask-stage {
+    @apply ml-[42px] mt-3 min-h-6 flex-row items-center gap-2;
+  }
+
+  .ask-stage__text {
+    @apply text-[13.5px] leading-[19px] font-jakarta-semibold text-sub;
+  }
+
   /* Follow-up question under the latest answer */
   .ask-chip {
     @apply min-h-10 justify-center rounded-full border border-[#C9E8F7] bg-surface-soft-aqua px-3.5 py-2;

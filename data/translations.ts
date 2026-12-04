@@ -1434,6 +1434,9 @@ export const en = {
     seePlans: 'See plans',
     notNow: 'Not now',
     thinking: 'PoolTonic is thinking',
+    findingProducts: 'Finding the best products for your problem…',
+    productsTitle: 'Products that can help',
+    productHint: 'Opens the product in the Shop',
     notSent: 'Not sent.',
     tryAgain: 'Try again',
 
@@ -2943,6 +2946,9 @@ export const es = {
     seePlans: 'Ver planes',
     notNow: 'Ahora no',
     thinking: 'PoolTonic está pensando',
+    findingProducts: 'Buscando los mejores productos para tu problema…',
+    productsTitle: 'Productos que pueden ayudar',
+    productHint: 'Abre el producto en la Tienda',
     notSent: 'No enviado.',
     tryAgain: 'Reintentar',
 

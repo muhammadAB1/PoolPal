@@ -1,7 +1,8 @@
 import { withSupabase } from '@supabase/server'
-import { streamText } from 'ai'
+import { generateText, Output, streamText } from 'ai'
 import { openai } from '@ai-sdk/openai'
 import { z } from 'zod'
+import { PRODUCTS } from './products.ts'
 
 /** Plans that can chat. Same rule as hasPlus() in the app's lib/user.ts. */
 const PLUS_PLANS = ['plus', 'premium']
@@ -108,7 +109,43 @@ Safety and scope:
 
 After the answer, write a line with only "---", then 2 follow-up questions the user might tap next,
 one per line, written as the user, under 8 words each, with no numbers or bullets.
+Then write a last line, always in English: "products: yes" if the answer involves a product or equipment
+the user may need to buy or use, otherwise "products: no". Never mention this line in the answer.
 Reply in ${language === 'es' ? 'Spanish' : 'English'}.`
+
+/** The shop's products, one per line, for the product picker. The same text every time, so OpenAI caches it. */
+const CATALOG = PRODUCTS.map((product) =>
+  [product.id, product.name, product.category, product.problems.join('; '), product.use, product.label].join(' | '),
+).join('\n')
+const PRODUCT_IDS = PRODUCTS.map((product) => product.id) as [string, ...string[]]
+
+const PICKER_INSTRUCTIONS = `You pick shop products for a pool-care answer the user just got.
+Pick 0 to 3 products that directly help the user do what the answer says. Return none if nothing fits well.
+Match the pool: hot tub vs pool, chlorine vs salt vs bromine, above-ground vs in-ground.
+When two products fit equally, prefer the one labelled "Pool Tonic Pick".
+
+Products (id | name | category | problems | use | label):
+${CATALOG}`
+
+/** The products that help with this answer, or none. A failure returns none, so it never breaks the answer. */
+async function pickProducts(question: string, answer: string, pool: Record<string, unknown>): Promise<string[]> {
+  try {
+    const { output } = await generateText({
+      model: openai('gpt-5-mini'),
+      // Minimal reasoning: picking from a list needs little thinking, and it keeps the wait short.
+      providerOptions: { openai: { reasoningEffort: 'minimal' } },
+      // OpenAI's first request with a new schema is slower, so allow some room.
+      abortSignal: AbortSignal.timeout(15000),
+      output: Output.object({ schema: z.object({ productIds: z.array(z.enum(PRODUCT_IDS)).max(3) }) }),
+      system: PICKER_INSTRUCTIONS,
+      prompt: `Pool profile: ${JSON.stringify(known(pool))}\n\nQuestion: ${question}\n\nAnswer: ${answer}`,
+    })
+    return [...new Set(output.productIds)]
+  } catch (error) {
+    console.error('[ask-pool-tonic] product picker failed', error instanceof Error ? error.message : error)
+    return []
+  }
+}
 
 /** Web search sometimes leaves "([site](url))" in the text even when asked not to. */
 const clean = (answer: string) => answer.replace(/\s*\(\[[^\]]*\]\([^)]*\)\)/g, '').trim()
@@ -261,11 +298,17 @@ ${describeWater(water.success ? water.data : null)}`
           const [answerPart, suggestionPart = ''] = full.split('\n---')
           const answer = clean(answerPart)
           if (!answer) throw new Error('No answer')
-          const suggestions = suggestionPart
-            .split('\n')
-            .map((line) => line.replace(/^(\d+\.|[-•])\s*/, '').trim())
-            .filter(Boolean)
-            .slice(0, 2)
+          const lines = suggestionPart.split('\n').map((line) => line.replace(/^(\d+\.|[-•])\s*/, '').trim())
+          const productsLine = lines.find((line) => /^products:/i.test(line))
+          const suggestions = lines.filter((line) => line && line !== productsLine).slice(0, 2)
+
+          // Products only when the answer needs them. A missing line still looks, so none are missed.
+          let productIds: string[] = []
+          if (!/^products:\s*no/i.test(productsLine ?? '')) {
+            send({ stage: 'products' })
+            productIds = await pickProducts(text, answer, pool)
+            console.log('[ask-pool-tonic] products', productIds)
+          }
 
           // Save only once there is an answer, so a failed request leaves nothing half-saved and "Try again" is safe.
           let currentChatId: string = chatId
@@ -289,6 +332,7 @@ ${describeWater(water.success ? water.data : null)}`
                 role: 'assistant',
                 text: answer,
                 suggestions,
+                product_ids: productIds,
                 created_at: new Date().toISOString(),
               },
             ])
@@ -299,7 +343,7 @@ ${describeWater(water.success ? water.data : null)}`
           console.log('[ask-pool-tonic] answered', currentChatId)
           send({
             chatId: currentChatId,
-            answer: { id: answerId, role: 'assistant', text: answer, suggestions },
+            answer: { id: answerId, role: 'assistant', text: answer, suggestions, productIds },
           })
         } catch (error) {
           // Nothing was saved, so the app shows "Not sent" and "Try again" is safe.

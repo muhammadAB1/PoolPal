@@ -13,6 +13,7 @@ type MessageRow = {
   role: ChatMessage['role'];
   text: string;
   suggestions: string[] | null;
+  product_ids: string[] | null;
 };
 
 type ChatRow = {
@@ -23,7 +24,13 @@ type ChatRow = {
 };
 
 function toMessage(row: MessageRow): ChatMessage {
-  return { id: row.id, role: row.role, text: row.text, suggestions: row.suggestions ?? undefined };
+  return {
+    id: row.id,
+    role: row.role,
+    text: row.text,
+    suggestions: row.suggestions ?? undefined,
+    productIds: row.product_ids ?? undefined,
+  };
 }
 
 /** Removes characters that have a meaning in a Supabase filter, so a search like "pH (7.9)" still works. */
@@ -80,7 +87,7 @@ export async function fetchChats({ poolId, query = '', limit }: { poolId: string
 export async function fetchChat(chatId: string): Promise<Chat | null> {
   const { data, error } = await supabase
     .from('ask_chats')
-    .select('id, title, updated_at, ask_messages(id, role, text, suggestions)')
+    .select('id, title, updated_at, ask_messages(id, role, text, suggestions, product_ids)')
     .eq('id', chatId)
     .order('created_at', { referencedTable: 'ask_messages', ascending: true })
     .maybeSingle();
@@ -110,6 +117,7 @@ type AskResult = { chatId: string; answer: ChatMessage };
  * Asks PoolTonic a question. The function saves the question and answer.
  * With no chatId, it creates a new chat named after the question.
  * The answer streams in: `onText` gets the text written so far, as it grows.
+ * `onStage` hears what happens after the text, e.g. 'products' while matching shop products are found.
  */
 export async function askPoolTonic(
   request: {
@@ -122,6 +130,7 @@ export async function askPoolTonic(
     context: AskContext;
   },
   onText: (text: string) => void,
+  onStage?: (stage: string) => void,
 ): Promise<AskResult> {
   // expo/fetch, not supabase.functions.invoke, because only it can read a response while it streams.
   const { data } = await supabase.auth.getSession();
@@ -136,7 +145,7 @@ export async function askPoolTonic(
   });
   if (!response.ok || !response.body) throw new Error(`ask-pool-tonic failed (${response.status})`);
 
-  // One JSON object per line: { text } while the answer is written, then { chatId, answer } at the end.
+  // One JSON object per line: { text } while the answer is written, maybe { stage }, then { chatId, answer } at the end.
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
   let buffer = '';
@@ -148,9 +157,10 @@ export async function askPoolTonic(
     buffer = done ? '' : (lines.pop() ?? '');
     for (const line of lines) {
       if (!line.trim()) continue;
-      const event: { text?: string } & Partial<AskResult> = JSON.parse(line);
+      const event: { text?: string; stage?: string } & Partial<AskResult> = JSON.parse(line);
       if (event.chatId && event.answer) result = { chatId: event.chatId, answer: event.answer };
       else if (event.text) onText(event.text);
+      else if (event.stage) onStage?.(event.stage);
     }
     if (done) break;
   }

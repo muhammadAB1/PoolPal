@@ -34,6 +34,8 @@ export type ChatMessage = {
   text: string;
   /** Follow-up questions shown as chips under an answer. */
   suggestions?: string[];
+  /** Shop products (ids from data/shop.ts) that help with this answer. */
+  productIds?: string[];
   /** True when a question could not be sent. Shows "Not sent · Try again" under it. */
   failed?: boolean;
 };

@@ -44,6 +44,8 @@ export default function ChatScreen() {
   const [sending, setSending] = useState(false);
   /** The answer written so far while it streams in. */
   const [streamText, setStreamText] = useState('');
+  /** What happens after the text is written, e.g. 'products' while shop products are found. */
+  const [stage, setStage] = useState<string | null>(null);
 
   // Open a saved chat (and again on "Try again").
   useEffect(() => {
@@ -85,7 +87,7 @@ export default function ChatScreen() {
           language,
           // The readings, ideal ranges and treatment plan the app shows, so the answer matches them.
           context: askContext(pools, latestReading, allReadings),
-        }, setStreamText);
+        }, setStreamText, setStage);
         setChatId(result.chatId);
         setMessages((current) => [...current, result.answer]);
       } catch {
@@ -95,6 +97,7 @@ export default function ChatScreen() {
       } finally {
         setSending(false);
         setStreamText('');
+        setStage(null);
       }
     },
     [messages, poolId, pools, latestReading, allReadings, language],
@@ -172,6 +175,13 @@ export default function ChatScreen() {
                     ) : (
                       <ThinkingBubbles />
                     )}
+                    {/* What happens after the text, e.g. matching shop products are being found. */}
+                    {stage === 'products' ? (
+                      <View className="ask-stage" accessibilityLiveRegion="polite">
+                        <ActivityIndicator size="small" color={colors.brand.blue} />
+                        <Text className="ask-stage__text">{t('ask.findingProducts')}</Text>
+                      </View>
+                    ) : null}
                   </View>
                 ) : null
               }
