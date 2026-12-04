@@ -14,7 +14,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, FlatList, KeyboardAvoidingView, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, FlatList, Text, TouchableOpacity, View } from 'react-native';
+import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 type LoadStatus = 'loading' | 'ready' | 'missing' | 'error';
@@ -132,7 +133,7 @@ export default function ChatScreen() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.surface.white }} edges={['top', 'left', 'right', 'bottom']}>
-      {/* Lifts the input bar above the keyboard while it's open. */}
+      {/* Shrinks the screen to the space above the keyboard, so the input bar rides on top of it. */}
       <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: colors.surface.bg }}>
         <AskTopBar fallback={'/ask' as Href} />
 

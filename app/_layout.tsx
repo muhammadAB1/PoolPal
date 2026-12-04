@@ -18,6 +18,7 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 import { Platform } from 'react-native';
+import { KeyboardProvider } from 'react-native-keyboard-controller';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -49,20 +50,23 @@ export default function RootLayout() {
   }
 
   return (
-    <AuthProvider>
-      <PoolProvider>
-        <TestStripProvider>
-          <ShopListProvider>
-            <LearnProvider>
-              <Stack
-                screenOptions={{
-                  headerShown: false,
-                }}
-              />
-            </LearnProvider>
-          </ShopListProvider>
-        </TestStripProvider>
-      </PoolProvider>
-    </AuthProvider>
+    // Tracks the keyboard's real size and position on both platforms, so screens can stay above it.
+    <KeyboardProvider>
+      <AuthProvider>
+        <PoolProvider>
+          <TestStripProvider>
+            <ShopListProvider>
+              <LearnProvider>
+                <Stack
+                  screenOptions={{
+                    headerShown: false,
+                  }}
+                />
+              </LearnProvider>
+            </ShopListProvider>
+          </TestStripProvider>
+        </PoolProvider>
+      </AuthProvider>
+    </KeyboardProvider>
   );
 }

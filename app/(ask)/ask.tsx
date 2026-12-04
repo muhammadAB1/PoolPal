@@ -16,7 +16,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useRouter, type Href } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, KeyboardAvoidingView, ScrollView, Text, View } from 'react-native';
+import { Alert, ScrollView, Text, View } from 'react-native';
+import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 /**
@@ -76,7 +77,7 @@ export default function AskHomeScreen() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.surface.white }} edges={['top', 'left', 'right', 'bottom']}>
-      {/* Lifts the input bar above the keyboard while it's open. */}
+      {/* Shrinks the screen to the space above the keyboard, so the input bar rides on top of it. */}
       <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: colors.surface.bg }}>
         <AskTopBar fallback={'/(tabs)/dashboard' as Href} />
 
