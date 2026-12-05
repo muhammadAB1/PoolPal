@@ -1494,6 +1494,7 @@ export const en = {
       },
       plus: {
         everythingFree: 'Everything in the free app',
+        askPoolTonic: 'Ask PoolTonic, your AI pool helper',
         threePools: 'Up to three pools, spas, or hot tubs',
         photoId: 'Photo identification for your filter and pump',
       },
@@ -3118,6 +3119,7 @@ export const es = {
       },
       plus: {
         everythingFree: 'Todo lo de la app gratis',
+        askPoolTonic: 'Pregunta a PoolTonic, tu asistente de piscina con IA',
         threePools: 'Hasta tres piscinas, spas o jacuzzis',
         photoId: 'Identificación por foto de tu filtro y tu bomba',
       },

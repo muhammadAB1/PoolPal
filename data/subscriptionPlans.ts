@@ -49,7 +49,12 @@ export const PLAN_FEATURES: Record<PlanTier, PlanFeature[]> = {
     { key: 'free.learn' },
     { key: 'free.shop' },
   ],
-  plus: [{ key: 'plus.everythingFree' }, { key: 'plus.threePools' }, { key: 'plus.photoId' }],
+  plus: [
+    { key: 'plus.everythingFree' },
+    { key: 'plus.askPoolTonic' },
+    { key: 'plus.threePools' },
+    { key: 'plus.photoId' },
+  ],
   premium: [{ key: 'premium.everythingPlus' }, { key: 'premium.proChat', detail: 'premium.proChatDetail' }],
 };
 
