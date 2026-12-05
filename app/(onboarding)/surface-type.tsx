@@ -1,3 +1,4 @@
+import AppImage from '@/components/AppImage';
 import { icons, poolSurfaceImages } from '@/constants/images';
 import { colors } from '@/constants/theme';
 import {
@@ -240,10 +241,10 @@ function SurfaceOptionCard({
                 : 'bg-surface-white border-border-default'
                 }`}
         >
-            <Image
+            <AppImage
                 source={image}
                 className="w-15 h-15 rounded-xl"
-                resizeMode="cover"
+                contentFit="cover"
             />
 
             <View className="flex-1 pr-1">

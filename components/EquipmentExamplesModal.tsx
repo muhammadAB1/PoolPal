@@ -1,3 +1,4 @@
+import AppImage from '@/components/AppImage';
 import { icons } from '@/constants/images';
 import { colors } from '@/constants/theme';
 import { Ionicons } from '@expo/vector-icons';
@@ -73,10 +74,10 @@ export default function EquipmentExamplesModal({
                         {items.map((item) => (
                             <View key={item.key} className="card overflow-hidden">
                                 <View className="w-full h-56 bg-surface-bg overflow-hidden items-center justify-center">
-                                    <Image
+                                    <AppImage
                                         source={item.image}
-                                        style={{ width: '100%', height: 224 }}
-                                        resizeMode="contain"
+                                        className="w-full h-56"
+                                        contentFit="contain"
                                     />
                                 </View>
                                 <View className="px-4 pt-3 pb-4">

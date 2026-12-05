@@ -1,5 +1,6 @@
+import AppImage from '@/components/AppImage';
 import type { ProductImageStyle } from '@/data/shop';
-import { Image, View, type DimensionValue, type ImageSourcePropType } from 'react-native';
+import { View, type DimensionValue, type ImageSourcePropType } from 'react-native';
 
 type ProductImageProps = {
   source: ImageSourcePropType;
@@ -13,12 +14,12 @@ type ProductImageProps = {
  */
 export default function ProductImage({ source, imageStyle, padding = '12%' }: ProductImageProps) {
   if (imageStyle === 'photo') {
-    return <Image source={source} className="w-full h-full" resizeMode="cover" />;
+    return <AppImage source={source} className="w-full h-full" contentFit="cover" />;
   }
 
   return (
     <View className="w-full h-full" style={{ padding }}>
-      <Image source={source} className="w-full h-full" resizeMode="contain" />
+      <AppImage source={source} className="w-full h-full" contentFit="contain" />
     </View>
   );
 }

@@ -1,3 +1,4 @@
+import AppImage from '@/components/AppImage';
 import Preferences from '@/components/Preferences';
 import PlanAvatarFrame from '@/components/plans/PlanAvatarFrame';
 import { brandAssets } from '@/constants/images';
@@ -119,7 +120,7 @@ export default function ProfileScreen() {
             <View className="mr-3.5">
               <PlanAvatarFrame plan={plan}>
                 {avatarUrl ? (
-                  <Image source={{ uri: avatarUrl }} className="w-16 h-16 rounded-full" />
+                  <AppImage source={{ uri: avatarUrl }} className="w-16 h-16 rounded-full" transition={200} />
                 ) : (
                   <View className="w-16 h-16 rounded-full bg-surface-soft-aqua items-center justify-center">
                     {initials && initials !== '?' ? (

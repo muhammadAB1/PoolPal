@@ -1,3 +1,4 @@
+import AppImage from '@/components/AppImage';
 import { navImages } from '@/constants/images';
 import { colors } from '@/constants/theme';
 import { useAuth } from '@/providers/AuthProvider';
@@ -5,7 +6,7 @@ import { ChecklistProvider } from '@/providers/ChecklistProvider';
 import { usePool } from '@/providers/PoolProvider';
 import { Redirect, Tabs } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Image, ImageSourcePropType, Platform, View } from 'react-native';
+import { ActivityIndicator, ImageSourcePropType, Platform, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 const NAV_ICON_SIZES: Record<
@@ -30,13 +31,11 @@ type NavIconProps = {
 function NavIcon({ source, focused, tintActive, activeSize, inactiveSize }: NavIconProps) {
   const size = focused ? activeSize : inactiveSize;
   return (
-    <Image
+    <AppImage
       source={focused ? source.active : source.inactive}
-      resizeMode="contain"
-      style={[
-        { width: size, height: size },
-        tintActive && focused ? { tintColor: '#0B84F3' } : undefined,
-      ]}
+      contentFit="contain"
+      style={{ width: size, height: size }}
+      tintColor={tintActive && focused ? '#0B84F3' : null}
     />
   );
 }

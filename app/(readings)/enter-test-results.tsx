@@ -1,3 +1,4 @@
+import AppImage from '@/components/AppImage';
 import PoolTonicLogo from '@/components/PoolTonicLogo';
 import { chemistryIcons, chooseTestMethodImages, icons } from '@/constants/images';
 import { colors } from '@/constants/theme';
@@ -394,12 +395,7 @@ function ReadingInputRow({
   return (
     <View className={`min-h-19 flex-row items-center px-3.5 py-2.5 gap-2.5 ${last ? '' : 'border-b border-[#E6ECF1]'}`}>
       {chemistryIcon ? (
-        <Image
-          source={chemistryIcon}
-          className="w-12 h-12 shrink-0"
-          style={{ width: 48, height: 48 }}
-          resizeMode="contain"
-        />
+        <AppImage source={chemistryIcon} className="w-12 h-12 shrink-0" contentFit="contain" />
       ) : null}
       <View className="flex-1 min-w-0">
         <View className="flex-row items-center gap-1.5 flex-wrap">
@@ -444,12 +440,7 @@ function ReadOnlyCombined({ value, invalid }: { value: number | null; invalid: b
   return (
     <View className="min-h-19 flex-row items-center px-3.5 py-2.5 gap-2.5">
       {chemistryIcon ? (
-        <Image
-          source={chemistryIcon}
-          className="w-12 h-12 shrink-0"
-          style={{ width: 48, height: 48 }}
-          resizeMode="contain"
-        />
+        <AppImage source={chemistryIcon} className="w-12 h-12 shrink-0" contentFit="contain" />
       ) : null}
       <View className="flex-1 min-w-0">
         <View className="flex-row items-center gap-1.5 flex-wrap">

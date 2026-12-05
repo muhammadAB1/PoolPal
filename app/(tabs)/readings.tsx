@@ -1,3 +1,4 @@
+import AppImage from '@/components/AppImage';
 import { chemistryIcons, icons } from '@/constants/images';
 import { colors } from '@/constants/theme';
 import { HAVE_RESULTS_FIELDS, readingUnit } from '@/data/chooseTestMethod';
@@ -20,7 +21,6 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import {
-  Image,
   ScrollView,
   Text,
   TouchableOpacity,
@@ -425,11 +425,10 @@ function TestResultRow({ row }: { row: TestedRow | UntestedRow }) {
     <View className="flex-row items-start justify-between gap-3">
       <View className="flex-1 flex-row items-center">
         {chemistryIcon ? (
-          <Image
+          <AppImage
             source={chemistryIcon}
             className="w-12 h-12 mr-3"
-            style={{ width: 48, height: 48 }}
-            resizeMode="contain"
+            contentFit="contain"
           />
         ) : null}
 

@@ -1,3 +1,4 @@
+import AppImage from '@/components/AppImage';
 import NextStepCard from '@/components/NextStepCard';
 import PlanAvatarFrame from '@/components/plans/PlanAvatarFrame';
 import { brandAssets } from '@/constants/images';
@@ -163,7 +164,7 @@ export default function DashboardScreen() {
               >
                 <PlanAvatarFrame plan={plan}>
                   {avatarUrl ? (
-                    <Image source={{ uri: avatarUrl }} className="w-11 h-11 rounded-full" />
+                    <AppImage source={{ uri: avatarUrl }} className="w-11 h-11 rounded-full" transition={200} />
                   ) : (
                     <View className="w-11 h-11 rounded-full bg-brand-blue items-center justify-center">
                       <Text className="text-body-lg font-jakarta-extrabold text-surface-white">
