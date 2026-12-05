@@ -265,7 +265,16 @@ export const en = {
     'PoolTonic uses these answers to personalize your testing ranges, reminders, and maintenance recommendations.',
   pool_basics_review_add_pool: 'Add another pool',
   pool_basics_review_add_pool_desc: 'Separate profile, readings, reminders, and care plan.',
-  pool_basics_review_add_pool_price: '$4.99/month',
+  pool_basics_review_add_pool_price: '{{price}}/month',
+  add_pool_used: '{{used}} of {{total}} pools used',
+  add_pool_choice_title: 'Add another pool',
+  add_pool_choice_subtitle: 'Your Free plan includes 1 pool. Pick how you want to add more.',
+  add_pool_choice_plus_title: 'Get Plus',
+  add_pool_choice_plus_desc: 'Up to 3 pools, spas, or hot tubs, plus photo ID.',
+  add_pool_choice_plus_price: 'From {{price}}/month, billed yearly',
+  add_pool_choice_extra_title: 'Just add 1 pool',
+  add_pool_choice_extra_desc: '{{price}}/month · stay on Free',
+  add_pool_choice_not_now: 'Not now',
   pool_basics_review_last_updated: 'Last updated {{date}}',
   pool_basics_review_hot_tub_tag: 'hot tub and spa',
 
@@ -1504,6 +1513,109 @@ export const en = {
     currentPlanButton: 'Your current plan',
     currentPlanNote: 'You’re already on this plan.',
     renewNote: '{{price}}. Renews automatically, cancel anytime.',
+    restore: 'Restore purchases',
+    terms: 'Terms',
+    privacy: 'Privacy',
+  },
+
+  legal: {
+    updated: 'Updated December 5, 2026',
+    shortVersion: 'The short version',
+    questions: 'Questions? Email us',
+    emailUs: 'Email us at {{email}}',
+
+    terms: {
+      title: 'Terms of Use',
+      summary:
+        'PoolTonic gives general pool-care guidance. Always follow product labels, and call a professional for anything electrical, structural or unsafe.',
+      intro: 'These terms cover your use of the PoolTonic app. By creating an account or using the app, you agree to them.',
+      sections: {
+        account: {
+          heading: 'Your account',
+          body: 'You need an account to save your pool. Keep your sign-in details private, and tell us if you think someone else is using your account.',
+        },
+        guidance: {
+          heading: 'Pool-care guidance',
+          body: 'Treatment plans, lessons, checklists and Ask PoolTonic answers are general information based on what you tell us. They don’t replace a pool professional who can see your pool. Results depend on your test kit, your products and how you use them.',
+        },
+        ai: {
+          heading: 'AI answers',
+          body: 'Ask PoolTonic and photo identification use AI. AI can make mistakes, so check important answers, chemical amounts and equipment matches before you act on them.',
+        },
+        safety: {
+          heading: 'Chemicals and safety',
+          body: 'Pool chemicals can be dangerous. Read and follow every product label, never mix chemicals, keep them away from children and pets, and keep everyone out of the water until it’s safe to swim.',
+        },
+        payments: {
+          heading: 'Plans and payments',
+          body: 'Plus and Premium are paid subscriptions billed through the App Store or Google Play. They renew automatically until you cancel in your store account. Refunds follow the store’s rules.',
+        },
+        pros: {
+          heading: 'Pool technicians',
+          body: 'With Premium, we can connect you with a local pool technician. Technicians are independent professionals and are responsible for their own work and prices.',
+        },
+        shop: {
+          heading: 'Shop and product links',
+          body: 'Some shop links take you to other sellers and may be affiliate links, so we may earn a small commission at no extra cost to you. The seller’s own terms apply to your purchase.',
+        },
+        fairUse: {
+          heading: 'Using the app fairly',
+          body: 'Don’t misuse the app, try to break it, or use it to break the law. We may suspend accounts that do.',
+        },
+        liability: {
+          heading: 'Our responsibility',
+          body: 'We work hard to keep PoolTonic accurate and available, but the app is provided as is. As far as the law allows, we aren’t responsible for damage to your pool, equipment or property that comes from following general guidance.',
+        },
+        changes: {
+          heading: 'Changes to these terms',
+          body: 'We may update these terms as the app grows. When we make important changes, we’ll tell you in the app. If you keep using PoolTonic, you accept the updated terms.',
+        },
+      },
+    },
+
+    privacy: {
+      title: 'Privacy Policy',
+      summary: 'We use your information to give advice for your own pool. We don’t sell your personal information.',
+      intro: 'This policy explains what PoolTonic collects, why we collect it, and the choices you have.',
+      sections: {
+        collect: {
+          heading: 'What we collect',
+          body: 'Your name and email when you sign up. Your pool profile: size, surface, equipment, condition and your setup answers. Your water readings, checklist progress, lesson progress and Ask PoolTonic chats.',
+        },
+        photos: {
+          heading: 'Photos',
+          body: 'When you use a photo feature, the photo is sent securely to our AI service so it can be read. We don’t save the photo to your account.',
+        },
+        use: {
+          heading: 'How we use it',
+          body: 'To build your treatment plans, checklist and tips, to answer your questions in Ask PoolTonic, to keep your progress in sync across your devices, and to manage your plan.',
+        },
+        share: {
+          heading: 'Who we share it with',
+          body: 'Only the services that run the app: Supabase stores your account and pool data, OpenAI processes Ask PoolTonic questions and photos, and the App Store, Google Play or Stripe handle payments. We never see your full card number.',
+        },
+        device: {
+          heading: 'Saved on your phone',
+          body: 'Your language, the pool you last opened and a few app settings are saved only on your device.',
+        },
+        keep: {
+          heading: 'How long we keep it',
+          body: 'We keep your data while you have an account. You can delete Ask PoolTonic chats in the app at any time.',
+        },
+        choices: {
+          heading: 'Your choices',
+          body: 'You can update your pool profile in the app. To get a copy of your data, or to delete your account and everything in it, email us at {{email}}.',
+        },
+        children: {
+          heading: 'Children',
+          body: 'PoolTonic is made for adults who look after a pool. We don’t knowingly collect information from children under 13.',
+        },
+        changes: {
+          heading: 'Changes to this policy',
+          body: 'If we change how we use your information, we’ll update this page and tell you in the app.',
+        },
+      },
+    },
   },
 };
 
@@ -1774,7 +1886,16 @@ export const es = {
     'PoolTonic usa estas respuestas para personalizar tus rangos de prueba, recordatorios y recomendaciones de mantenimiento.',
   pool_basics_review_add_pool: 'Añadir otra piscina',
   pool_basics_review_add_pool_desc: 'Perfil, valores, recordatorios y plan de cuidado separados.',
-  pool_basics_review_add_pool_price: '$4.99/mes',
+  pool_basics_review_add_pool_price: '{{price}}/mes',
+  add_pool_used: '{{used}} de {{total}} piscinas usadas',
+  add_pool_choice_title: 'Agregar otra piscina',
+  add_pool_choice_subtitle: 'Tu plan Free incluye 1 piscina. Elige cómo quieres agregar más.',
+  add_pool_choice_plus_title: 'Obtén Plus',
+  add_pool_choice_plus_desc: 'Hasta 3 piscinas, spas o jacuzzis, y identificación por foto.',
+  add_pool_choice_plus_price: 'Desde {{price}}/mes, facturado anualmente',
+  add_pool_choice_extra_title: 'Solo agregar 1 piscina',
+  add_pool_choice_extra_desc: '{{price}}/mes · sigue en Free',
+  add_pool_choice_not_now: 'Ahora no',
   pool_basics_review_last_updated: 'Última actualización {{date}}',
   pool_basics_review_hot_tub_tag: 'jacuzzi y spa',
 
@@ -3016,5 +3137,108 @@ export const es = {
     currentPlanButton: 'Tu plan actual',
     currentPlanNote: 'Ya tienes este plan.',
     renewNote: '{{price}}. Se renueva automáticamente, cancela cuando quieras.',
+    restore: 'Restaurar compras',
+    terms: 'Términos',
+    privacy: 'Privacidad',
+  },
+
+  legal: {
+    updated: 'Actualizado el 5 de diciembre de 2026',
+    shortVersion: 'En pocas palabras',
+    questions: '¿Preguntas? Escríbenos',
+    emailUs: 'Escríbenos a {{email}}',
+
+    terms: {
+      title: 'Términos de uso',
+      summary:
+        'PoolTonic ofrece consejos generales para cuidar tu piscina. Sigue siempre las etiquetas de los productos y llama a un profesional para cualquier tema eléctrico, estructural o inseguro.',
+      intro: 'Estos términos cubren el uso de la app PoolTonic. Al crear una cuenta o usar la app, los aceptas.',
+      sections: {
+        account: {
+          heading: 'Tu cuenta',
+          body: 'Necesitas una cuenta para guardar tu piscina. Mantén tus datos de acceso en privado y avísanos si crees que otra persona está usando tu cuenta.',
+        },
+        guidance: {
+          heading: 'Consejos para tu piscina',
+          body: 'Los planes de tratamiento, lecciones, listas y respuestas de Ask PoolTonic son información general basada en lo que nos cuentas. No reemplazan a un profesional que pueda ver tu piscina. Los resultados dependen de tu kit de prueba, tus productos y cómo los uses.',
+        },
+        ai: {
+          heading: 'Respuestas con IA',
+          body: 'Ask PoolTonic y la identificación por foto usan IA. La IA puede equivocarse, así que revisa las respuestas importantes, las cantidades de químicos y los equipos identificados antes de actuar.',
+        },
+        safety: {
+          heading: 'Químicos y seguridad',
+          body: 'Los químicos de piscina pueden ser peligrosos. Lee y sigue cada etiqueta, nunca mezcles químicos, mantenlos lejos de niños y mascotas, y no dejes que nadie entre al agua hasta que sea seguro nadar.',
+        },
+        payments: {
+          heading: 'Planes y pagos',
+          body: 'Plus y Premium son suscripciones de pago que se cobran a través del App Store o Google Play. Se renuevan automáticamente hasta que canceles en tu cuenta de la tienda. Los reembolsos siguen las reglas de la tienda.',
+        },
+        pros: {
+          heading: 'Técnicos de piscina',
+          body: 'Con Premium, podemos ponerte en contacto con un técnico de piscinas local. Los técnicos son profesionales independientes y responden por su propio trabajo y sus precios.',
+        },
+        shop: {
+          heading: 'Tienda y enlaces a productos',
+          body: 'Algunos enlaces de la tienda te llevan a otros vendedores y pueden ser enlaces de afiliado, así que podríamos ganar una pequeña comisión sin costo extra para ti. Tu compra se rige por los términos del vendedor.',
+        },
+        fairUse: {
+          heading: 'Uso justo de la app',
+          body: 'No hagas mal uso de la app, no intentes dañarla ni la uses para infringir la ley. Podemos suspender las cuentas que lo hagan.',
+        },
+        liability: {
+          heading: 'Nuestra responsabilidad',
+          body: 'Trabajamos para que PoolTonic sea preciso y esté disponible, pero la app se ofrece tal cual. En la medida en que la ley lo permita, no somos responsables de daños a tu piscina, equipos o propiedad derivados de seguir consejos generales.',
+        },
+        changes: {
+          heading: 'Cambios en estos términos',
+          body: 'Podemos actualizar estos términos a medida que la app crece. Si hacemos cambios importantes, te avisaremos en la app. Si sigues usando PoolTonic, aceptas los términos actualizados.',
+        },
+      },
+    },
+
+    privacy: {
+      title: 'Política de privacidad',
+      summary: 'Usamos tu información para darte consejos para tu propia piscina. No vendemos tu información personal.',
+      intro: 'Esta política explica qué recopila PoolTonic, por qué lo hace y qué opciones tienes.',
+      sections: {
+        collect: {
+          heading: 'Qué recopilamos',
+          body: 'Tu nombre y correo cuando te registras. El perfil de tu piscina: tamaño, superficie, equipos, estado y tus respuestas iniciales. Tus lecturas del agua, el avance de tu lista, el avance de tus lecciones y tus chats de Ask PoolTonic.',
+        },
+        photos: {
+          heading: 'Fotos',
+          body: 'Cuando usas una función con foto, la foto se envía de forma segura a nuestro servicio de IA para leerla. No guardamos la foto en tu cuenta.',
+        },
+        use: {
+          heading: 'Cómo la usamos',
+          body: 'Para crear tus planes de tratamiento, tu lista y tus consejos, responder tus preguntas en Ask PoolTonic, sincronizar tu avance entre tus dispositivos y gestionar tu plan.',
+        },
+        share: {
+          heading: 'Con quién la compartimos',
+          body: 'Solo con los servicios que hacen funcionar la app: Supabase guarda tu cuenta y los datos de tu piscina, OpenAI procesa las preguntas y fotos de Ask PoolTonic, y el App Store, Google Play o Stripe gestionan los pagos. Nunca vemos el número completo de tu tarjeta.',
+        },
+        device: {
+          heading: 'Guardado en tu teléfono',
+          body: 'Tu idioma, la última piscina que abriste y algunos ajustes de la app se guardan solo en tu dispositivo.',
+        },
+        keep: {
+          heading: 'Cuánto tiempo la guardamos',
+          body: 'Guardamos tus datos mientras tengas una cuenta. Puedes borrar tus chats de Ask PoolTonic en la app cuando quieras.',
+        },
+        choices: {
+          heading: 'Tus opciones',
+          body: 'Puedes actualizar el perfil de tu piscina en la app. Para recibir una copia de tus datos, o para borrar tu cuenta y todo su contenido, escríbenos a {{email}}.',
+        },
+        children: {
+          heading: 'Niños',
+          body: 'PoolTonic está hecho para adultos que cuidan una piscina. No recopilamos a sabiendas información de niños menores de 13 años.',
+        },
+        changes: {
+          heading: 'Cambios en esta política',
+          body: 'Si cambiamos cómo usamos tu información, actualizaremos esta página y te avisaremos en la app.',
+        },
+      },
+    },
   },
 };

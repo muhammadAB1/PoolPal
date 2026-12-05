@@ -1,11 +1,12 @@
 import PoolBasicsForm from '@/app/(onboarding)/pool-basics';
+import AddPoolCard from '@/components/AddPoolCard';
 import PoolReviewHeader from '@/components/PoolReviewHeader';
 import { icons, poolTabImages } from '@/constants/images';
 import { colors, shadow } from '@/constants/theme';
 import { isHotTubPool, toPoolEnvironment } from '@/lib/pool';
 import { usePool } from '@/providers/PoolProvider';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { Href, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Image, ScrollView, Text, TouchableOpacity, View } from 'react-native';
@@ -268,28 +269,7 @@ export default function PoolBasicsScreen() {
             </View>
           </View>
 
-          <TouchableOpacity
-            className="card mt-4 p-3.5 flex-row items-center"
-            style={shadow.card}
-            activeOpacity={0.7}
-            onPress={() => router.push({ pathname: '/(onboarding)/pool-basics', params: { newPool: '1' } } as Href)}
-          >
-            <View className="w-10 h-10 rounded-full bg-brand-blue items-center justify-center">
-              <MaterialCommunityIcons name="plus" size={22} color={colors.surface.white} />
-            </View>
-            <View className="flex-1 ml-3 mr-2">
-              <Text className="text-body-lg font-jakarta-bold text-brand-navy">
-                {t('pool_basics_review_add_pool')}
-              </Text>
-              <Text className="text-small font-jakarta text-sub mt-0.5">
-                {t('pool_basics_review_add_pool_desc')}
-              </Text>
-            </View>
-            <Text className="text-body font-jakarta-bold text-brand-blue mr-1">
-              {t('pool_basics_review_add_pool_price')}
-            </Text>
-            <MaterialCommunityIcons name="chevron-right" size={22} color={colors.text.faint} />
-          </TouchableOpacity>
+          <AddPoolCard compact className="mt-4 p-3.5" />
 
           <Text className="text-small font-jakarta text-faint text-center mt-6">
             {pools?.updated_at

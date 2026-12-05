@@ -53,6 +53,17 @@ export const PLAN_FEATURES: Record<PlanTier, PlanFeature[]> = {
   premium: [{ key: 'premium.everythingPlus' }, { key: 'premium.proChat', detail: 'premium.proChatDetail' }],
 };
 
+/** How many pools each plan includes. Every pool after that is an extra pool. */
+export const INCLUDED_POOLS: Record<PlanTier, number> = { free: 1, plus: 3, premium: 3 };
+
+/** Monthly price of each extra pool, the same on every plan. */
+export const EXTRA_POOL_PRICE = 4.99;
+
+/** Pools that count toward the plan. A spa attached to a pool comes with that pool, so it doesn't count. */
+export function countPlanPools(pools: { parent_pool_id?: string | null }[]): number {
+  return pools.filter((pool) => !pool.parent_pool_id).length;
+}
+
 /** The profile's `membership_tier` (from AuthProvider) as a plan. Anything unknown counts as Free. */
 export function toPlanTier(plan: string | null): PlanTier {
   return plan === 'plus' || plan === 'premium' ? plan : 'free';

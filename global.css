@@ -914,4 +914,120 @@
     @apply mt-2 text-center text-[12.5px] leading-[17px] font-jakarta text-sub;
   }
 
+  /* Restore purchases · Terms · Privacy under the renewal line (wraps at large text sizes) */
+  .plans-legal {
+    @apply flex-row flex-wrap items-center justify-center gap-x-1;
+  }
+
+  .plans-legal__link {
+    @apply px-2 py-1.5 text-[12.5px] leading-[17px] font-jakarta-semibold text-brand-navy underline;
+  }
+
+  .plans-legal__dot {
+    @apply text-[12.5px] leading-[17px] font-jakarta text-sub;
+  }
+
+  /* ─── Add another pool card: price and usage chips under the description ── */
+  .add-pool__chips {
+    @apply mt-2.5 flex-row flex-wrap gap-2;
+  }
+
+  .add-pool__chip {
+    @apply rounded-full border border-border-default bg-surface-white px-2.5 py-1;
+  }
+
+  .add-pool__chip--price {
+    @apply border-[#C9E8F7] bg-surface-soft-aqua;
+  }
+
+  .add-pool__chip-label {
+    @apply text-[12.5px] leading-[17px] font-jakarta-semibold text-sub;
+  }
+
+  .add-pool__chip-label--price {
+    @apply font-jakarta-bold text-brand-navy;
+  }
+
+  /* ─── Add another pool sheet: Free users pick Plus or one extra pool ───── */
+  .add-pool-sheet__option {
+    @apply min-h-[64px] flex-row items-center gap-3 rounded-2xl border border-border-default bg-surface-white px-4 py-3.5;
+  }
+
+  .add-pool-sheet__option--plus {
+    @apply border-2 border-surface-mint-border bg-surface-mint;
+  }
+
+  .add-pool-sheet__icon {
+    @apply h-10 w-10 items-center justify-center rounded-full bg-surface-soft-aqua;
+  }
+
+  .add-pool-sheet__icon--plus {
+    @apply bg-brand-blue;
+  }
+
+  .add-pool-sheet__option-title {
+    @apply text-body-lg font-jakarta-bold text-brand-navy;
+  }
+
+  .add-pool-sheet__option-text {
+    @apply mt-0.5 text-small font-jakarta text-sub;
+  }
+
+  .add-pool-sheet__option-price {
+    @apply mt-1 text-small font-jakarta-bold text-brand-navy;
+  }
+
+  .add-pool-sheet__badge {
+    @apply rounded-full bg-surface-white px-2 py-0.5;
+  }
+
+  .add-pool-sheet__badge-label {
+    @apply text-[11px] leading-[15px] font-jakarta-bold text-brand-navy;
+  }
+
+  .add-pool-sheet__dismiss {
+    @apply mt-2 min-h-[44px] items-center justify-center self-center px-6;
+  }
+
+  .add-pool-sheet__dismiss-label {
+    @apply text-body font-jakarta-semibold text-sub;
+  }
+
+  /* ─── Legal pages: Terms of Use and Privacy Policy ─────────────────────── */
+  .legal-summary {
+    @apply flex-row gap-3 rounded-[20px] border border-[#C9E8F7] bg-[#F3FBFF] p-4;
+  }
+
+  .legal-summary__icon {
+    @apply h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface-white;
+  }
+
+  .legal-summary__title {
+    @apply text-[15px] leading-[21px] font-jakarta-bold text-brand-navy;
+  }
+
+  .legal-summary__text {
+    @apply mt-1 text-[14.5px] leading-[21px] font-jakarta text-charcoal;
+  }
+
+  .legal-intro {
+    @apply mt-6 text-[15px] leading-[23px] font-jakarta text-sub;
+  }
+
+  .legal-section {
+    @apply mt-7;
+  }
+
+  .legal-section__heading {
+    @apply text-[17px] leading-[23px] font-jakarta-bold text-brand-navy;
+  }
+
+  .legal-section__body {
+    @apply mt-2 text-[15px] leading-[24px] font-jakarta text-charcoal;
+  }
+
+  .legal-contact__email {
+    @apply mt-0.5 text-[13px] leading-[18px] font-jakarta text-sub;
+  }
+
 }

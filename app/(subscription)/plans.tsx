@@ -15,7 +15,7 @@ import {
 import { useAuth } from '@/providers/AuthProvider';
 import { usePool } from '@/providers/PoolProvider';
 import { Ionicons } from '@expo/vector-icons';
-import type { Href } from 'expo-router';
+import { useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Platform, ScrollView, Text, TouchableOpacity, View } from 'react-native';
@@ -32,6 +32,7 @@ type PlusPlanId = 'yearly' | 'monthly';
  */
 export default function PlansScreen() {
   const { t } = useTranslation();
+  const router = useRouter();
   const { plan } = useAuth();
   const { pools } = usePool();
   const currentTier = toPlanTier(plan);
@@ -61,6 +62,10 @@ export default function PlansScreen() {
 
   const redeemCode = () => {
     // Next step: open the store's promo code screen.
+  };
+
+  const restorePurchases = () => {
+    // Next step: ask the store for this account's past purchases and restore the plan.
   };
 
   return (
@@ -170,6 +175,34 @@ export default function PlansScreen() {
           <Text className="plans-checkout__note">
             {isCurrentPlan ? t('plans.currentPlanNote') : t('plans.renewNote', { price: priceLine(chosen) })}
           </Text>
+
+          <View className="plans-legal">
+            <TouchableOpacity activeOpacity={0.7} hitSlop={8} onPress={restorePurchases} accessibilityRole="button">
+              <Text className="plans-legal__link">{t('plans.restore')}</Text>
+            </TouchableOpacity>
+            <Text className="plans-legal__dot" accessible={false}>
+              ·
+            </Text>
+            <TouchableOpacity
+              activeOpacity={0.7}
+              hitSlop={8}
+              onPress={() => router.push('/legal/terms' as Href)}
+              accessibilityRole="link"
+            >
+              <Text className="plans-legal__link">{t('plans.terms')}</Text>
+            </TouchableOpacity>
+            <Text className="plans-legal__dot" accessible={false}>
+              ·
+            </Text>
+            <TouchableOpacity
+              activeOpacity={0.7}
+              hitSlop={8}
+              onPress={() => router.push('/legal/privacy' as Href)}
+              accessibilityRole="link"
+            >
+              <Text className="plans-legal__link">{t('plans.privacy')}</Text>
+            </TouchableOpacity>
+          </View>
         </View>
       </View>
     </SafeAreaView>

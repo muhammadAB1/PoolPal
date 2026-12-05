@@ -1,9 +1,10 @@
+import AddPoolCard from '@/components/AddPoolCard';
 import { colors, shadow } from '@/constants/theme';
 import { POOL_PROFILE_ROWS } from '@/data/poolProfile';
 import { isHotTubPool } from '@/lib/pool';
 import { usePool } from '@/providers/PoolProvider';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { Href, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -168,28 +169,7 @@ export default function PoolScreen() {
           </TouchableOpacity>
         ))}
 
-        <TouchableOpacity
-          className="card flex-row items-center px-4 py-3.5 mt-1"
-          style={shadow.card}
-          activeOpacity={0.7}
-          onPress={() => router.push({ pathname: '/(onboarding)/pool-basics', params: { newPool: '1' } } as Href)}
-        >
-          <View className="w-11 h-11 rounded-full bg-brand-blue items-center justify-center">
-            <MaterialCommunityIcons name="plus" size={22} color={colors.surface.white} />
-          </View>
-          <View className="flex-1 ml-3 mr-2">
-            <Text className="text-body-lg font-jakarta-bold text-brand-navy">
-              {t('pool_basics_review_add_pool')}
-            </Text>
-            <Text className="text-small font-jakarta text-sub mt-0.5">
-              {t('pool_basics_review_add_pool_desc')}
-            </Text>
-          </View>
-          <Text className="text-body font-jakarta-bold text-brand-blue mr-1">
-            {t('pool_basics_review_add_pool_price')}
-          </Text>
-          <MaterialCommunityIcons name="chevron-right" size={22} color={colors.text.faint} />
-        </TouchableOpacity>
+        <AddPoolCard className="px-4 py-3.5 mt-1" />
       </ScrollView>
     </SafeAreaView>
   );
