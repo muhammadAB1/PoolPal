@@ -63,3 +63,6 @@ LICENSE
 eslint.config.js
 index.html
 nativewind-env.d.ts
+
+# Original full-size images, kept as masters for scripts/convert-images-to-webp.py
+assets-originals/
