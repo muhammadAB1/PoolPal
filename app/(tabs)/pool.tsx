@@ -73,8 +73,6 @@ export default function PoolScreen() {
     return { ...row, showWarning, description };
   });
 
-  console.log(poolProfileRowsDescription.map((row) => row.description));
-
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.surface.bg }} edges={['top', 'left', 'right']}>
       <ScrollView

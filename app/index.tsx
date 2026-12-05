@@ -12,7 +12,6 @@ export default function HomeScreen() {
   const { user, loading: authLoading } = useAuth();
   const authRedirect = useAuthScreenGuard();
 
-  console.log('hello from index')
   if (authLoading) {
     return <SafeAreaView style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
       <View className="flex-1 items-center justify-center gap-6">
