@@ -1,7 +1,7 @@
 import { sortPoolsWithSpasBesideParents } from '@/lib/pool';
 import { supabase } from '@/lib/Supabase';
 import type { Pool } from '@/lib/types';
-import { isWeeklyReminderEnabled, syncWeeklyReminder } from '@/lib/weeklyReminderNotification';
+import { syncPoolReminders } from '@/lib/weeklyReminderNotification';
 import { useAuth } from '@/providers/AuthProvider';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
@@ -125,12 +125,15 @@ export function PoolProvider({ children }: { children: ReactNode }) {
     refreshPools();
   }, [refreshPools]);
 
+  // Re-sync reminders only when a pool's name, day or time changes (not on every refresh).
+  const remindersKey = allPools
+    .map((pool) => `${pool.id}|${pool.pool_name}|${pool.reminder_day}|${pool.reminder_time}`)
+    .join(',');
+
   useEffect(() => {
-    if (!poolId) return;
-    void isWeeklyReminderEnabled(poolId).then((on) => {
-      void syncWeeklyReminder(poolId, on ? pools?.reminder_day : null, on ? pools?.reminder_time : null);
-    });
-  }, [poolId, pools?.reminder_day, pools?.reminder_time]);
+    if (loading) return;
+    void syncPoolReminders(allPoolsRef.current);
+  }, [loading, remindersKey]);
 
   return (
     <PoolContext.Provider

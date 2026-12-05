@@ -3,7 +3,7 @@ import PoolReviewHeader from '@/components/PoolReviewHeader';
 import { icons } from '@/constants/images';
 import { colors, shadow } from '@/constants/theme';
 import { WEEKDAYS, weekdayTranslationKeys } from '@/data/poolWeeklyReminder';
-import { isWeeklyReminderEnabled, setWeeklyReminderEnabled, syncWeeklyReminder } from '@/lib/weeklyReminderNotification';
+import { isWeeklyReminderEnabled, setPoolReminder } from '@/lib/weeklyReminderNotification';
 import { usePool } from '@/providers/PoolProvider';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
@@ -48,15 +48,9 @@ export default function PoolReminderScreen() {
   }, [poolId, hasReminder]);
 
   function handleToggle(next: boolean) {
-    if (!poolId || (next && !hasReminder)) return;
+    if (!pools || (next && !hasReminder)) return;
     setEnabled(next);
-    void setWeeklyReminderEnabled(poolId, next).then(async () => {
-      const scheduled = await syncWeeklyReminder(
-        poolId,
-        next ? pools?.reminder_day : null,
-        next ? pools?.reminder_time : null,
-        next,
-      );
+    void setPoolReminder(pools, next).then((scheduled) => {
       if (!scheduled) setEnabled(false);
     });
   }
