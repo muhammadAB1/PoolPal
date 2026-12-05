@@ -21,8 +21,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
+  FlatList,
   Image,
-  ScrollView,
   Text,
   TouchableOpacity,
   View,
@@ -49,6 +49,54 @@ function valueTextClass(status: ReadingStatus | null): string {
   return STATUS_BADGE[status].text;
 }
 
+type HistoryItem = {
+  row: TestReadingRow;
+  idealRanges: ReturnType<typeof getIdealStatusRange>;
+};
+
+function HistoryCard({ row, idealRanges }: HistoryItem) {
+  const createdAt = row.created_at ?? '';
+
+  return (
+    <View className="card p-4">
+      <Text className="text-body-lg font-jakarta-bold text-brand-navy">
+        {createdAt ? formatHistoryDateTime(createdAt) : '—'}
+      </Text>
+
+      <View className="divider my-4" />
+
+      <View className="flex-row flex-wrap">
+        {HAVE_RESULTS_FIELDS.filter(
+          (field) => getFieldValue(row, field.key) != null,
+        ).map((field) => {
+          const value = getFieldValue(row, field.key)!;
+          const label = readingUnit(field.unitKey);
+          const unit = label ? ` ${label}` : '';
+          const range = idealRanges[field.testName] ?? null;
+          const status = getReadingStatus(field.testName, value, range);
+
+          return (
+            <View key={field.key} className="w-1/4 mb-3">
+              <Text className="text-tiny font-jakarta text-sub">
+                {field.abbreviation}
+              </Text>
+              <Text
+                className={`text-body font-jakarta-bold mt-1 ${valueTextClass(status)}`}
+              >
+                {`${value}${unit}`}
+              </Text>
+            </View>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
+function CardGap() {
+  return <View className="h-3" />;
+}
+
 export default function ReadingHistoryScreen() {
   const router = useRouter();
   const { t } = useTranslation();
@@ -67,21 +115,27 @@ export default function ReadingHistoryScreen() {
     };
   }, [loadAllReadings]);
 
-  const idealRangesByRow = useMemo(
+  const items = useMemo<HistoryItem[]>(
     () =>
-      (allReadings ?? []).map((row) =>
-        getIdealStatusRange(testReadingRowToSelections(row), pools),
-      ),
+      (allReadings ?? []).map((row) => ({
+        row,
+        idealRanges: getIdealStatusRange(testReadingRowToSelections(row), pools),
+      })),
     [allReadings, pools],
   );
 
+  // FlatList only renders the cards near the screen, so a long history stays fast to open and scroll.
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.surface.bg }} edges={['top', 'left', 'right']}>
-      <ScrollView
-        contentContainerStyle={{ paddingBottom: 32 }}
+      <FlatList
+        data={items}
+        keyExtractor={(item) => item.row.id}
+        renderItem={({ item }) => <HistoryCard row={item.row} idealRanges={item.idealRanges} />}
+        ItemSeparatorComponent={CardGap}
+        contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 32 }}
         showsVerticalScrollIndicator={false}
-      >
-        <View className="px-5 pt-2">
+        ListHeaderComponent={
+          <>
           {/* Header */}
           <View className="flex-row items-center">
             <TouchableOpacity
@@ -105,25 +159,26 @@ export default function ReadingHistoryScreen() {
               <ActivityIndicator color={colors.brand.blue} />
             </View>
           ) : (
-          <>
-          {/* Summary card */}
-          <View className="card mt-5 p-4 flex-row items-center gap-3">
+          /* Summary card */
+          <View className="card mt-5 mb-4 p-4 flex-row items-center gap-3">
             <View className="w-11 h-11 rounded-full bg-surface-soft-aqua items-center justify-center">
               <Image source={icons.calendar} className="w-5 h-5" resizeMode="contain" />
             </View>
             <View className="flex-1">
               <Text className="text-body-lg font-jakarta-bold text-brand-navy">
-                {t('reading_history_saved_tests', { count: idealRangesByRow.length })}
+                {t('reading_history_saved_tests', { count: items.length })}
               </Text>
               <Text className="text-small font-jakarta text-sub mt-0.5">
                 {t('reading_history_summary_hint')}
               </Text>
             </View>
           </View>
-
-          {/* History list */}
-          {idealRangesByRow.length === 0 ? (
-            <View className="card mt-4 p-6 items-center">
+          )}
+          </>
+        }
+        ListEmptyComponent={
+          allReadings === null ? null : (
+            <View className="card p-6 items-center">
               <Text className="text-body-lg font-jakarta-bold text-brand-navy text-center">
                 {t('reading_history_empty_title')}
               </Text>
@@ -131,53 +186,9 @@ export default function ReadingHistoryScreen() {
                 {t('reading_history_empty_desc')}
               </Text>
             </View>
-          ) : (
-            <View className="mt-4 gap-3">
-              {allReadings.map((row, index) => {
-                const idealRanges = idealRangesByRow[index] ?? {};
-                const createdAt = row.created_at ?? '';
-
-                return (
-                  <View key={row.id} className="card p-4">
-                    <Text className="text-body-lg font-jakarta-bold text-brand-navy">
-                      {createdAt ? formatHistoryDateTime(createdAt) : '\u2014'}
-                    </Text>
-
-                    <View className="divider my-4" />
-
-                    <View className="flex-row flex-wrap">
-                      {HAVE_RESULTS_FIELDS.filter(
-                        (field) => getFieldValue(row, field.key) != null,
-                      ).map((field) => {
-                        const value = getFieldValue(row, field.key)!;
-                        const label = readingUnit(field.unitKey);
-                        const unit = label ? ` ${label}` : '';
-                        const range = idealRanges[field.testName] ?? null;
-                        const status = getReadingStatus(field.testName, value, range);
-
-                        return (
-                          <View key={field.key} className="w-1/4 mb-3">
-                            <Text className="text-tiny font-jakarta text-sub">
-                              {field.abbreviation}
-                            </Text>
-                            <Text
-                              className={`text-body font-jakarta-bold mt-1 ${valueTextClass(status)}`}
-                            >
-                              {`${value}${unit}`}
-                            </Text>
-                          </View>
-                        );
-                      })}
-                    </View>
-                  </View>
-                );
-              })}
-            </View>
-          )}
-          </>
-          )}
-        </View>
-      </ScrollView>
+          )
+        }
+      />
     </SafeAreaView>
   );
 }

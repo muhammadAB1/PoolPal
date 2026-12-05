@@ -64,6 +64,8 @@ export default function TabLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
+        // Tabs you are not looking at skip re-renders until you come back to them.
+        freezeOnBlur: true,
         tabBarActiveTintColor: '#0B84F3',
         tabBarInactiveTintColor: '#7D879B',
         tabBarLabelStyle: {
