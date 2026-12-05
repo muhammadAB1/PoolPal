@@ -17,9 +17,10 @@ import type { TestReadingRow } from '@/lib/types';
 import { usePool } from '@/providers/PoolProvider';
 import { useTestStrips } from '@/providers/TestStripProvider';
 import { useRouter } from 'expo-router';
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
+  ActivityIndicator,
   Image,
   ScrollView,
   Text,
@@ -52,16 +53,27 @@ export default function ReadingHistoryScreen() {
   const router = useRouter();
   const { t } = useTranslation();
   const { pools } = usePool();
-  const { allReadings } = useTestStrips();
+  const { loadAllReadings } = useTestStrips();
+  // null until the history has loaded.
+  const [allReadings, setAllReadings] = useState<TestReadingRow[] | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    loadAllReadings().then((rows) => {
+      if (active) setAllReadings(rows);
+    });
+    return () => {
+      active = false;
+    };
+  }, [loadAllReadings]);
 
   const idealRangesByRow = useMemo(
     () =>
-      allReadings.map((row) =>
+      (allReadings ?? []).map((row) =>
         getIdealStatusRange(testReadingRowToSelections(row), pools),
       ),
     [allReadings, pools],
   );
-
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.surface.bg }} edges={['top', 'left', 'right']}>
@@ -88,6 +100,12 @@ export default function ReadingHistoryScreen() {
             {t('reading_history_subtitle')}
           </Text>
 
+          {allReadings === null ? (
+            <View className="mt-10">
+              <ActivityIndicator color={colors.brand.blue} />
+            </View>
+          ) : (
+          <>
           {/* Summary card */}
           <View className="card mt-5 p-4 flex-row items-center gap-3">
             <View className="w-11 h-11 rounded-full bg-surface-soft-aqua items-center justify-center">
@@ -155,6 +173,8 @@ export default function ReadingHistoryScreen() {
                 );
               })}
             </View>
+          )}
+          </>
           )}
         </View>
       </ScrollView>

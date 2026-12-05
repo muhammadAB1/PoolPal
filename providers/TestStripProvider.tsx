@@ -49,8 +49,19 @@ type TestStripContextValue = {
   bumpSaveCount: () => void;
   /** Call after the user saves a custom strip so it appears in the list. */
   refreshCustomStrips: () => Promise<void>;
-  allReadings: TestReadingRow[];
+  /** Every reading for the active pool, newest first. Fetched on first call, then cached until the next save. */
+  loadAllReadings: () => Promise<TestReadingRow[]>;
 };
+
+function toLatestReading(row: TestReadingRow | undefined): LatestReading | null {
+  if (!row) return null;
+  return {
+    selections: testReadingRowToSelections(row),
+    poolStatus: row.pool_status ?? null,
+    swimmingStatus: row.swimming_status ?? null,
+    createdAt: row.created_at ?? null,
+  };
+}
 
 const TestStripContext = createContext<TestStripContextValue | undefined>(
   undefined,
@@ -71,16 +82,35 @@ export function TestStripProvider({ children }: { children: ReactNode }) {
   const [readingStatus, setReadingStatus] = useState<ReadingStatus[]>([]);
   const [swimmingStatus, setSwimmingStatus] = useState<SwimmingStatus | null>(null);
   const [latestReading, setLatestReading] = useState<LatestReading | null>(null);
-  const [allReadings, setAllReadings] = useState<TestReadingRow[]>([]);
   const [saveCount, setSaveCount] = useState(0);
-  const readingsByPoolRef = useRef<Record<string, { rows: TestReadingRow[]; latest: LatestReading | null }>>({});
-  const invalidatePoolIdRef = useRef<string | null>(null);
+  // Per-pool caches. A pool with no entry has not been fetched yet (or was saved to since).
+  const latestByPoolRef = useRef<Record<string, LatestReading | null>>({});
+  const allByPoolRef = useRef<Record<string, TestReadingRow[]>>({});
   const poolIdRef = useRef(poolId);
   poolIdRef.current = poolId;
 
   const bumpSaveCount = useCallback(() => {
-    invalidatePoolIdRef.current = poolId;
+    if (poolId) {
+      delete latestByPoolRef.current[poolId];
+      delete allByPoolRef.current[poolId];
+    }
     setSaveCount((count) => count + 1);
+  }, [poolId]);
+
+  const loadAllReadings = useCallback(async () => {
+    if (!poolId) return [];
+    const cached = allByPoolRef.current[poolId];
+    if (cached) return cached;
+
+    const { data, error } = await supabase
+      .from('test_reading')
+      .select('*')
+      .eq('pool_id', poolId)
+      .order('created_at', { ascending: false });
+
+    const rows = (data ?? []) as TestReadingRow[];
+    if (!error) allByPoolRef.current[poolId] = rows;
+    return rows;
   }, [poolId]);
 
   const refreshCustomStrips = useCallback(async () => {
@@ -108,39 +138,30 @@ export function TestStripProvider({ children }: { children: ReactNode }) {
 
     if (!user || !poolId) {
       setLatestReading(null);
-      setAllReadings([]);
-      if (!user) readingsByPoolRef.current = {};
+      if (!user) {
+        latestByPoolRef.current = {};
+        allByPoolRef.current = {};
+      }
       return;
     }
 
     const requestedId = poolId;
-    const cached = readingsByPoolRef.current[requestedId];
-    const readingsChanged = invalidatePoolIdRef.current === requestedId;
-    if (cached && !readingsChanged) {
-      setAllReadings(cached.rows);
-      setLatestReading(cached.latest);
+    if (requestedId in latestByPoolRef.current) {
+      setLatestReading(latestByPoolRef.current[requestedId]);
       return;
     }
 
+    // Only the newest reading is needed at startup. The full history loads on demand (loadAllReadings).
     void supabase
       .from('test_reading')
       .select('*')
       .eq('pool_id', requestedId)
       .order('created_at', { ascending: false })
-      .then(({ data }) => {
-        const rows = (data ?? []) as TestReadingRow[];
-        const latest = rows[0]
-          ? {
-              selections: testReadingRowToSelections(rows[0]),
-              poolStatus: rows[0].pool_status ?? null,
-              swimmingStatus: rows[0].swimming_status ?? null,
-              createdAt: rows[0].created_at ?? null,
-            }
-          : null;
-        readingsByPoolRef.current[requestedId] = { rows, latest };
-        if (invalidatePoolIdRef.current === requestedId) invalidatePoolIdRef.current = null;
+      .limit(1)
+      .then(({ data, error }) => {
+        const latest = toLatestReading((data as TestReadingRow[] | null)?.[0]);
+        if (!error) latestByPoolRef.current[requestedId] = latest;
         if (poolIdRef.current !== requestedId) return;
-        setAllReadings(rows);
         setLatestReading(latest);
       });
   }, [authLoading, poolLoading, user, poolId, saveCount]);
@@ -166,7 +187,7 @@ export function TestStripProvider({ children }: { children: ReactNode }) {
         latestReading,
         bumpSaveCount,
         refreshCustomStrips,
-        allReadings,
+        loadAllReadings,
       }}
     >
       {children}

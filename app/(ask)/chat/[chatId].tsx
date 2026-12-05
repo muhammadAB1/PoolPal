@@ -32,7 +32,7 @@ export default function ChatScreen() {
   const { pools, poolId } = usePool();
   // Without Plus, a chat opens read-only: no input bar and no follow-up chips.
   const isPlus = hasPlus(useAuth().plan);
-  const { latestReading, allReadings } = useTestStrips();
+  const { latestReading, loadAllReadings } = useTestStrips();
   const language = i18n.language.startsWith('es') ? 'es' : 'en';
   const isNew = params.chatId === NEW_CHAT_ID;
 
@@ -76,6 +76,8 @@ export default function ChatScreen() {
       setSending(true);
       try {
         if (!poolId) throw new Error('No pool selected');
+        // Cached after the first question, so later questions don't fetch again.
+        const allReadings = await loadAllReadings();
         const result = await askPoolTonic({
           chatId: currentChatId,
           poolId,
@@ -100,7 +102,7 @@ export default function ChatScreen() {
         setStage(null);
       }
     },
-    [messages, poolId, pools, latestReading, allReadings, language],
+    [messages, poolId, pools, latestReading, loadAllReadings, language],
   );
 
   // A new chat sends the question it was opened with, once.
