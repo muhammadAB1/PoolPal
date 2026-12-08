@@ -1,0 +1,133 @@
+// Copied from Pool-Tonic-Visible-Pool-Problems. Do not edit. Run npm run sync:problems.
+// Refines the existing pump fault; does not add or renumber catalog entries.
+import {validQuestionAnswer} from './question-answers.js';
+import {pumpBasketIfNeeded,pumpFlowClues,pumpPrimeStep,pumpSkimmerStep} from './pump-water-checks.js';
+const tr=(en,es)=>({en,'es-ES':es});
+const q=(en,es,options,tip)=>({label:tr(en,es),options:Object.fromEntries(Object.entries(options).map(([key,pair])=>[key,tr(...pair)])),...(tip?{tip:tr(...tip)}:{})});
+export const pumpFaultQuestions={
+ pfSymptoms:{...q('What is happening with the pump?','¿Qué le pasa a la bomba?',{
+  grind:['Grinding, screeching, or rattling','Roce, chirrido o traqueteo'],heat:['Overheating and shutting off','Se sobrecalienta y se apaga'],trip:['Tripping the breaker or safety switch','Salta el interruptor eléctrico o de seguridad'],stop:['Shutting off without tripping the breaker','Se apaga sin que salte el interruptor'],
+ },['Select all that apply.','Selecciona todas las que correspondan.']),multiple:true},
+ pfSafety:q('Have you already noticed any electrical warning signs?','¿Ya has notado alguna señal de peligro eléctrico?',{
+  dry:['No, the area is dry, with no visible electrical damage','No: la zona está seca y no veo daños eléctricos'],
+  electrical:['Floodwater, damaged wires, smoke, sparks, a burned area, or a reported shock','Agua de inundación, cables dañados, humo, chispas, una zona quemada o alguien recibió una descarga'],
+  unknown:['I cannot confirm from a safe, dry place','No puedo confirmarlo desde un lugar seco y seguro'],
+ },['Do not approach equipment to find out. Stay away from standing water.','No te acerques al equipo para averiguarlo. Aléjate del agua acumulada.']),
+ pfNoise:q('Which sound best matches what you already heard?','¿Qué sonido se parece más al que ya oíste?',{
+  metal:['Metal grinding or a high-pitched screech','Roce metálico o un chirrido agudo'],rattle:['Rattling or vibration','Traqueteo o vibraciones'],gravel:['A gravel-like or bubbling sound','Un sonido de grava o burbujeo'],hum:['A hum, but the motor does not start turning','Un zumbido, pero el motor no empieza a girar'],unknown:['I cannot describe the sound','No sé describir el sonido'],
+ }),
+ pfTiming:q('When did it stop?','¿Cuándo se paró?',{
+  start:['At startup or within a few seconds','Al arrancar o a los pocos segundos'],after:['After running for a while','Después de funcionar un rato'],regular:['At about the same time each day','Aproximadamente a la misma hora cada día'],unknown:['I have not noticed a pattern','No he visto un patrón'],
+ }),
+ pfRestart:q('What happened after it stopped?','¿Qué pasó después de que se parara?',{
+  auto:['It started again by itself','Volvió a arrancar sola'],manual:['It only ran again after someone used a control','Solo volvió a funcionar cuando alguien usó un mando'],stayed:['It stayed off','Siguió apagada'],unknown:['I do not know','No lo sé'],
+ }),
+ pfControl:q('What do the normal controls or app show?','¿Qué muestran los mandos habituales o la app?',{
+  schedule:['The documented timer or automation explains this exact stop','El horario o la automatización documentados explican esta parada exacta'],alert:['A warning or error message','Un aviso o mensaje de error'],power:['The local pump display lost power, or other equipment lost power too','La pantalla de la bomba perdió alimentación o también otros equipos'],none:['No known stop command or error','No conozco una orden de parada ni un error'],unknown:['I cannot check the controls safely','No puedo mirar los mandos con seguridad'],
+ },['An app saying “offline” alone does not prove a power fault. Do not bypass a timer or safety control.','Que la app diga «sin conexión» no demuestra un fallo de alimentación. No anules temporizadores ni controles de seguridad.']),
+ pfError:q('What does the exact model’s manual say that message means?','¿Qué significa ese mensaje según el manual del modelo exacto?',{
+  heat:['Motor or drive temperature is too high','La temperatura del motor o su control es demasiado alta'],water:['Priming or water-supply failure','Fallo de cebado o suministro de agua'],electrical:['Electrical, current, or internal drive fault','Fallo eléctrico, de corriente o del control interno'],other:['A different warning, or I cannot match it to the manual','Otro aviso o no lo encuentro en el manual'],
+ },['Save the exact message and look it up for your model.','Guarda el mensaje exacto y búscalo en el manual de tu modelo.']),
+ pfWater:q('Before it stopped, what did the water flow look like?','Antes de pararse, ¿cómo era el caudal?',{
+  bubbles:['The pump chamber had air or the jets kept sending out bubbles','Había aire en la cámara de la bomba o salían burbujas constantes por las boquillas'],
+  normal:['The pump chamber stayed full and the jets were steady','La cámara de la bomba seguía llena y las boquillas eran constantes'],weak:['The jets were weak or the pool water was low','Las boquillas tenían poca fuerza o el nivel de la piscina estaba bajo'],dry:['The pump chamber lost water or flow stopped','La cámara de la bomba perdió agua o se cortó el caudal'],unknown:['I did not see it safely','No pude verlo con seguridad'],
+ }),
+ pfVent:q('From a safe distance, is airflow around the motor blocked?','Desde una distancia segura, ¿está bloqueado el aire alrededor del motor?',{
+  blocked:['Leaves, stored items, or a tight cover block the air space','Hojas, objetos o una cubierta cerrada bloquean el espacio de aire'],clear:['The air space looks open','El espacio de aire parece libre'],unknown:['I cannot see it safely','No puedo verlo con seguridad'],
+ },['Look only. Do not touch the motor, remove guards, or spray it with water.','Solo mira. No toques el motor, quites protecciones ni lo rocíes con agua.']),
+};
+export const pumpFaultKeys=Object.keys(pumpFaultQuestions);
+export const pumpFaultNotice=tr('Keep the pump off. Use what you already noticed, and leave the motor alone. If a breaker or safety switch tripped, leave it off.','Mantén la bomba apagada. Responde con lo que ya observaste y no toques el motor. Si saltó el disyuntor o el interruptor de seguridad, déjalo apagado.');
+const step=(key,en,es,a,b,cards=[])=>({key,title:tr(en,es),body:{...tr(a,b),...(a.includes('\n\n')?{blocks:a.split('\n\n').map((text,i)=>({type:'paragraph',text:tr(text,b.split('\n\n')[i])}))}:{}),infoCards:cards}});
+function result(id,title,reason,plan,extra={}){return {status:'stop',assessment:{id,title,reason,plan,status:'stop',equipment:true,noDosing:true,editable:true,requiresChecklist:true,alternatives:[],pumpFaultRevision:1,...extra}};}
+export function pumpAccessAssessment(){return result('pump-check',tr('Arrange a safe equipment check','Organiza una revisión segura del equipo'),tr('You do not need to approach the pump or guess its condition to continue. Save this issue and arrange the right help.','No necesitas acercarte a la bomba ni adivinar su estado. Guarda este problema y organiza la ayuda adecuada.'),[
+ step('pump-access-protect','Keep people away from unsafe equipment','Aleja a las personas del equipo inseguro',
+  'Keep people and pets away. Do not step into standing water or reach across equipment to touch a switch.\n\nIf the pump is running but water is not flowing, turn it off only from a dry control you can reach safely. Do not touch wet controls or equipment. If you cannot reach a safe control, stay away.',
+  'Aleja a las personas y mascotas. No pises agua acumulada ni te inclines sobre el equipo para tocar un interruptor.\n\nSi la bomba está en marcha pero no circula agua, apágala solo desde un control seco al que puedas llegar con seguridad. No toques controles ni equipos mojados. Si no puedes llegar a un control seguro, aléjate.'),
+ step('pump-access-help','Get the right help','Pide la ayuda adecuada',
+  'Ask a pool repair professional to check the pump and water flow.\n\nFor flooded electrical parts, damaged wires, a burning smell, or a breaker that keeps tripping, contact a licensed electrician. Share what you noticed and any model details or error messages you already have.\n\nWait until the professional confirms the equipment is safe before using it again. **A normal water test does not mean damaged equipment is safe.**',
+  'Pide a un profesional de reparación de piscinas que revise la bomba y el caudal.\n\nSi hay piezas eléctricas inundadas, cables dañados, olor a quemado o un interruptor que salta repetidamente, llama a un electricista autorizado. Cuenta lo que notaste y comparte el modelo y los mensajes de error que ya tengas.\n\nEspera a que el profesional confirme que el equipo es seguro antes de volver a usarlo. **Un análisis normal del agua no significa que el equipo dañado sea seguro.**'),
+ step('pump-access-return','Return to this saved problem after the check','Vuelve a este problema guardado tras la revisión','Use Update observations when safe access and the pump’s condition are known. This stays open while you are working on it. Do not use normal water readings as clearance for damaged equipment.','Usa Actualizar observaciones cuando se conozcan el acceso seguro y el estado de la bomba. El problema sigue abierto mientras trabajas en él. Un análisis normal del agua no autoriza usar un equipo dañado.'),
+ ],{safety:true,pumpAccessCopy:1,confirmation:tr('A qualified person has checked safe access and cleared the equipment for use.','Una persona cualificada revisó el acceso seguro y autorizó usar el equipo.')});}
+function faultResult(d,{electrical=false}={}){
+ const symptoms=d.pfSymptoms??[],has=k=>symptoms.includes(k),heat=has('heat')||d.pfError==='heat',water=['weak','dry'].includes(d.pfWater)||d.pfError==='water';
+ let id='pump-shutdown-review',title=tr('The shutdown needs a closer check','La parada necesita una revisión'),reason=tr('A stop without a tripped breaker does not by itself identify heat, a power fault, or a bad part.','Una parada sin disparo del interruptor no identifica por sí sola calor, un fallo eléctrico ni una pieza averiada.');
+ if(electrical){id='pump-electrical-trip';title=tr('An electrical or protection fault needs checking','Hay que revisar un fallo eléctrico o de protección');reason=tr('A trip, electrical warning, or damaged equipment needs qualified testing. Moisture, a motor fault, wiring, or protection can be involved; no part is confirmed.','Un disparo, aviso eléctrico o equipo dañado necesita pruebas cualificadas. Puede haber humedad, fallo del motor, cableado o protección; no se confirma ninguna pieza.');}
+ else if(d.pfControl==='schedule'&&!has('grind')&&!heat){id='pump-scheduled';title=tr('The stop matches a known control schedule','La parada coincide con un horario conocido');reason=tr('Your timer or automation explains this stop. That is different from a confirmed motor fault.','El temporizador o la automatización explica esta parada. No es lo mismo que una avería confirmada.');}
+ else if(heat&&!water||!heat&&has('grind')&&d.pfNoise==='metal'){
+  if(!heat){
+   id='pump-mechanical-noise';title=tr('Grinding needs a pump check before restart','El roce requiere revisar la bomba antes de arrancar');
+   reason=tr('Grinding can come from wear or a part that cannot turn freely. Leave the pump off.','El roce puede venir de desgaste o de una pieza que no gira bien. Deja la bomba apagada.');
+  }
+  else {
+   id=d.pfVent==='blocked'?'pump-heat-airflow':'pump-heat-review';
+   title=d.pfVent==='blocked'?tr('Blocked airflow may be adding to the heat problem','El aire bloqueado puede empeorar el calor'):tr('Possible overheating or heat protection','Posible sobrecalentamiento o protección por calor');
+   reason=tr('The motor may have stopped to protect itself. Check the space around the motor and report whether it stopped again.','Puede que el motor se parara para protegerse. Revisa el espacio alrededor y avisa si volvió a pararse.');
+  }
+ }
+ else if(has('grind')&&d.pfNoise==='hum'){
+  id='pump-start-stall';
+  title=tr('The pump hums but does not start','La bomba zumba pero no arranca');
+  reason=tr('Leave it off if the motor hums without turning or no water moves. A stall can heat up the motor.','Déjala apagada si el motor zumba sin girar o no se mueve el agua. Un bloqueo puede calentar el motor.');
+ }
+ else if(has('grind')&&['rattle','gravel'].includes(d.pfNoise)&&d.pfWater==='bubbles'){
+  id='pump-flow-noise';
+  title=tr('Rattling with bubbles points to air getting in','El traqueteo con burbujas apunta a una entrada de aire');
+  reason=tr('Air in the pump or steady bubbles at the jets can come from low water or a loose seal. Start with the water path.','El aire en la bomba o las burbujas constantes pueden venir de un nivel bajo o de una junta suelta. Empieza por el paso del agua.');
+ }
+ else if(water){id='pump-fault-water';title=tr('Water-supply trouble may be part of the pump problem','El suministro de agua puede formar parte del problema');reason=tr('Weak flow or a chamber losing water needs checking before another run. This can damage the pump’s wet parts; it does not prove that pool water cools the motor.','Hay que revisar el poco caudal o la cámara que pierde agua antes de otro ciclo. Puede dañar las piezas por las que pasa agua; no demuestra que el agua enfríe el motor.');}
+ else if(has('grind')){
+  const names={rattle:['pump-vibration-review','Possible vibration or a loose external support','Posibles vibraciones o un soporte exterior suelto'],gravel:['pump-flow-noise','Air or restricted water flow may be causing the noise','El aire o un caudal limitado puede causar el ruido'],unknown:['pump-noise-review','The unusual noise needs identifying','Hay que identificar el ruido extraño']};
+  [id,title]= [names[d.pfNoise]?.[0]??'pump-noise-review',tr(names[d.pfNoise]?.[1]??'The unusual noise needs identifying',names[d.pfNoise]?.[2]??'Hay que identificar el ruido extraño')];
+  reason=tr('Grinding can fit wear or something caught in the pump. Rattling can come from supports; gravel-like noise can fit air or restricted flow. The sound does not confirm bearings, a capacitor, or another failed part.','El roce puede encajar con desgaste o algo atrapado. Un soporte puede traquetear; el sonido de grava puede encajar con aire o poco caudal. El ruido no confirma rodamientos, un condensador ni otra pieza averiada.');
+ }else if(d.pfControl==='power'){id='pump-power-interruption';title=tr('A power interruption may explain the stop','Un corte de alimentación puede explicar la parada');}
+ else if(d.pfControl==='alert'){id='pump-message-review';title=tr('Follow up the exact pump alert','Revisa el aviso exacto de la bomba');}
+ else if(d.pfTiming==='start'){id='pump-start-stop';title=tr('The pump stops during startup','La bomba se para al arrancar');}
+ else if(d.pfRestart==='auto'){id='pump-auto-stop';title=tr('Unexpected stopping and automatic restarting','Paradas y arranques automáticos inesperados');}
+ const scheduled=id==='pump-scheduled';
+ const noted=Object.entries(pumpFaultQuestions).filter(([key])=>validQuestionAnswer(pumpFaultQuestions[key],d[key])).map(([key,q])=>Array.isArray(d[key])?d[key].map(v=>q.options[v]):[q.options[d[key]]]).flat();
+ const evidence=tr(noted.map(v=>v.en).join('; ')+'.',noted.map(v=>v['es-ES']).join('; ')+'.');
+ const flowOnly=id==='pump-flow-noise'&&!has('stop')&&!heat||d.pfError==='water'&&!has('grind')&&!heat;
+ if(!electrical&&flowOnly)return result(id,title,reason,[
+  step('pump-fault-stop','Leave the pump off while you check flow','Deja apagada la bomba mientras revisas el caudal',
+   'A gravel-like sound or a priming warning can come from too little water. Turn the pump off. Use the checks below before restarting. Leave it off and get the right repair if you find damaged wiring, grinding, overheating, or a tripped breaker.',
+   'Un sonido de grava o un aviso de cebado puede deberse a la falta de agua. Apaga la bomba. Haz las comprobaciones de abajo antes de arrancar. Si ves cables dañados, oyes roce, notas calor excesivo o saltó el interruptor, déjala apagada y pide que reparen el fallo.',['pump-symptoms']),
+  pumpSkimmerStep,pumpBasketIfNeeded,pumpPrimeStep,pumpFlowClues,
+ ],{pumpSymptoms:[...symptoms],pumpEvidence:evidence});
+ const observation=id==='pump-start-stall'?tr('Read the outside display and save what it says. Leave the motor cover closed. Tell the repair technician if the jets moved at all.','Lee la pantalla exterior y guarda lo que indica. Deja cerrada la tapa del motor. Indica al técnico si salió algo de agua por las boquillas.'):electrical?tr('Tell the electrician about every selected symptom. Do not reset protection, remove a panel, test a wire, or try to dry electrical parts yourself.','Cuéntale al electricista todos los síntomas. No restablezcas protecciones, quites un panel, pruebes un cable ni intentes secar piezas eléctricas.'):
+  water?tr('Use past observations of the water level, clear chamber, jets, and any changed valve. Keep lids closed. Do not try another run or guess valve positions.','Usa observaciones anteriores del nivel, cámara transparente, boquillas y válvulas movidas. Deja las tapas cerradas. No pruebes otro ciclo ni adivines posiciones de válvulas.'):
+  heat?tr('Many pool motors need air around them to cool. Note a tight cover, leaves, blocked vents, or hot weather from a safe distance. Do not touch the motor, remove guards, cover it tightly, or spray it to cool it.','Muchos motores necesitan aire alrededor para enfriarse. Anota desde lejos si hay cubierta cerrada, hojas, rejillas bloqueadas o calor ambiental. No toques el motor, quites protecciones, lo tapes herméticamente ni lo rocíes para enfriarlo.'):
+  scheduled?tr('Compare the documented clock, schedule, and pool/spa mode with the stop time. Use only normal controls. Do not bypass a timer or protection.','Compara reloj, horario y modo piscina/spa documentados con la hora de parada. Usa solo los mandos habituales. No anules temporizadores ni protecciones.'):
+  tr('Save the sound, stop time, restart behavior, and exact message you already noticed. Read the outside model label only if safe. Do not open a housing or test a part.','Guarda el ruido, hora de parada, comportamiento de arranque y mensaje que ya notaste. Lee la etiqueta exterior solo si es seguro. No abras una carcasa ni pruebes una pieza.');
+ const repair=electrical?tr('Use a licensed electrician for tripped protection, wiring, moisture, or supply faults. A qualified pool repair professional can check a motor or jammed moving part once electrical safety is confirmed.','Acude a un electricista autorizado para protección disparada, cableado, humedad o alimentación. Un profesional de reparación de piscinas puede revisar motor o piezas atascadas tras confirmar la seguridad eléctrica.'):
+  scheduled?tr('If it stops outside that exact schedule, loses water, makes grinding sounds, or shows an alert, update this same issue. A control fault needs the exact pump/controller manuals and a qualified check.','Si se para fuera de ese horario exacto, pierde agua, hace ruido de roce o muestra un aviso, actualiza este problema. Un fallo de control necesita los manuales exactos y una revisión cualificada.'):
+  id==='pump-heat-airflow'?tr('When the pump has cooled, move loose items or leaves away from its air space. Leave the motor guards in place. A technician can check the motor and controls after an overheating shutdown.','Cuando la bomba se enfríe, aparta las hojas u objetos sueltos que bloqueen el paso del aire. Deja las protecciones del motor en su sitio. Un técnico puede revisar el motor y los mandos tras una parada por exceso de calor.'):
+  id==='pump-power-interruption'?tr('Check whether other equipment in the house lost power at the same time. Look at the clock and schedule on the normal pump control. If only the pump loses power, leave it off. A licensed electrician can check its power supply.','Comprueba si otros equipos de la casa perdieron corriente al mismo tiempo. Mira el reloj y el horario en el mando habitual de la bomba. Si solo la bomba pierde corriente, déjala apagada. Un electricista autorizado puede revisar su alimentación.'):
+  tr('Have a qualified pool repair professional check the selected symptoms together. Ask for electrical testing by a licensed electrician if the supply, motor, or control is suspect. Share the model and exact error message. Do not buy a part from symptoms alone.','Pide a un profesional de reparación de piscinas que revise juntos los síntomas. Si se sospecha de alimentación, motor o control, pide pruebas a un electricista autorizado. Comparte el modelo y mensaje exacto. No compres una pieza solo por los síntomas.');
+ const extra=[];if(has('grind')&&(d.pfNoise==='metal'||!d.pfNoise)&&(electrical||heat||water))extra.push(tr('The grinding or screeching also needs a mechanical check; it is not explained away by a trip or heat.','El roce o chirrido también necesita revisión mecánica; un disparo o el calor no lo explica por sí solo.'));if(has('heat')&&water)extra.push(tr('The reported heat still needs an airflow and motor check after the water-supply problem is addressed.','El calor comunicado aún necesita una revisión del aire y el motor tras resolver el suministro de agua.'));if(has('stop')&&(electrical||heat||has('grind')))extra.push(tr('Include the separate shutdowns without a breaker trip in the control and supply review.','Incluye las paradas sin disparo del interruptor en la revisión de controles y alimentación.'));
+ return result(id,title,reason,[
+  step('pump-fault-stop',scheduled?'Keep unsafe conditions out of this check':'Keep the pump off safely',scheduled?'Evita condiciones inseguras':'Mantén apagada la bomba con seguridad',scheduled?'A schedule explains a normal pause only when there is no unusual noise, loss of water, heat warning, or electrical trip. Do not start it just to test.':'Switch it off only from a safe, dry place. Do not keep restarting it or resetting tripped protection. Stop automatic starts only through a safe normal control; if access is unsafe, stay away. Keep people out if electrical danger is possible.'+(electrical&&d.pfSafety==='electrical'?' If there is fire, smoke, sparking, or anyone has been shocked, move away and call local emergency services from a safe place.':''),scheduled?'Un horario solo explica una pausa normal si no hay ruido extraño, pérdida de agua, aviso de calor ni disparo eléctrico. No la arranques solo para probar.':'Apágala solo desde un lugar seco y seguro. No la reinicies ni restablezcas protecciones repetidamente. Pausa los arranques automáticos solo con un mando habitual seguro; si no es accesible, aléjate. Impide el baño si puede haber peligro eléctrico.'+(electrical&&d.pfSafety==='electrical'?' Si hay fuego, humo, chispas o alguien recibió una descarga, aléjate y llama a emergencias desde un lugar seguro.':''),['pump-symptoms']),
+  step('pump-fault-observe','Save safe observations','Guarda observaciones seguras',observation.en+(d.pfRestart==='auto'?' It restarted by itself before. Pause automatic starts only from a safe normal control; a restart does not mean the fault is fixed.':''),observation['es-ES']+(d.pfRestart==='auto'?' Antes volvió a arrancar sola. Pausa los arranques automáticos solo desde un mando habitual seguro; arrancar no significa que esté reparada.':''),['equipment-model',...(water?['pump-prime','which-basket']:[])]),
+  step('pump-fault-service',scheduled?'Watch for a stop that does not fit':'Arrange the right check',scheduled?'Observa si alguna parada no encaja':'Organiza la revisión adecuada',repair.en+(extra.length?' '+extra.map(v=>v.en).join(' '):''),repair['es-ES']+(extra.length?' '+extra.map(v=>v['es-ES']).join(' '):'')),
+  step('pump-fault-return','Check before normal use','Comprueba antes del uso normal',scheduled?'Observe its next normal scheduled run only if equipment is safe and the manual allows it. Confirm steady water flow with no new noise or alert. If the stop is unexplained, update this issue.':'Use the pump only after the cause is corrected and a qualified person clears it. Follow the exact model’s startup instructions, with normal flow, secure lids, and no leaks or unusual noise. Automatic restart settings must be understood. Normal chlorine does not clear an equipment fault.',scheduled?'Observa el próximo ciclo programado solo si el equipo es seguro y el manual lo permite. Confirma caudal constante sin ruidos ni avisos nuevos. Si no se explica la parada, actualiza el problema.':'Usa la bomba solo tras corregir la causa y obtener autorización cualificada. Sigue el arranque del modelo exacto, con caudal normal, tapas seguras y sin fugas ni ruidos extraños. Deben conocerse los arranques automáticos. Un cloro normal no autoriza un equipo averiado.'),
+ ],{pumpSymptoms:[...symptoms],pumpEvidence:evidence,safety:!scheduled,...(!scheduled?{confirmation:tr('A qualified person has corrected the pump fault, checked the selected symptoms, and cleared the equipment for use.','Una persona cualificada corrigió la avería, revisó los síntomas elegidos y autorizó usar el equipo.')}:{}) ,alternatives:extra.slice(0,2)});
+}
+export function assessPumpFault(answers){
+ const d=answers.details??{},ask=question=>({status:'stop',question});
+ if(!validQuestionAnswer(pumpFaultQuestions.pfSymptoms,d.pfSymptoms))return ask('pfSymptoms');
+ if(d.pfSymptoms.includes('trip'))return faultResult(d,{electrical:true});
+ if(!validQuestionAnswer(pumpFaultQuestions.pfSafety,d.pfSafety))return ask('pfSafety');
+ if(d.pfSafety==='electrical')return faultResult(d,{electrical:true});
+ if(d.pfSafety==='unknown')return pumpAccessAssessment();
+ if(d.pfSymptoms.includes('grind')&&!validQuestionAnswer(pumpFaultQuestions.pfNoise,d.pfNoise))return ask('pfNoise');
+ const shutdown=d.pfSymptoms.includes('heat')||d.pfSymptoms.includes('stop');
+ if(shutdown){
+  for(const key of ['pfTiming','pfRestart','pfControl'])if(!validQuestionAnswer(pumpFaultQuestions[key],d[key]))return ask(key);
+  if(d.pfControl==='alert'&&!validQuestionAnswer(pumpFaultQuestions.pfError,d.pfError))return ask('pfError');
+  if(d.pfError==='electrical')return faultResult(d,{electrical:true});
+  if(d.pfControl==='schedule'&&!d.pfSymptoms.includes('heat')&&!d.pfSymptoms.includes('grind'))return faultResult(d);
+ }
+ if((d.pfSymptoms.includes('heat')||d.pfSymptoms.includes('grind')||d.pfError==='water'||d.pfError==='heat')&&!validQuestionAnswer(pumpFaultQuestions.pfWater,d.pfWater))return ask('pfWater');
+ if((d.pfSymptoms.includes('heat')||d.pfError==='heat')&&!validQuestionAnswer(pumpFaultQuestions.pfVent,d.pfVent))return ask('pfVent');
+ return faultResult(d);
+}

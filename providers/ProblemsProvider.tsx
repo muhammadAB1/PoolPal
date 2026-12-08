@@ -1,22 +1,23 @@
+import type { ProblemCase } from '@/data/problems/types';
 import { createContext, useContext, useState, type ReactNode } from 'react';
 
-/** In-memory answers for one Solve Visible Problems session (not persisted). */
+/** The finished Solve Visible Problems case, shared by the result and treatment screens (not persisted yet). */
 type ProblemsContextValue = {
-    answers: Record<string, string[]>;
-    setAnswer: (page: string, optionIds: string[]) => void;
+    problemCase: ProblemCase | null;
+    setProblemCase: (problemCase: ProblemCase) => void;
+    /** Set by "Change my answers" on the result screen; the questions screen then opens the answers list. */
+    answersRequested: boolean;
+    setAnswersRequested: (requested: boolean) => void;
 };
 
 const ProblemsContext = createContext<ProblemsContextValue | undefined>(undefined);
 
 export function ProblemsProvider({ children }: { children: ReactNode }) {
-    const [answers, setAnswers] = useState<Record<string, string[]>>({});
-
-    function setAnswer(page: string, optionIds: string[]) {
-        setAnswers((prev) => ({ ...prev, [page]: optionIds }));
-    }
+    const [problemCase, setProblemCase] = useState<ProblemCase | null>(null);
+    const [answersRequested, setAnswersRequested] = useState(false);
 
     return (
-        <ProblemsContext.Provider value={{ answers, setAnswer }}>
+        <ProblemsContext.Provider value={{ problemCase, setProblemCase, answersRequested, setAnswersRequested }}>
             {children}
         </ProblemsContext.Provider>
     );

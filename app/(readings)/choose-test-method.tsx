@@ -28,7 +28,7 @@ export default function ChooseTestMethodScreen() {
     if (!selectedId) return;
     if (selectedId === 'manual_strip') router.push('/(readings)/choose-strip-brand');
     else if (selectedId === 'have_results') router.push('/(readings)/enter-test-results');
-    else router.push('/(problems)/questions' as Href);
+    else router.push('/(problems)/categories' as Href);
   }
 
   return (

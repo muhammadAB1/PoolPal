@@ -1,145 +1,440 @@
 import OptionBar from '@/components/problems/OptionBar';
-import PoolTonicLogo from '@/components/PoolTonicLogo';
-import { icons } from '@/constants/images';
+import ProblemInputs from '@/components/problems/ProblemInputs';
+import ProblemsHeader from '@/components/problems/ProblemsHeader';
+import { QuestionHelp, QuestionNotices, SavedPoolType } from '@/components/problems/QuestionExtras';
+import { questionExtras } from '@/data/problems/questionExtras';
+import { presentations } from '@/data/problems/engine';
+import {
+    buildContext,
+    editableAnswers,
+    editSelection,
+    editStep,
+    EQUIPMENT_HELP_KEYS,
+    getStep,
+    requestEquipmentHelp,
+    reportTestProblem,
+    requestSurfaceReview,
+    savedAnswer,
+    startCase,
+    submitAnswer,
+    submitEdit,
+    symptomKey,
+    text,
+} from '@/data/problems/flow';
+import { getStepInputs, initialValues } from '@/data/problems/inputs';
+import { optionImages } from '@/data/problems/optionImages';
+import type { FlowStep, ProblemCase, TypedValues } from '@/data/problems/types';
+import { useSavedWaterTests } from '@/hooks/useSavedWaterTests';
+import { usePool } from '@/providers/PoolProvider';
 import { useProblems } from '@/providers/ProblemsProvider';
-import { Href, useRouter } from 'expo-router';
-import { useState } from 'react';
-import { useTranslation } from 'react-i18next';
-import { Image, ScrollView, Text, TouchableOpacity, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { colors } from '@/constants/theme';
 import { Ionicons } from '@expo/vector-icons';
-import { getNextAction, getPageWarning, QUESTION_PAGES } from './_tree';
+import { Href, Redirect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Text, TouchableOpacity, View } from 'react-native';
+import { KeyboardAwareScrollView, type KeyboardAwareScrollViewRef } from 'react-native-keyboard-controller';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
-/** Single screen for every Solve Visible Problems question page. */
+/**
+ * Changing an earlier answer. `key` null shows the answers list ("Update observations");
+ * otherwise that question is open. `base` is the case being changed.
+ */
+type Editing = { base: ProblemCase; key: string | null; fromList: boolean };
+
+/** One screen for every question. The sibling engine decides which question comes next. */
 export default function ProblemsQuestionsScreen() {
     const router = useRouter();
-    const { t } = useTranslation();
-    const { answers, setAnswer } = useProblems();
+    const { t, i18n } = useTranslation();
+    const { id } = useLocalSearchParams<{ id: string }>();
+    const { pools } = usePool();
+    const {
+        problemCase: finishedCase,
+        setProblemCase: setFinishedCase,
+        answersRequested,
+        setAnswersRequested,
+    } = useProblems();
+    const tests = useSavedWaterTests();
+    /** The case this screen last handed to the result screen. */
+    const sentCase = useRef<ProblemCase | null>(null);
+    const scrollRef = useRef<KeyboardAwareScrollViewRef>(null);
 
-    const [page, setPage] = useState(QUESTION_PAGES.appearance.id);
-    const [history, setHistory] = useState<string[]>([]);
-    const [step, setStep] = useState(1);
+    const isKnownProblem = Object.hasOwn(presentations, id);
+    const context = useMemo(() => buildContext(pools, tests), [pools, tests]);
+    const [problemCase, setProblemCase] = useState<ProblemCase>(() => startCase(id));
+    const [history, setHistory] = useState<ProblemCase[]>([]);
     const [selected, setSelected] = useState<string[]>([]);
+    /** Typed fields on screens such as "Where is the pool?" (country, state, local area). */
+    const [values, setValues] = useState<TypedValues>({});
+    const [editing, setEditing] = useState<Editing | null>(null);
+    /** The case the screen shows: the one being changed, or the current one. */
+    const shownCase = editing?.base ?? problemCase;
 
-    const questionPage = QUESTION_PAGES[page];
-    const warning = getPageWarning(page, selected);
+    // The result screen can link a saved water test. If the engine then has more questions, continue from that case.
+    useEffect(() => {
+        const sent = sentCase.current;
+        if (!finishedCase || !sent || finishedCase.id !== id) return;
+        if (JSON.stringify(finishedCase.answers) === JSON.stringify(sent.answers)) return;
+        sentCase.current = finishedCase;
+        if (getStep(finishedCase, context).type !== 'question') return;
+        setHistory((previous) => [...previous, sent]);
+        setProblemCase(finishedCase);
+        setSelected([]);
+        setValues({});
+    }, [finishedCase, id, context]);
 
-    function toggleOption(optionId: string) {
-        if (!questionPage.multiple) {
-            setSelected([optionId]);
-            return;
-        }
+    // "Change my answers" on the result screen opens the answers list for the finished case.
+    useEffect(() => {
+        if (!answersRequested) return;
+        setAnswersRequested(false);
+        if (finishedCase?.id === id) setEditing({ base: finishedCase, key: null, fromList: true });
+    }, [answersRequested, setAnswersRequested, finishedCase, id]);
 
-        setSelected(
-            selected.includes(optionId)
-                ? selected.filter((id) => id !== optionId)
-                : [...selected, optionId],
+    const symptom = useMemo(
+        () => (isKnownProblem && history.length === 0 ? symptomKey(problemCase, context) : null),
+        [isKnownProblem, history.length, problemCase, context],
+    );
+    const answerList = useMemo(
+        () => (editing && !editing.key ? editableAnswers(editing.base, context) : []),
+        [editing, context],
+    );
+    const step: FlowStep = useMemo(() => {
+        if (!isKnownProblem) return { type: 'done' };
+        const edited = editing?.key ? editStep(editing.base, editing.key, context) : null;
+        return edited ?? getStep(problemCase, context);
+    }, [isKnownProblem, editing, problemCase, context]);
+    const images = useMemo(
+        () =>
+            step.type === 'question'
+                ? optionImages(id, step.key, step.question.options.map((option) => option.id), shownCase.answers)
+                : undefined,
+        [id, step, shownCase.answers],
+    );
+    const extras = useMemo(
+        () => (step.type === 'question' ? questionExtras(step, shownCase, context) : null),
+        [step, shownCase, context],
+    );
+    const inputs = useMemo(
+        () =>
+            step.type === 'question' && step.input
+                ? getStepInputs(step.input, selected, values, shownCase.answers.details ?? {}, i18n.language, t)
+                : undefined,
+        [step, selected, values, shownCase.answers.details, i18n.language, t],
+    );
+
+    if (!isKnownProblem) return <Redirect href={'/(problems)/categories' as Href} />;
+
+    function openEdit(base: ProblemCase, key: string, fromList: boolean) {
+        const opened = editStep(base, key, context);
+        if (!opened || opened.type !== 'question') return;
+        setEditing({ base, key, fromList });
+        setSelected(editSelection(base, key, context));
+        setValues(initialValues(opened.input, base, context));
+        scrollRef.current?.scrollTo({ y: 0, animated: false });
+    }
+
+    function openAnswers() {
+        setEditing({ base: problemCase, key: null, fromList: true });
+        scrollRef.current?.scrollTo({ y: 0, animated: false });
+    }
+
+    /** Back to the current question, with nothing picked yet. */
+    function leaveEditing() {
+        const current = getStep(problemCase, context);
+        setEditing(null);
+        setSelected([]);
+        setValues(current.type === 'question' ? initialValues(current.input, problemCase, context) : {});
+        scrollRef.current?.scrollTo({ y: 0, animated: false });
+    }
+
+    /** "Start questions over": every answer is cleared and the problem starts from its first question. */
+    function handleRestart() {
+        const fresh = startCase(id);
+        const first = getStep(fresh, context);
+        setHistory([]);
+        setEditing(null);
+        setSelected([]);
+        setProblemCase(fresh);
+        setValues(first.type === 'question' ? initialValues(first.input, fresh, context) : {});
+        scrollRef.current?.scrollTo({ y: 0, animated: false });
+    }
+
+    // The answers list ("Update observations"): tap one to open that question again.
+    if (editing && !editing.key) {
+        const base = editing.base;
+        return (
+            <SafeAreaView style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
+                <ProblemsHeader onBack={leaveEditing} />
+                <KeyboardAwareScrollView
+                    ref={scrollRef}
+                    style={{ flex: 1 }}
+                    contentContainerStyle={{ paddingBottom: 32 }}
+                    showsVerticalScrollIndicator={false}
+                >
+                    <View className="px-5 pt-4">
+                        <Text className="text-h1 font-jakarta-extrabold text-brand-navy">{t('problems_answers_title')}</Text>
+                        <Text className="text-body font-jakarta text-sub mt-1">{t('problems_answers_subtitle')}</Text>
+
+                        <View className="card mt-6 overflow-hidden">
+                            {answerList.map((item, index) => (
+                                <TouchableOpacity
+                                    key={item.key}
+                                    onPress={() => openEdit(base, item.key, true)}
+                                    activeOpacity={0.7}
+                                    accessibilityRole="button"
+                                    accessibilityHint={t('problems_answers_hint')}
+                                    className={`flex-row items-center gap-3 px-4 py-3.5 min-h-16 ${index > 0 ? 'border-t border-border-default' : ''}`}
+                                >
+                                    <View className="flex-1">
+                                        <Text className="text-body font-jakarta text-sub">{text(item.label, i18n.language)}</Text>
+                                        <Text className="mt-1 text-body-lg font-jakarta-bold text-charcoal">
+                                            {item.answers.map((answer) => text(answer, i18n.language)).join(', ')}
+                                        </Text>
+                                    </View>
+                                    <Ionicons name="create-outline" size={20} color={colors.brand.blueDark} />
+                                </TouchableOpacity>
+                            ))}
+                        </View>
+
+                        <TouchableOpacity onPress={handleRestart} activeOpacity={0.7} className="btn btn--ghost mt-4">
+                            <Text className="btn__label btn__label--secondary">{t('problems_restart')}</Text>
+                        </TouchableOpacity>
+                    </View>
+                </KeyboardAwareScrollView>
+            </SafeAreaView>
         );
     }
 
+    if (step.type !== 'question') return null;
+    const { question } = step;
+    const canContinue = (selected.length > 0 || !!inputs?.optionalAnswer) && (inputs?.ready ?? true);
+
+    function toggleOption(optionId: string) {
+        if (!question.multiple) {
+            // A different region starts the location fields again (wildlife-location-fields.js).
+            if (step.type === 'question' && step.input === 'location' && selected[0] !== optionId) setValues({});
+            setSelected([optionId]);
+            return;
+        }
+        if (selected.includes(optionId)) {
+            setSelected(selected.filter((item) => item !== optionId));
+            return;
+        }
+        // An "exclusive" answer (such as "nothing unusual") cannot be combined with others.
+        setSelected(
+            optionId === question.exclusive
+                ? [optionId]
+                : [...selected.filter((item) => item !== question.exclusive), optionId],
+        );
+    }
+
+    function changeValues(changes: TypedValues) {
+        setValues((current) => ({ ...current, ...changes }));
+        // A changed heater or salt message can change the answer, so it is picked again (sibling behaviour).
+        if (step.type === 'question' && (step.input === 'heater' || step.input === 'saltAlert')) setSelected([]);
+    }
+
     function handleBack() {
-        const previousPage = history[history.length - 1];
-        if (!previousPage) {
+        // From a reopened question, back to the answers list (or the current question for the symptom link).
+        if (editing) {
+            if (editing.fromList) setEditing({ ...editing, key: null });
+            else leaveEditing();
+            return;
+        }
+        const previous = history[history.length - 1];
+        if (!previous) {
             router.back();
             return;
         }
-        setHistory((prev) => prev.slice(0, -1));
-        setPage(previousPage);
-        setSelected(answers[previousPage] ?? []);
-        setStep((prev) => Math.max(1, prev - 1));
+        const previousStep = getStep(previous, context);
+        setSelected(previousStep.type === 'question' ? savedAnswer(problemCase, previousStep.key) : []);
+        setValues(previousStep.type === 'question' ? initialValues(previousStep.input, problemCase, context) : {});
+        setHistory(history.slice(0, -1));
+        setProblemCase(previous);
+        scrollRef.current?.scrollTo({ y: 0, animated: false });
     }
 
     function handleContinue() {
-        if (selected.length === 0) return;
-        setAnswer(page, selected);
+        if (!canContinue) return;
+        goToNext(inputs?.hideOptions ? [] : selected);
+    }
 
-        const action = getNextAction([...history, page], selected);
-        if (action.type === 'question') {
-            setHistory((prev) => [...prev, page]);
-            setPage(action.page);
-            setSelected(answers[action.page] ?? []);
-            setStep((prev) => prev + 1);
-        } else {
-            router.push('/(problems)/treatment' as Href);
+    /**
+     * "Something may have entered the pool, but I'm not sure what" on "What happened before?".
+     * Keeps the events already picked, drops "nothing unusual", and adds "unknown" (app.js submitVisibleFollowup).
+     */
+    function handleUnsureSource() {
+        goToNext([...selected.filter((id) => id !== 'ordinary' && id !== 'unknown'), 'unknown']);
+    }
+
+    function goToNext(answer: string[]) {
+        if (step.type !== 'question') return;
+        const next = editing
+            ? submitEdit(editing.base, step, answer, values, context)
+            : submitAnswer(problemCase, step, answer, values, context);
+        if (next) showNext(next);
+    }
+
+    function showNext(next: ProblemCase) {
+        const nextStep = getStep(next, context);
+        if (nextStep.type === 'done') {
+            // This screen keeps its answers, so Back from the result returns to the last question.
+            setFinishedCase(next);
+            sentCase.current = next;
+            router.push('/(problems)/result' as Href);
+            return;
         }
+        setEditing(null);
+        setHistory([...history, problemCase]);
+        setProblemCase(next);
+        setSelected([]);
+        setValues(initialValues(nextStep.input, next, context));
+        scrollRef.current?.scrollTo({ y: 0, animated: false });
     }
 
     return (
         <SafeAreaView style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
-            <View className="flex-row items-center px-5 pt-2">
-                <View className="w-16">
-                    <TouchableOpacity
-                        className="w-10 h-10 rounded-full bg-surface-white border border-border-default items-center justify-center"
-                        onPress={handleBack}
-                        activeOpacity={0.7}
-                    >
-                        <Image source={icons.backArrow} className="w-5 h-5" resizeMode="contain" />
-                    </TouchableOpacity>
-                </View>
+            <ProblemsHeader
+                onBack={handleBack}
+                rightLabel={editing ? undefined : t('problems_step', { n: history.length + 1 })}
+            />
 
-                <View className="flex-1 items-center">
-                    <PoolTonicLogo width={152} height={43} />
-                </View>
-
-                <Text className="w-16 text-right text-small font-jakarta text-sub">
-                    {t('problems_step', { n: step })}
-                </Text>
-            </View>
-
-            <ScrollView
+            {/* Scrolls the typed field above the keyboard, like the other forms in the app. */}
+            <KeyboardAwareScrollView
+                ref={scrollRef}
+                bottomOffset={24}
+                style={{ flex: 1 }}
                 contentContainerStyle={{ flexGrow: 1, paddingBottom: 24 }}
+                keyboardShouldPersistTaps="handled"
                 showsVerticalScrollIndicator={false}
             >
                 <View className="flex-1 px-5 pt-4">
-                    {warning ? (
-                        <View className="flex-row items-start gap-3 rounded-2xl border border-error bg-[#FDECEC] px-4 py-3 mb-4">
-                            <Ionicons name="close-circle" size={22} color="#E5484D" />
-                            <View className="flex-1">
-                                <Text className="text-body-lg font-jakarta-bold text-error">
-                                    {t(warning.titleKey)}
+                    {extras ? <QuestionNotices notice={step.notice} extras={extras} /> : null}
+
+                    <Text className="text-h1 font-jakarta-extrabold text-brand-navy">
+                        {text(question.label, i18n.language)}
+                    </Text>
+                    {question.tip ? (
+                        <Text className="text-body font-jakarta text-sub mt-1">{text(question.tip, i18n.language)}</Text>
+                    ) : null}
+
+                    {/* Earlier answers can be changed: the filled-in symptom on the first screen, any answer after that. */}
+                    {!editing && (symptom || history.length > 0) ? (
+                        <View className="flex-row flex-wrap items-center gap-x-5 mt-1">
+                            <TouchableOpacity
+                                onPress={symptom ? () => openEdit(problemCase, symptom, false) : openAnswers}
+                                activeOpacity={0.7}
+                                className="flex-row items-center gap-2 min-h-11"
+                            >
+                                <Ionicons name="create-outline" size={18} color={colors.brand.blueDark} />
+                                <Text className="text-body font-jakarta-bold text-brand-navy underline">
+                                    {t(symptom ? 'problems_change_symptom' : 'problems_update_answers')}
                                 </Text>
-                                <Text className="text-body font-jakarta text-error mt-0.5">
-                                    {t(warning.subtitleKey)}
-                                </Text>
-                            </View>
+                            </TouchableOpacity>
+
+                            {history.length > 0 ? (
+                                <TouchableOpacity
+                                    onPress={handleRestart}
+                                    activeOpacity={0.7}
+                                    className="flex-row items-center gap-2 min-h-11"
+                                >
+                                    <Ionicons name="refresh" size={18} color={colors.brand.blueDark} />
+                                    <Text className="text-body font-jakarta-bold text-brand-navy underline">
+                                        {t('problems_restart')}
+                                    </Text>
+                                </TouchableOpacity>
+                            ) : null}
                         </View>
                     ) : null}
 
-                    <Text className="text-h1 font-jakarta-extrabold text-brand-navy">
-                        {t(questionPage.titleKey)}
-                    </Text>
-                    {questionPage.subtitleKey ? (
-                        <Text className="text-body font-jakarta text-sub mt-1">
-                            {t(questionPage.subtitleKey)}
-                        </Text>
+                    {extras ? <SavedPoolType extras={extras} /> : null}
+
+                    {/* Heater and salt details come before the answers, location fields after (as in the sibling). */}
+                    {inputs && step.input !== 'location' ? (
+                        <View className="mt-6">
+                            <ProblemInputs inputs={inputs} values={values} onChange={changeValues} />
+                        </View>
                     ) : null}
 
-                    <View className="mt-6 gap-3">
-                        {questionPage.options.map((option) => (
-                            <OptionBar
-                                key={option.id}
-                                image={option.image}
-                                label={t(option.labelKey)}
-                                description={option.descriptionKey ? t(option.descriptionKey) : undefined}
-                                selected={selected.includes(option.id)}
-                                onPress={() => toggleOption(option.id)}
-                            />
-                        ))}
-                    </View>
+                    {inputs?.hideOptions ? null : (
+                        <View className="mt-6 gap-3">
+                            {question.options.map((option) => (
+                                <OptionBar
+                                    key={option.id}
+                                    image={images?.[option.id]}
+                                    label={text(option.label, i18n.language)}
+                                    selected={selected.includes(option.id)}
+                                    onPress={() => toggleOption(option.id)}
+                                />
+                            ))}
+                        </View>
+                    )}
+
+                    {step.needsWaterTest ? (
+                        <TouchableOpacity
+                            onPress={() => router.push('/(readings)/choose-test-method' as Href)}
+                            activeOpacity={0.7}
+                            className="flex-row items-center gap-2 self-start min-h-11 mt-3"
+                        >
+                            <Ionicons name="water" size={18} color={colors.brand.blueDark} />
+                            <Text className="text-body font-jakarta-bold text-brand-navy underline">
+                                {t('problems_result_test_water')}
+                            </Text>
+                        </TouchableOpacity>
+                    ) : null}
+
+                    {inputs && step.input === 'location' ? (
+                        <View className="mt-6">
+                            <ProblemInputs inputs={inputs} values={values} onChange={changeValues} />
+                        </View>
+                    ) : null}
+
+                    {/* "Learn more" cards, chlorine chart meanings and the fire equipment note. */}
+                    {extras ? (
+                        <QuestionHelp
+                            key={step.key}
+                            extras={extras}
+                            onReportTest={(issue) => showNext(reportTestProblem(shownCase, issue))}
+                        />
+                    ) : null}
                 </View>
-            </ScrollView>
+            </KeyboardAwareScrollView>
 
             <View className="px-5 pb-7">
                 <TouchableOpacity
-                    disabled={selected.length === 0}
+                    disabled={!canContinue}
                     onPress={handleContinue}
                     activeOpacity={0.85}
-                    className={`rounded-full py-4.25 items-center justify-center ${selected.length > 0 ? 'btn--primary' : 'btn--disabled'}`}
+                    className={`rounded-full py-4.25 items-center justify-center ${canContinue ? 'btn--primary' : 'btn--disabled'}`}
                 >
-                    <Text className="text-button font-jakarta-bold btn__label--primary">
-                        {t('problems_continue')}
-                    </Text>
+                    <Text className="text-button font-jakarta-bold btn__label--primary">{t('problems_continue')}</Text>
                 </TouchableOpacity>
+
+                {step.key === 'ffSource' ? (
+                    <TouchableOpacity onPress={handleUnsureSource} activeOpacity={0.85} className="btn btn--secondary mt-2">
+                        <Text className="btn__label btn__label--secondary text-center">{t('problems_unsure_source')}</Text>
+                    </TouchableOpacity>
+                ) : null}
+
+                {EQUIPMENT_HELP_KEYS.includes(step.key) ? (
+                    <TouchableOpacity
+                        onPress={() => showNext(requestEquipmentHelp(shownCase))}
+                        activeOpacity={0.85}
+                        className="btn btn--secondary mt-2"
+                    >
+                        <Text className="btn__label btn__label--secondary text-center">{t('problems_equipment_help')}</Text>
+                    </TouchableOpacity>
+                ) : null}
+
+                {step.key === 'surfaceDeposit' ? (
+                    <TouchableOpacity
+                        onPress={() => showNext(requestSurfaceReview(shownCase))}
+                        activeOpacity={0.85}
+                        className="btn btn--secondary mt-2"
+                    >
+                        <Text className="btn__label btn__label--secondary text-center">{t('problems_identify_help')}</Text>
+                    </TouchableOpacity>
+                ) : null}
             </View>
         </SafeAreaView>
     );

@@ -21,6 +21,8 @@ import {
 } from 'react';
 
 export type LatestReading = {
+  /** The saved row itself, used by the problem questions. */
+  row: TestReadingRow;
   selections: Record<string, string>;
   poolStatus: OverallStatus | null;
   swimmingStatus: SwimmingStatus | null;
@@ -56,6 +58,7 @@ type TestStripContextValue = {
 function toLatestReading(row: TestReadingRow | undefined): LatestReading | null {
   if (!row) return null;
   return {
+    row,
     selections: testReadingRowToSelections(row),
     poolStatus: row.pool_status ?? null,
     swimmingStatus: row.swimming_status ?? null,
