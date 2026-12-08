@@ -29,8 +29,8 @@ import { usePool } from '@/providers/PoolProvider';
 import { useProblems } from '@/providers/ProblemsProvider';
 import { colors } from '@/constants/theme';
 import { Ionicons } from '@expo/vector-icons';
-import { Href, Redirect, useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Href, Redirect, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Text, TouchableOpacity, View } from 'react-native';
 import { KeyboardAwareScrollView, type KeyboardAwareScrollViewRef } from 'react-native-keyboard-controller';
@@ -40,7 +40,13 @@ import { SafeAreaView } from 'react-native-safe-area-context';
  * Changing an earlier answer. `key` null shows the answers list ("Update observations");
  * otherwise that question is open. `base` is the case being changed.
  */
-type Editing = { base: ProblemCase; key: string | null; fromList: boolean };
+type Editing = {
+    base: ProblemCase;
+    key: string | null;
+    fromList: boolean;
+    /** Opened by "Change my answers": leaving without a change goes back to the result. */
+    fromResult?: boolean;
+};
 
 /** One screen for every question. The sibling engine decides which question comes next. */
 export default function ProblemsQuestionsScreen() {
@@ -58,6 +64,17 @@ export default function ProblemsQuestionsScreen() {
     /** The case this screen last handed to the result screen. */
     const sentCase = useRef<ProblemCase | null>(null);
     const scrollRef = useRef<KeyboardAwareScrollViewRef>(null);
+    /** The answers list went back to the result; close the list when this screen is shown again. */
+    const leftForResult = useRef(false);
+
+    useFocusEffect(
+        useCallback(() => {
+            if (!leftForResult.current) return;
+            leftForResult.current = false;
+            setEditing(null);
+            setSelected([]);
+        }, []),
+    );
 
     const isKnownProblem = Object.hasOwn(presentations, id);
     const context = useMemo(() => buildContext(pools, tests), [pools, tests]);
@@ -87,7 +104,7 @@ export default function ProblemsQuestionsScreen() {
     useEffect(() => {
         if (!answersRequested) return;
         setAnswersRequested(false);
-        if (finishedCase?.id === id) setEditing({ base: finishedCase, key: null, fromList: true });
+        if (finishedCase?.id === id) setEditing({ base: finishedCase, key: null, fromList: true, fromResult: true });
     }, [answersRequested, setAnswersRequested, finishedCase, id]);
 
     const symptom = useMemo(
@@ -140,6 +157,12 @@ export default function ProblemsQuestionsScreen() {
 
     /** Back to the current question, with nothing picked yet. */
     function leaveEditing() {
+        if (editing?.fromResult) {
+            // Nothing was changed, so the result is still right. The list stays until this screen is shown again.
+            leftForResult.current = true;
+            router.push('/(problems)/result' as Href);
+            return;
+        }
         const current = getStep(problemCase, context);
         setEditing(null);
         setSelected([]);

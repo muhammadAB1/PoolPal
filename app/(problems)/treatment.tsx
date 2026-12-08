@@ -2,6 +2,7 @@ import { Collapsible } from '@/components/problems/FilterCareGuide';
 import OptionBar from '@/components/problems/OptionBar';
 import PlanStepRow from '@/components/problems/PlanStepRow';
 import ProblemsHeader from '@/components/problems/ProblemsHeader';
+import { PlanExtrasBottom, PlanExtrasTop } from '@/components/problems/PlanExtras';
 import { InfoCardLinks } from '@/components/problems/QuestionExtras';
 import TreatmentText from '@/components/problems/TreatmentText';
 import { colors } from '@/constants/theme';
@@ -74,7 +75,10 @@ export default function ProblemTreatmentScreen() {
                     {plan.total > 0 ? (
                         <View className="mt-5">
                             <Text className="text-small font-jakarta-bold text-sub mb-2">
-                                {t('problems_plan_progress', { done: plan.done, total: plan.total })}
+                                {t('problems_plan_progress', {
+                                    done: plan.done,
+                                    total: plan.total,
+                                })}
                             </Text>
                             <View className="progress-bar">
                                 <View className="progress-bar__fill" style={{ width: `${percent}%` }} />
@@ -121,7 +125,11 @@ export default function ProblemTreatmentScreen() {
                                         <Text className="btn__label btn__label--secondary">{t('problems_plan_find_help')}</Text>
                                     </TouchableOpacity>
                                 ) : null}
-                                <TouchableOpacity className="justify-center min-h-11 px-1" activeOpacity={0.7} onPress={() => router.dismiss(2)}>
+                                <TouchableOpacity
+                                    className="justify-center min-h-11 px-1"
+                                    activeOpacity={0.7}
+                                    onPress={() => router.dismiss(2)}
+                                >
                                     <Text className="text-body font-jakarta-bold text-success-text underline">
                                         {t('problems_plan_change_location')}
                                     </Text>
@@ -136,35 +144,53 @@ export default function ProblemTreatmentScreen() {
                         </View>
                     ) : null}
 
+                    <PlanExtrasTop extras={plan.extras} />
+
                     <View className="mt-6">
-                        {plan.steps.map((step, index) => (
-                            <Animated.View key={step.key} layout={stepLayout}>
-                                <PlanStepRow
-                                    step={step}
-                                    lastRow={index === plan.steps.length - 1}
-                                    expanded={expanded.includes(step.key)}
-                                    onToggle={() => toggle(step.key)}
-                                    onUndo={() => setProblemCase(undoStep(problemCase))}
-                                >
-                                    {step.status === 'current' || step.form ? (
-                                        <StepActions
-                                            key={`${step.key}-${plan.done}`}
-                                            step={step}
-                                            problemCase={problemCase}
-                                            context={context}
-                                            onChange={setProblemCase}
-                                            onChangeAnswers={() => router.dismiss(2)}
-                                        />
+                        {plan.steps.map((step, index) => {
+                            // Black algae plans group their steps into numbered phases (visible-view.js blackAlgaePhases).
+                            const phaseIndex = plan.phases?.findIndex((phase) => phase.start === index) ?? -1;
+                            const phaseEnds = !!plan.phases?.some((phase) => phase.start === index + 1);
+                            return (
+                                <Animated.View key={step.key} layout={stepLayout}>
+                                    {phaseIndex >= 0 && plan.phases ? (
+                                        <Text
+                                            className={`text-h3 font-jakarta-extrabold text-brand-navy mb-3 ${phaseIndex > 0 ? 'mt-4' : ''}`}
+                                        >
+                                            {phaseIndex + 1}. {plan.phases[phaseIndex].title}
+                                        </Text>
                                     ) : null}
-                                </PlanStepRow>
-                            </Animated.View>
-                        ))}
+                                    <PlanStepRow
+                                        step={step}
+                                        lastRow={index === plan.steps.length - 1 || phaseEnds}
+                                        expanded={expanded.includes(step.key)}
+                                        onToggle={() => toggle(step.key)}
+                                        onUndo={() => setProblemCase(undoStep(problemCase))}
+                                    >
+                                        {step.status === 'current' || step.form ? (
+                                            <StepActions
+                                                key={`${step.key}-${plan.done}`}
+                                                step={step}
+                                                problemCase={problemCase}
+                                                context={context}
+                                                onChange={setProblemCase}
+                                                onChangeAnswers={() => router.dismiss(2)}
+                                            />
+                                        ) : null}
+                                    </PlanStepRow>
+                                </Animated.View>
+                            );
+                        })}
                     </View>
+
+                    <PlanExtrasBottom extras={plan.extras} />
 
                     {/* After a fire report: the light-ash steps, each opened to read (visible-view.js fireCleanupReference). */}
                     {plan.fireCleanup ? (
                         <View className="card mt-6 px-4 pt-4">
-                            <Text className="text-h3 font-jakarta-extrabold text-brand-navy">{t('problems_fire_cleanup_title')}</Text>
+                            <Text className="text-h3 font-jakarta-extrabold text-brand-navy">
+                                {t('problems_fire_cleanup_title')}
+                            </Text>
                             <Text className="text-body font-jakarta text-charcoal leading-6 mt-1.5 mb-3">
                                 {t('problems_fire_cleanup_intro')}
                                 {plan.fireCleanup.canUpdate ? ` ${t('problems_fire_cleanup_update')}` : ''}
@@ -183,8 +209,12 @@ export default function ProblemTreatmentScreen() {
                     {/* While the animal is still there: a preview of the cleanup for later (visible-view.js animalCleanupPreview). */}
                     {plan.animalCleanup ? (
                         <View className="card--info mt-6 px-4 py-4 gap-2">
-                            <Text className="text-h3 font-jakarta-extrabold text-brand-navy">{t('problems_animal_cleanup_title')}</Text>
-                            <Text className="text-body font-jakarta text-charcoal leading-6">{t('problems_animal_cleanup_intro')}</Text>
+                            <Text className="text-h3 font-jakarta-extrabold text-brand-navy">
+                                {t('problems_animal_cleanup_title')}
+                            </Text>
+                            <Text className="text-body font-jakarta text-charcoal leading-6">
+                                {t('problems_animal_cleanup_intro')}
+                            </Text>
                             <TreatmentText blocks={plan.animalCleanup} />
                         </View>
                     ) : null}
@@ -255,7 +285,12 @@ function StepActions({ step, problemCase, context, onChange, onChangeAnswers }: 
                         label={t('problems_plan_mark_complete')}
                         disabled={!productReady}
                         onPress={() =>
-                            onChange(completeStep(problemCase, context, { product: product.trim(), confirmed: true }))
+                            onChange(
+                                completeStep(problemCase, context, {
+                                    product: product.trim(),
+                                    confirmed: true,
+                                }),
+                            )
                         }
                     />
                 </>
@@ -266,12 +301,7 @@ function StepActions({ step, problemCase, context, onChange, onChangeAnswers }: 
                     <Text className="text-body-lg font-jakarta-bold text-charcoal">
                         {form.type === 'metal' ? t('problems_plan_metal_question') : text(form.label, i18n.language)}
                     </Text>
-                    <ChoiceList
-                        form={form}
-                        problemCase={problemCase}
-                        selected={choice}
-                        onSelect={setChoice}
-                    />
+                    <ChoiceList form={form} problemCase={problemCase} selected={choice} onSelect={setChoice} />
                     <PrimaryButton
                         label={t(form.type === 'metal' ? 'problems_plan_metal_save' : 'problems_plan_save_answer')}
                         disabled={!choice}
@@ -286,7 +316,11 @@ function StepActions({ step, problemCase, context, onChange, onChangeAnswers }: 
                     <View className="flex-1">
                         <Text className="text-body font-jakarta text-charcoal leading-6">{t(`problems_plan_hint_${hint}`)}</Text>
                         {hint === 'metal' || hint === 'answers' || hint === 'flow' || hint === 'circulation' ? (
-                            <TouchableOpacity onPress={onChangeAnswers} activeOpacity={0.7} className="self-start justify-center min-h-11">
+                            <TouchableOpacity
+                                onPress={onChangeAnswers}
+                                activeOpacity={0.7}
+                                className="self-start justify-center min-h-11"
+                            >
                                 <Text className="text-body font-jakarta-bold text-brand-navy underline">
                                     {t('problems_result_change_answers')}
                                 </Text>

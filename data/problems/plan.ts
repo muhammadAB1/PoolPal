@@ -2,15 +2,31 @@ import {
     animalCleanupGuide,
     assessProblem,
     balanceRetestStep,
+    blackAlgaePhases,
     extraTreatmentInfo,
     fireLightAshChecklist,
     followups,
     hasFireReport,
+    heaterGuideModel,
+    heaterReferenceSummary,
+    isAccessEntry,
+    isCleanerEntry,
+    isControlEntry,
+    isEquipmentEntry,
+    isHeatingEntry,
     isProfessionalHelpStep,
+    isSaltEntry,
+    isSurfaceEntry,
+    isWaterLossEntry,
     metalNames,
     mobileTreatmentCards,
     problemTestingText,
+    professionalHelpTitle,
+    pumpFlowVerification,
     requiredStepReady,
+    saltEquipmentFields,
+    saltReferenceSummary,
+    showsPumpFlowReview,
     treatmentCards,
     treatmentDescription,
     treatmentPlainText,
@@ -76,7 +92,58 @@ export type PlanStep = {
     infoCards: InfoCard[];
     /** "How to clean my filter" on filter steps; `kind` opens the owner's filter type. */
     filterGuide?: { byType: boolean; kind?: string };
+    /** "Consider professional help" at the top of the sewage step that offers it. */
+    professionalHelp?: { title: string; body: string };
 };
+
+/** A saved detail such as "Pump: Hayward MaxFlo". */
+export type PlanDetail = { label: string; value: string };
+
+/** Extra information on the plan page (visible-view.js plan), each shown only when it applies. */
+export type PlanExtras = {
+    /** "Your saved equipment details". */
+    equipment?: PlanDetail[];
+    /** "Your saved salt system details". */
+    salt?: PlanDetail[];
+    /** "Saved salt system alert" with what it means. */
+    saltAlert?: TextBlock[];
+    /** "Saved heater message" with what it means. */
+    heaterMessage?: TextBlock[];
+    /** "Use the guide for <model>". */
+    heaterModel?: string;
+    /** The finding and "Your pump observations". */
+    pumpObservations?: { title: string; reason: string; evidence: string };
+    /** "Check the jets again later…" */
+    pumpFlowNote?: string;
+    /** "Could sunscreen or lotion leave this ring?" */
+    sunscreen: boolean;
+    cleanupNote?: string;
+    sewageAlternative?: { title: string; blocks: TextBlock[] };
+    /** "Consider professional help", when no step carries it. */
+    professionalHelp?: { title: string; body: string };
+};
+
+/** Equipment fields the owner may have saved (visible-view.js plan). */
+const EQUIPMENT_FIELDS: [string, Bilingual][] = [
+    ['pumpModel', { en: 'Pump', 'es-ES': 'Bomba' }],
+    ['filterModel', { en: 'Filter', 'es-ES': 'Filtro' }],
+    ['equipmentMessage', { en: 'Screen message', 'es-ES': 'Mensaje en pantalla' }],
+    ['controlModel', { en: 'Refill/spa control', 'es-ES': 'Control del llenado/spa' }],
+    ['cleanerModel', { en: 'Cleaner', 'es-ES': 'Limpiafondos' }],
+    ['heaterModel', { en: 'Heater', 'es-ES': 'Calentador' }],
+    ['heaterControlModel', { en: 'Heating control', 'es-ES': 'Control de calefacción' }],
+    ['automationModel', { en: 'Controller/timer', 'es-ES': 'Controlador/temporizador' }],
+    ['lightModel', { en: 'Lights', 'es-ES': 'Luces' }],
+    ['controlApp', { en: 'App', 'es-ES': 'App' }],
+    ['finishMaker', { en: 'Finish maker/installer', 'es-ES': 'Fabricante/instalador' }],
+    ['finishProduct', { en: 'Finish/coating', 'es-ES': 'Acabado/pintura' }],
+    ['fittingModel', { en: 'Fitting', 'es-ES': 'Accesorio' }],
+    ['safetyModel', { en: 'Safety device', 'es-ES': 'Dispositivo de seguridad' }],
+    ['safetyNote', { en: 'Observed fault', 'es-ES': 'Fallo observado' }],
+    ['saltModel', { en: 'Salt controller', 'es-ES': 'Controlador salino' }],
+    ['saltCellModel', { en: 'Salt cell', 'es-ES': 'Célula salina' }],
+    ['saltControlModel', { en: 'Salt automation', 'es-ES': 'Automatización salina' }],
+];
 
 /** One item of the light-ash checklist, opened to read its steps. */
 export type CleanupItem = { title: string; blocks: TextBlock[]; infoCards: InfoCard[] };
@@ -99,6 +166,9 @@ export type TreatmentPlan = {
     fireCleanup?: { canUpdate: boolean; items: CleanupItem[] };
     /** "Cleanup steps for after safe access" while an animal is still in the pool. */
     animalCleanup?: TextBlock[];
+    extras: PlanExtras;
+    /** Black algae plans group their steps: each phase starts at a step index. */
+    phases?: { title: string; start: number }[];
 };
 
 /** Info cards named for a step by key (visible-view.js stepInfoCards). */
@@ -162,6 +232,9 @@ export function getPlan(problemCase: ProblemCase, context: EngineContext, langua
         !!assessment.blackAlgaeRevision &&
         (prerequisite ? !!prerequisite.ready : answers.flow === 'normal' || (!!assessment.spotOrigin && answers.details?.bsFlow === 'normal'));
 
+    const helpBody = (assessment.professionalHelp as { body?: unknown } | undefined)?.body;
+    const professionalHelp = helpBody ? { title: loc(professionalHelpTitle), body: loc(helpBody) } : undefined;
+
     const steps: PlanStep[] = [];
     assessment.plan.forEach((saved, index) => {
         const item = balanceRetest && saved.key === balanceRetest.key ? balanceRetest : saved;
@@ -218,6 +291,7 @@ export function getPlan(problemCase: ProblemCase, context: EngineContext, langua
                         kind: item.key === 'equipment-filter-clean' ? (assessment.filterKind as string | undefined) : undefined,
                     }
                     : undefined,
+            professionalHelp: item.key === 'sewage-3' ? professionalHelp : undefined,
         });
     });
 
@@ -270,6 +344,62 @@ export function getPlan(problemCase: ProblemCase, context: EngineContext, langua
                 ),
             )
             : undefined,
+        extras: planExtras(problemCase, assessment, context, lang, professionalHelp),
+        phases: assessment.blackAlgaeRevision
+            ? blackAlgaePhases
+                .map((phase) => ({ title: loc(phase.title), start: steps.findIndex((step) => step.key === phase.first) }))
+                .filter((phase) => phase.start >= 0)
+            : undefined,
+    };
+}
+
+/** Saved details and notes shown around the checklist (visible-view.js plan). */
+function planExtras(
+    problemCase: ProblemCase,
+    assessment: EngineAssessment,
+    context: EngineContext,
+    lang: EngineLanguage,
+    professionalHelp: { title: string; body: string } | undefined,
+): PlanExtras {
+    const { id, answers } = problemCase;
+    const loc = (value: unknown) => planText(value, lang);
+    const equipment = (answers.equipment ?? {}) as Record<string, unknown>;
+    const saved = (field: string) => (typeof equipment[field] === 'string' ? (equipment[field] as string).trim() : '');
+    const equipmentEntry = [isEquipmentEntry, isWaterLossEntry, isCleanerEntry, isHeatingEntry, isControlEntry, isSurfaceEntry, isAccessEntry].some(
+        (isEntry) => isEntry(id),
+    );
+    const record = { answers, assessment };
+    const sewageAlternative = assessment.sewageAlternative as { title: Bilingual; body: unknown } | undefined;
+    const pumpEvidence = assessment.pumpEvidence as Bilingual | undefined;
+
+    const equipmentDetails = EQUIPMENT_FIELDS.filter(([field]) => saved(field)).map(([field, label]) => ({ label: label[lang], value: saved(field) }));
+    const saltDetails = saltEquipmentFields
+        .filter(([field]) => saved(field))
+        .map(([field, english, spanish]) => ({ label: lang === 'en' ? english : spanish, value: saved(field) }));
+    const saltAlert = isSaltEntry(id) ? saltReferenceSummary(answers, lang, escapeHtml) : '';
+    const heaterMessage = assessment.heating ? heaterReferenceSummary(record, lang, escapeHtml) : '';
+
+    return {
+        equipment: equipmentEntry && equipmentDetails.length ? equipmentDetails : undefined,
+        salt: isSaltEntry(id) && saltDetails.length ? saltDetails : undefined,
+        saltAlert: saltAlert ? htmlToBlocks(saltAlert) : undefined,
+        heaterMessage: heaterMessage ? htmlToBlocks(heaterMessage) : undefined,
+        heaterModel: heaterGuideModel(record, context) || undefined,
+        pumpObservations: pumpEvidence
+            ? { title: loc(assessment.title), reason: loc(assessment.reason), evidence: loc(pumpEvidence) }
+            : undefined,
+        pumpFlowNote: showsPumpFlowReview(assessment) ? loc(pumpFlowVerification) : undefined,
+        sunscreen:
+            ((assessment.id === 'film' && !!assessment.waterlineRevision) || !!assessment.waterlineCompanion) &&
+            assessment.plan.some((item) => item.key === 'waterline-wipe'),
+        cleanupNote: assessment.cleanupNote ? loc(assessment.cleanupNote) : undefined,
+        sewageAlternative: sewageAlternative
+            ? {
+                title: loc(sewageAlternative.title),
+                blocks: htmlToBlocks(treatmentDescription(sewageAlternative.body, { loc, escape: escapeHtml, lang })),
+            }
+            : undefined,
+        professionalHelp: professionalHelp && !assessment.plan.some((item) => item.key === 'sewage-3') ? professionalHelp : undefined,
     };
 }
 

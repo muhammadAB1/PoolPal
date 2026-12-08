@@ -114,6 +114,30 @@ export const treatmentInfoCards: Record<string, { title: Bilingual; blocks: Info
 export const mobileCardAdditions: Record<string, InfoBlock[]>;
 /** What each chlorine chart answer means ("What do these choices mean?"). */
 export const chlorineChartEvidence: Record<string, Bilingual>;
+/** Saved salt system fields: [field, English label, Spanish label]. */
+export const saltEquipmentFields: [string, string, string][];
+/** "Saved salt system alert" box as HTML, or '' when no message was typed. */
+export function saltReferenceSummary(answers: EngineAnswers, lang: string, escape: (value: string) => string): string;
+/** "Saved heater message" box as HTML, or '' when no message was typed. */
+export function heaterReferenceSummary(
+    record: { answers: EngineAnswers },
+    lang: string,
+    escape: (value: string) => string,
+): string;
+/** The heater model the owner saved, for "Use the guide for …". */
+export function heaterGuideModel(record: { answers: EngineAnswers; assessment: EngineAssessment }, settings: EngineContext): string;
+export const pumpFlowVerification: Bilingual;
+export function showsPumpFlowReview(assessment: EngineAssessment): boolean;
+export const professionalHelpTitle: Bilingual;
+/** Black algae plan phases: the step each phase starts at. */
+export const blackAlgaePhases: { first: string; title: Bilingual }[];
+export function isEquipmentEntry(id: string): boolean;
+export function isWaterLossEntry(id: string): boolean;
+export function isCleanerEntry(id: string): boolean;
+export function isHeatingEntry(id: string): boolean;
+export function isControlEntry(id: string): boolean;
+export function isSurfaceEntry(id: string): boolean;
+export function isAccessEntry(id: string): boolean;
 /** Info card keys named by a step's text (treatment-description.js). */
 export function treatmentCards(...values: unknown[]): string[];
 /** Info card keys the mobile version adds to a step. */

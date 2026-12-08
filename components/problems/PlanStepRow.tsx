@@ -1,4 +1,5 @@
 import FilterCareGuide from '@/components/problems/FilterCareGuide';
+import { ProfessionalHelp } from '@/components/problems/PlanExtras';
 import { InfoCardLinks } from '@/components/problems/QuestionExtras';
 import TreatmentText from '@/components/problems/TreatmentText';
 import { colors } from '@/constants/theme';
@@ -96,6 +97,8 @@ export default function PlanStepRow({ step, lastRow, expanded, onToggle, onUndo,
 function StepDetails({ step, muted = false }: { step: PlanStep; muted?: boolean }) {
     return (
         <View className="mt-2 gap-3">
+            {step.professionalHelp ? <ProfessionalHelp help={step.professionalHelp} /> : null}
+
             <TreatmentText blocks={step.blocks} muted={muted} />
 
             {step.notes.map((note, index) => (
