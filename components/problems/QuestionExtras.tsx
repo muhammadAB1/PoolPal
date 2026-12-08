@@ -1,3 +1,4 @@
+import FitImage from '@/components/problems/FitImage';
 import { colors } from '@/constants/theme';
 import { dashboardImages, icons } from '@/constants/images';
 import { text } from '@/data/problems/flow';
@@ -75,7 +76,6 @@ type QuestionHelpProps = {
 /** Help under a question's answers: info cards, the saved salt reading, test trouble, chart meanings and notes. */
 export function QuestionHelp({ extras, onReportTest }: QuestionHelpProps) {
     const { t, i18n } = useTranslation();
-    const [openCard, setOpenCard] = useState<InfoCard | null>(null);
     const [showMeanings, setShowMeanings] = useState(false);
     const [showTestProblems, setShowTestProblems] = useState(false);
     const say = (value: Bilingual) => text(value, i18n.language);
@@ -106,18 +106,7 @@ export function QuestionHelp({ extras, onReportTest }: QuestionHelpProps) {
                 <Text className="pb-2 text-small font-jakarta text-sub">{t('problems_pump_picture_note')}</Text>
             ) : null}
 
-            {extras.infoCards.map((card) => (
-                <TouchableOpacity
-                    key={card.key}
-                    onPress={() => setOpenCard(card)}
-                    activeOpacity={0.7}
-                    accessibilityRole="button"
-                    className="flex-row items-center gap-2.5 self-start min-h-11"
-                >
-                    <Image source={icons.info} className="w-5 h-5" resizeMode="contain" />
-                    <Text className="shrink text-body font-jakarta-bold text-brand-navy underline">{say(card.title)}</Text>
-                </TouchableOpacity>
-            ))}
+            <InfoCardLinks cards={extras.infoCards} />
 
             {extras.fireNote ? (
                 <View className="flex-row items-start gap-2.5 py-2">
@@ -183,8 +172,34 @@ export function QuestionHelp({ extras, onReportTest }: QuestionHelpProps) {
                 </View>
             ) : null}
 
-            <InfoCardSheet card={openCard} onClose={() => setOpenCard(null)} />
         </View>
+    );
+}
+
+/** "Learn more" links that open the info card sheet. Used under questions and on treatment steps. */
+export function InfoCardLinks({ cards }: { cards: InfoCard[] }) {
+    const { i18n } = useTranslation();
+    const [openCard, setOpenCard] = useState<InfoCard | null>(null);
+    if (!cards.length) return null;
+
+    return (
+        <>
+            {cards.map((card) => (
+                <TouchableOpacity
+                    key={card.key}
+                    onPress={() => setOpenCard(card)}
+                    activeOpacity={0.7}
+                    accessibilityRole="button"
+                    className="flex-row items-center gap-2.5 self-start min-h-11"
+                >
+                    <Image source={icons.info} className="w-5 h-5" resizeMode="contain" />
+                    <Text className="shrink text-body font-jakarta-bold text-brand-navy underline">
+                        {text(card.title, i18n.language)}
+                    </Text>
+                </TouchableOpacity>
+            ))}
+            <InfoCardSheet card={openCard} onClose={() => setOpenCard(null)} />
+        </>
     );
 }
 
@@ -238,10 +253,7 @@ function InfoBlockView({ block, language }: { block: InfoPart; language: string 
     const say = (value: Bilingual) => text(value, language);
 
     if (block.picture) {
-        const source = (language.startsWith('es') && block.picture.es) || block.picture.en;
-        const { width, height } = Image.resolveAssetSource(source);
-        // The picture keeps its own shape at the sheet's width.
-        return <Image source={source} style={{ width: '100%', aspectRatio: width / height }} resizeMode="contain" />;
+        return <FitImage source={(language.startsWith('es') && block.picture.es) || block.picture.en} />;
     }
 
     if (block.heading) {

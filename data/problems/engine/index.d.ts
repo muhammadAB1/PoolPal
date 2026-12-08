@@ -114,6 +114,30 @@ export const treatmentInfoCards: Record<string, { title: Bilingual; blocks: Info
 export const mobileCardAdditions: Record<string, InfoBlock[]>;
 /** What each chlorine chart answer means ("What do these choices mean?"). */
 export const chlorineChartEvidence: Record<string, Bilingual>;
+/** Info card keys named by a step's text (treatment-description.js). */
+export function treatmentCards(...values: unknown[]): string[];
+/** Info card keys the mobile version adds to a step. */
+export function mobileTreatmentCards(step: PlanItem): string[];
+/** Info card keys added for some steps of some findings. */
+export function extraTreatmentInfo(step: PlanItem, assessment: EngineAssessment): string[];
+/** One filter type in "How to clean my filter". */
+export type FilterCareStep = { title: Bilingual; body: Bilingual };
+export type FilterCareKind = {
+    id: string;
+    title: Bilingual;
+    intro: Bilingual;
+    method?: Bilingual;
+    steps: FilterCareStep[];
+    deepTitle?: Bilingual;
+    deepSteps?: FilterCareStep[];
+    note: Bilingual;
+};
+export const filterCare: FilterCareKind[];
+/** Blocks of the "Cleanup steps for after safe access" preview. */
+export const animalCleanupGuide: unknown[];
+/** The light-ash cleanup checklist. */
+export function fireLightAshChecklist(): { title: Bilingual; body: unknown; infoCards?: string[] }[];
+export function hasFireReport(details: Record<string, unknown> | undefined): boolean;
 /** "Trouble with your test?" reasons, by answer id. */
 export const testProblemLabels: Record<string, Bilingual>;
 /** Reading names such as "Salt" or "Free chlorine". */

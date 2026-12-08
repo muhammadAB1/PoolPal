@@ -557,6 +557,12 @@ import problemWhiteMaterialLooseDust from '../assets/problems/white-material/loo
 import problemWhiteMaterialNewFinishDust from '../assets/problems/white-material/new-finish-dust.webp';
 import problemWhiteMaterialPeelingFinish from '../assets/problems/white-material/peeling-finish.webp';
 import problemWhiteMaterialProductGrains from '../assets/problems/white-material/product-grains.webp';
+import infoCardArt_filter_cartridge from '../assets/problems/info-cards/filter~cartridge.webp';
+import infoCardArt_filter_cartridge_es from '../assets/problems/info-cards/filter~cartridge~es.webp';
+import infoCardArt_filter_de from '../assets/problems/info-cards/filter~de.webp';
+import infoCardArt_filter_de_es from '../assets/problems/info-cards/filter~de~es.webp';
+import infoCardArt_filter_sand from '../assets/problems/info-cards/filter~sand.webp';
+import infoCardArt_filter_sand_es from '../assets/problems/info-cards/filter~sand~es.webp';
 import infoCardArt_access_alarms_art from '../assets/problems/info-cards/access-alarms~art.webp';
 import infoCardArt_access_alarms_art_es from '../assets/problems/info-cards/access-alarms~art~es.webp';
 import infoCardArt_access_entry_art from '../assets/problems/info-cards/access-entry~art.webp';
@@ -2419,4 +2425,10 @@ export const infoCardImages: Record<string, ImageSourcePropType> = {
     'which-basket:0:es': infoCardArt_which_basket_0_es,
     'wildlife-help:0': infoCardArt_wildlife_help_0,
     'wildlife-help:0:es': infoCardArt_wildlife_help_0_es,
+    'filter:cartridge': infoCardArt_filter_cartridge,
+    'filter:cartridge:es': infoCardArt_filter_cartridge_es,
+    'filter:de': infoCardArt_filter_de,
+    'filter:de:es': infoCardArt_filter_de_es,
+    'filter:sand': infoCardArt_filter_sand,
+    'filter:sand:es': infoCardArt_filter_sand_es,
 };

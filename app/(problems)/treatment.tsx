@@ -1,6 +1,9 @@
+import { Collapsible } from '@/components/problems/FilterCareGuide';
 import OptionBar from '@/components/problems/OptionBar';
 import PlanStepRow from '@/components/problems/PlanStepRow';
 import ProblemsHeader from '@/components/problems/ProblemsHeader';
+import { InfoCardLinks } from '@/components/problems/QuestionExtras';
+import TreatmentText from '@/components/problems/TreatmentText';
 import { colors } from '@/constants/theme';
 import { buildContext, text } from '@/data/problems/flow';
 import { optionImages } from '@/data/problems/optionImages';
@@ -157,6 +160,34 @@ export default function ProblemTreatmentScreen() {
                             </Animated.View>
                         ))}
                     </View>
+
+                    {/* After a fire report: the light-ash steps, each opened to read (visible-view.js fireCleanupReference). */}
+                    {plan.fireCleanup ? (
+                        <View className="card mt-6 px-4 pt-4">
+                            <Text className="text-h3 font-jakarta-extrabold text-brand-navy">{t('problems_fire_cleanup_title')}</Text>
+                            <Text className="text-body font-jakarta text-charcoal leading-6 mt-1.5 mb-3">
+                                {t('problems_fire_cleanup_intro')}
+                                {plan.fireCleanup.canUpdate ? ` ${t('problems_fire_cleanup_update')}` : ''}
+                            </Text>
+                            {plan.fireCleanup.items.map((item, index) => (
+                                <Collapsible key={item.title} title={`${index + 1}. ${item.title}`}>
+                                    <TreatmentText blocks={item.blocks} />
+                                    <View>
+                                        <InfoCardLinks cards={item.infoCards} />
+                                    </View>
+                                </Collapsible>
+                            ))}
+                        </View>
+                    ) : null}
+
+                    {/* While the animal is still there: a preview of the cleanup for later (visible-view.js animalCleanupPreview). */}
+                    {plan.animalCleanup ? (
+                        <View className="card--info mt-6 px-4 py-4 gap-2">
+                            <Text className="text-h3 font-jakarta-extrabold text-brand-navy">{t('problems_animal_cleanup_title')}</Text>
+                            <Text className="text-body font-jakarta text-charcoal leading-6">{t('problems_animal_cleanup_intro')}</Text>
+                            <TreatmentText blocks={plan.animalCleanup} />
+                        </View>
+                    ) : null}
                 </View>
             </KeyboardAwareScrollView>
         </SafeAreaView>

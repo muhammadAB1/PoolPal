@@ -1,11 +1,17 @@
 import {
+    animalCleanupGuide,
     assessProblem,
     balanceRetestStep,
+    extraTreatmentInfo,
+    fireLightAshChecklist,
     followups,
+    hasFireReport,
     isProfessionalHelpStep,
     metalNames,
+    mobileTreatmentCards,
     problemTestingText,
     requiredStepReady,
+    treatmentCards,
     treatmentDescription,
     treatmentPlainText,
     treatmentStepNotes,
@@ -15,6 +21,7 @@ import {
     wildlifeSituation,
 } from './engine';
 import { engineLanguage } from './inputs';
+import { infoCard, type InfoCard } from './questionExtras';
 import type {
     Bilingual,
     EngineAnswer,
@@ -65,7 +72,14 @@ export type PlanStep = {
     continueLabel: boolean;
     form?: StepForm;
     hint?: StepHint;
+    /** "Learn more" cards for this step. */
+    infoCards: InfoCard[];
+    /** "How to clean my filter" on filter steps; `kind` opens the owner's filter type. */
+    filterGuide?: { byType: boolean; kind?: string };
 };
+
+/** One item of the light-ash checklist, opened to read its steps. */
+export type CleanupItem = { title: string; blocks: TextBlock[]; infoCards: InfoCard[] };
 
 /** Who to call about an animal in the pool (visible-view.js wildlifeHelpCard). */
 export type WildlifeHelp = { title: string; place: string; help: string; hours?: string; phone?: string; tel?: string; url?: string };
@@ -81,7 +95,39 @@ export type TreatmentPlan = {
     steps: PlanStep[];
     done: number;
     total: number;
+    /** "Light-ash checklist" after a fire report; `canUpdate` adds the "Update fire checks" hint. */
+    fireCleanup?: { canUpdate: boolean; items: CleanupItem[] };
+    /** "Cleanup steps for after safe access" while an animal is still in the pool. */
+    animalCleanup?: TextBlock[];
 };
+
+/** Info cards named for a step by key (visible-view.js stepInfoCards). */
+const STEP_INFO_CARDS: Record<string, string[]> = {
+    surfaceFilm: ['surface-ring'],
+    'equipment-gauge-zero': ['filter-air-relief'],
+    'equipment-return-path': ['return-jet'],
+};
+
+/** Steps that show "How to clean my filter" (visible-view.js plan). */
+const FILTER_GUIDE_STEPS = [
+    'salt-operating', 'salt-flow', 'filter', 'filterPressure', 'stormFilter', 'stormSilt', 'flow', 'settle',
+    'filterMedia', 'flash-filter', 'flood-filter', 'filter-clear', 'fineFilter', 'phosphateFilter',
+    'equipment-filter-clean', 'heater-filter-pressure', 'pump-flow-clues',
+];
+
+/** "Learn more" cards for a step, in the sibling's order (visible-view.js plan treatmentInfoButtons). */
+function stepInfoCards(item: PlanItem, assessment: EngineAssessment): InfoCard[] {
+    const falseLow = item.key === 'chem-kit' && (!!(assessment.waterTestReview as { warning?: unknown } | undefined)?.warning || !!assessment.chlorineFalseLowWarning);
+    const keys = [
+        ...((item.infoCards as string[] | undefined) ?? []),
+        ...(STEP_INFO_CARDS[item.key] ?? []),
+        ...mobileTreatmentCards(item),
+        ...extraTreatmentInfo(item, assessment),
+        ...(falseLow ? ['chlorine-false-low'] : []),
+        ...treatmentCards(item.body, ...treatmentStepNotes(item)),
+    ];
+    return [...new Set(keys)].map(infoCard).filter((card): card is InfoCard => card !== null);
+}
 
 const readingsName: Record<EngineLanguage, [string, string]> = {
     en: ['the app’s water-testing feature', 'Readings'],
@@ -164,8 +210,21 @@ export function getPlan(problemCase: ProblemCase, context: EngineContext, langua
             continueLabel: isProfessionalHelpStep(item),
             form,
             hint: current && !ready && !form ? stepHint(assessment, item, algae) : undefined,
+            infoCards: stepInfoCards(item, assessment),
+            filterGuide:
+                FILTER_GUIDE_STEPS.includes(item.key) && !(assessment.equipment && ['filterMedia', 'filter-clear'].includes(item.key))
+                    ? {
+                        byType: item.key === 'heater-filter-pressure',
+                        kind: item.key === 'equipment-filter-clean' ? (assessment.filterKind as string | undefined) : undefined,
+                    }
+                    : undefined,
         });
     });
+
+    const details = answers.details ?? {};
+    const showFireCleanup = assessment.id !== 'fire-light' && (!!assessment.fireCare || hasFireReport(details));
+    const waitingForAnimalRemoval =
+        !!assessment.animalCare && assessment.plan.some((step) => ['anClear', 'anCarcass'].includes(step.requirement?.question ?? ''));
 
     return {
         title: loc(assessment.planTitle ?? (assessment.safety ? fallback.hazardTitle : fallback.checklist)),
@@ -188,6 +247,29 @@ export function getPlan(problemCase: ProblemCase, context: EngineContext, langua
         steps,
         done: steps.filter((step) => step.status === 'complete').length,
         total: steps.filter((step) => !step.isLast).length,
+        fireCleanup: showFireCleanup
+            ? {
+                canUpdate: !!assessment.fireCare,
+                items: fireLightAshChecklist().map((item) => ({
+                    title: loc(item.title),
+                    blocks: htmlToBlocks(treatmentDescription(item.body, options)),
+                    infoCards: (item.infoCards ?? []).map(infoCard).filter((card): card is InfoCard => card !== null),
+                })),
+            }
+            : undefined,
+        animalCleanup: waitingForAnimalRemoval
+            ? htmlToBlocks(
+                treatmentDescription(
+                    {
+                        blocks: animalCleanupGuide.map((block) => {
+                            const ordered = (block as { orderedItems?: unknown }).orderedItems;
+                            return ordered ? { type: 'ordered', items: ordered } : block;
+                        }),
+                    },
+                    options,
+                ),
+            )
+            : undefined,
     };
 }
 

@@ -1,3 +1,5 @@
+import FilterCareGuide from '@/components/problems/FilterCareGuide';
+import { InfoCardLinks } from '@/components/problems/QuestionExtras';
 import TreatmentText from '@/components/problems/TreatmentText';
 import { colors } from '@/constants/theme';
 import type { PlanStep } from '@/data/problems/plan';
@@ -104,6 +106,14 @@ function StepDetails({ step, muted = false }: { step: PlanStep; muted?: boolean 
                     </View>
                 </View>
             ))}
+
+            {step.infoCards.length ? (
+                <View>
+                    <InfoCardLinks cards={step.infoCards} />
+                </View>
+            ) : null}
+
+            {step.filterGuide ? <FilterCareGuide byType={step.filterGuide.byType} kind={step.filterGuide.kind} /> : null}
 
             {step.requirementText ? (
                 <View className="rounded-xl bg-surface-soft-aqua px-3 py-3">
