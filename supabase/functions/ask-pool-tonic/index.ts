@@ -6,6 +6,9 @@ import { PRODUCTS } from './products.ts'
 
 /** Plans that can chat. Same rule as hasPlus() in the app's lib/user.ts. */
 const PLUS_PLANS = ['plus', 'premium']
+/** OpenAI models, set as Supabase secrets so they can change without editing code. The fallbacks keep it working if one is missing. */
+const ANSWER_MODEL = Deno.env.get('ASK_ANSWER_MODEL') ?? 'gpt-5.2'
+const PRODUCTS_MODEL = Deno.env.get('ASK_PRODUCTS_MODEL') ?? 'gpt-5-mini'
 /** Same limit as MAX_QUESTION_LENGTH in the app. */
 const MAX_QUESTION_LENGTH = 500
 /** Messages loaded from the database when the app didn't send any. */
@@ -135,7 +138,7 @@ ${CATALOG}`
 async function pickProducts(question: string, answer: string, pool: Record<string, unknown>): Promise<string[]> {
   try {
     const { output } = await generateText({
-      model: openai('gpt-5-mini'),
+      model: openai(PRODUCTS_MODEL),
       // Minimal reasoning: picking from a list needs little thinking, and it keeps the wait short.
       providerOptions: { openai: { reasoningEffort: 'minimal' } },
       // OpenAI's first request with a new schema is slower, so allow some room.
@@ -261,14 +264,13 @@ Today: ${askedAt.slice(0, 10)}
 Pool profile: ${JSON.stringify(known(pool))}
 ${describeWater(water.success ? water.data : null)}`
 
-    console.log('[ask-pool-tonic] system prompt\n' + system)
     // textStream doesn't throw when OpenAI fails mid-answer, so the error is kept here and checked after.
     let streamError: unknown
     const result = streamText({
       onError: ({ error }) => {
         streamError = error
       },
-      model: openai('gpt-5.2'),
+      model: openai(ANSWER_MODEL),
       // textVerbosity 'low' asks the model itself for shorter answers (the default is 'medium').
       providerOptions: { openai: { reasoningEffort: 'low', textVerbosity: 'low' } },
       tools: { web_search: openai.tools.webSearch({ searchContextSize: 'low' }) },

@@ -140,6 +140,8 @@ export async function askPoolTonic(
       'Content-Type': 'application/json',
       apikey: process.env.EXPO_PUBLIC_SUPABASE_KEY!,
       Authorization: `Bearer ${data.session?.access_token}`,
+      // Run the function in the database's region, so its database calls are short.
+      'x-region': 'us-east-1',
     },
     body: JSON.stringify(request),
   });
