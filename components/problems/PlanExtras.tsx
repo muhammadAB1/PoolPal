@@ -1,10 +1,13 @@
 import { Collapsible } from '@/components/problems/FilterCareGuide';
 import TreatmentText from '@/components/problems/TreatmentText';
-import { colors } from '@/constants/theme';
-import type { PlanDetail, PlanExtras, TextBlock } from '@/data/problems/plan';
+import ProductImage from '@/components/shop/ProductImage';
+import { colors, shadow } from '@/constants/theme';
+import type { PlanDetail, PlanExtras, PlanProducts, TextBlock } from '@/data/problems/plan';
+import { getProduct } from '@/data/shop';
 import { Ionicons } from '@expo/vector-icons';
+import { Href, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Text, View } from 'react-native';
+import { Linking, Text, TouchableOpacity, View } from 'react-native';
 
 /** Saved details shown above the checklist: salt system, pump observations, equipment (visible-view.js plan). */
 export function PlanExtrasTop({ extras }: { extras: PlanExtras }) {
@@ -115,6 +118,66 @@ function Callout({ blocks }: { blocks: TextBlock[] }) {
             <View className="flex-1">
                 <TreatmentText blocks={blocks} />
             </View>
+        </View>
+    );
+}
+
+/**
+ * "Recommended products & tools" under the plan (shop-products.js recommendedProductsSection).
+ * A pick that is also in our Shop shows its photo and opens there; the others open the sibling's product link.
+ */
+export function PlanProductList({ products }: { products: PlanProducts }) {
+    const router = useRouter();
+
+    return (
+        <View className="ask-products mt-6" style={shadow.card}>
+            <View className="ask-products__header">
+                <Ionicons name="bag-handle-outline" size={18} color={colors.brand.blueDark} />
+                <Text className="ask-products__title" accessibilityRole="header">
+                    {products.heading}
+                </Text>
+            </View>
+            {products.intro ? <Text className="text-body font-jakarta text-sub pb-3">{products.intro}</Text> : null}
+            {products.needs.map((need) => (
+                <Text key={need} className="text-body font-jakarta text-charcoal pb-3">
+                    {need}
+                </Text>
+            ))}
+
+            {products.items.map((item) => {
+                const shopProduct = getProduct(item.asin);
+                return (
+                    <TouchableOpacity
+                        key={item.id}
+                        className="ask-product items-start"
+                        activeOpacity={0.7}
+                        accessibilityRole={shopProduct ? 'button' : 'link'}
+                        accessibilityLabel={`${item.name}, ${item.kind}`}
+                        onPress={() =>
+                            shopProduct ? router.push(`/(shop)/product/${shopProduct.id}` as Href) : Linking.openURL(item.url)
+                        }
+                    >
+                        <View className="ask-product__image items-center justify-center">
+                            {shopProduct ? (
+                                <ProductImage source={shopProduct.image} imageStyle={shopProduct.imageStyle} padding="10%" />
+                            ) : (
+                                <Ionicons name="cube-outline" size={24} color={colors.brand.blueDark} />
+                            )}
+                        </View>
+                        <View className="min-w-0 flex-1 gap-1">
+                            <Text className="ask-product__label">{item.kind}</Text>
+                            <Text className="ask-product__name">{item.name}</Text>
+                            <Text className="text-small font-jakarta text-sub">{item.body}</Text>
+                        </View>
+                        <Ionicons
+                            name={shopProduct ? 'chevron-forward' : 'open-outline'}
+                            size={18}
+                            color={colors.text.sub}
+                            style={{ marginTop: 2 }}
+                        />
+                    </TouchableOpacity>
+                );
+            })}
         </View>
     );
 }

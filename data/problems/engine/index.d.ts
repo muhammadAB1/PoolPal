@@ -3,6 +3,7 @@
 import type {
     AssessResult,
     Bilingual,
+    DisinfectionProtocol,
     EngineAnswer,
     EngineAnswers,
     EngineAssessment,
@@ -11,10 +12,13 @@ import type {
     EngineQuestion,
     EngineSettings,
     EngineTest,
+    FloodResult,
+    FloodStart,
     PictureRef,
     PlanItem,
     Presentation,
     ProblemCase,
+    RecoveryPlan,
     ReferenceMatch,
     SearchOption,
     TreatmentPrep,
@@ -114,6 +118,10 @@ export const treatmentInfoCards: Record<string, { title: Bilingual; blocks: Info
 export const mobileCardAdditions: Record<string, InfoBlock[]>;
 /** What each chlorine chart answer means ("What do these choices mean?"). */
 export const chlorineChartEvidence: Record<string, Bilingual>;
+/** The pool's free chlorine range for a saved test (its minimum and maximum, in ppm). */
+export function freeChlorineEvidence(test: EngineTest, settings: EngineSettings): { minimum: number; maximum: number } | null;
+/** True when the owner reported marks in two separate areas of the pool. */
+export function hasTwoSurfaceAreas(assessment: EngineAssessment, answers: EngineAnswers): boolean;
 /** Saved salt system fields: [field, English label, Spanish label]. */
 export const saltEquipmentFields: [string, string, string][];
 /** "Saved salt system alert" box as HTML, or '' when no message was typed. */
@@ -129,6 +137,21 @@ export function heaterGuideModel(record: { answers: EngineAnswers; assessment: E
 export const pumpFlowVerification: Bilingual;
 export function showsPumpFlowReview(assessment: EngineAssessment): boolean;
 export const professionalHelpTitle: Bilingual;
+export const floodProtocol: DisinfectionProtocol;
+export function startFloodTreatment(values: TypedValues, now?: number): FloodResult;
+export function recordFloodCheck(start: FloodStart | undefined, values: TypedValues, now?: number): FloodResult;
+export function finishFloodTreatment(start: FloodStart | undefined, values: TypedValues, now?: number): FloodResult;
+export function floodTreatmentError(key: string | undefined, lang: string): string;
+export function checkDisinfection(
+    protocol: DisinfectionProtocol | undefined,
+    evidence: unknown,
+    now?: number,
+    sampleAt?: string,
+): { accepted: boolean; error?: string };
+export function disinfectionError(error: string | undefined, lang: string): string;
+export function normalizeRecoveryPlan(values: TypedValues, scope: string): RecoveryPlan | null;
+export function validRecoveryPlan(plan: unknown, scope: string): boolean;
+export function toCelsius(fahrenheit: number | string): number;
 /** Black algae plan phases: the step each phase starts at. */
 export const blackAlgaePhases: { first: string; title: Bilingual }[];
 export function isEquipmentEntry(id: string): boolean;
@@ -157,6 +180,49 @@ export type FilterCareKind = {
     note: Bilingual;
 };
 export const filterCare: FilterCareKind[];
+/** True when a step asks for a chlorine or pH reading, so it offers a water test. */
+export function treatmentNeedsWaterTest(step: PlanItem): boolean;
+export function treatmentCalculatorNeeds(body: unknown): { chlorine: boolean; ph: boolean };
+export function treatmentHasMetalCalculators(body: unknown): boolean;
+export function isConfirmedSaltAdditionStep(step: PlanItem): boolean;
+export function savedChemistryTest(answers: EngineAnswers, context: EngineContext): EngineTest | null;
+
+/* Amount calculators (chlorine-care.js, ph-care.js, salt-calculator.js, black-algae-dose.js, pool-units.js). */
+type CalcNumber = number | string;
+export type DoseError = { error: string; direction?: 'up' | 'down'; product?: string; alternative?: PhDose };
+export const chlorineProducts: Record<string, { name: Bilingual; rate?: number; unit: string }>;
+export function chlorineDose(
+    input: { volume: CalcNumber; current: CalcNumber; target: CalcNumber; product: string; cya?: CalcNumber; context: string; min?: number; max?: number },
+    ceiling?: number,
+): DoseError | { error?: undefined; amount: number; boost: number; unit: string };
+export type PhProduct = { name: Bilingual; direction?: 'up' | 'down'; application?: Bilingual; retest?: Bilingual };
+export const phProducts: Record<string, PhProduct>;
+export type PhDose = { error?: undefined; amount: number; unit: string; product: string; direction: 'up' | 'down'; target: number };
+export function phLabelDose(input: {
+    volume: CalcNumber;
+    current: CalcNumber;
+    target: CalcNumber;
+    context: string;
+    product: string;
+}): DoseError | PhDose | { error?: undefined; amount: 0; product?: undefined };
+export function saltDose(input: { volume: CalcNumber; current: CalcNumber; target: CalcNumber }):
+    | { error: 'missing' | 'range' }
+    | { error?: undefined; kilograms: number; pounds: number; increase: number };
+export function labelScaledChlorineDose(
+    amount: CalcNumber,
+    labelVolume: CalcNumber,
+    poolVolume: CalcNumber,
+    labelUnit: string,
+    poolUnit: string,
+    amountUnit: string,
+): number | null;
+export const amountUnits: Record<string, { kind: 'volume' | 'weight'; factor: number; label: [string, string] }>;
+export function volumeUnitForCountry(country: string | null | undefined): 'gal' | 'L';
+export function volumeUnitLabel(unit: string, lang: string): string;
+export function volumeFromGallons(gallons: CalcNumber | null | undefined, unit: string): number | '';
+export function volumeInGallons(value: CalcNumber, unit: string): number | '';
+export function gallonsFromInput(value: CalcNumber, unit: string, max: number): number | '';
+export function displayDose(amount: number, unit: string, metric: boolean, lang: string): string;
 /** Blocks of the "Cleanup steps for after safe access" preview. */
 export const animalCleanupGuide: unknown[];
 /** The light-ash cleanup checklist. */
@@ -233,3 +299,27 @@ export const poolOverflowArt: PictureRef;
 export const pumpQuestionVisuals: PictureMap;
 export const troubleshootingVisuals: PictureMap;
 export const whiteMaterialPhotos: Record<string, PictureRef>;
+
+/* Recommended products (recommendation-products.js, shop-products.js). */
+export type RecommendedProduct = {
+    asin?: string;
+    sku?: string;
+    name: string;
+    kind: Bilingual;
+    body: Bilingual;
+    url: string;
+    /** Optional extras; when every pick is one, the intro says so. */
+    supplemental?: boolean;
+};
+export function treatmentProductOptions(
+    assessment: EngineAssessment,
+    context: {
+        settings: EngineContext;
+        tests: EngineTest[];
+        record: { answers: EngineAnswers };
+        readings?: EngineTest['readings'];
+        dosingPaused?: boolean;
+        blackAlgaeFlowReady?: boolean;
+    },
+): RecommendedProduct[];
+export function treatmentSupplies(assessment: EngineAssessment): { ids: string[]; needs: Bilingual[] };

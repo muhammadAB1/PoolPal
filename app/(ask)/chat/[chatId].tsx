@@ -178,10 +178,12 @@ export default function ChatScreen() {
                       <ThinkingBubbles />
                     )}
                     {/* What happens after the text, e.g. matching shop products are being found. */}
-                    {stage === 'products' ? (
+                    {stage === 'products' || (stage === 'search' && !streamText) ? (
                       <View className="ask-stage" accessibilityLiveRegion="polite">
                         <ActivityIndicator size="small" color={colors.brand.blue} />
-                        <Text className="ask-stage__text">{t('ask.findingProducts')}</Text>
+                        <Text className="ask-stage__text">
+                          {t(stage === 'products' ? 'ask.findingProducts' : 'ask.searching')}
+                        </Text>
                       </View>
                     ) : null}
                   </View>

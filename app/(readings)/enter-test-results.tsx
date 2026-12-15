@@ -132,21 +132,14 @@ export default function EnterTestResultsScreen() {
   }, [readings, invalidChlorineRelationship, t]);
 
   const analyzableKeys = analyzableFieldKeys(activeSanitizer, waterBody);
-  const enteredCount = analyzableKeys.filter((key) => readings[key]?.trim()).length;
   const analyzableCount = analyzableKeys.filter(
     (key) => readings[key]?.trim() && !fieldErrors[key],
   ).length;
   const hasFieldError = analyzableKeys.some((key) => Boolean(fieldErrors[key]));
-  const canContinue = analyzableCount > 0 && !hasFieldError;
-
-  const feedback = useMemo(() => {
-    if (enteredCount === 0) return t('test_results_feedback_zero');
-    if (!readings.ph?.trim() || !readings.totalAlkalinity?.trim()) {
-      return t('test_results_feedback_more_complete');
-    }
-    if (analyzableCount >= 2) return t('test_results_feedback_enough');
-    return t('test_results_feedback_count', { count: enteredCount });
-  }, [enteredCount, analyzableCount, readings.ph, readings.totalAlkalinity, t]);
+  // Every main reading for this pool type is required; the additional ones stay optional.
+  const mainMissing = mainFields.some((field) => !readings[field.key]?.trim());
+  const canContinue = !mainMissing && !hasFieldError;
+  const feedback = t(mainMissing ? 'test_results_feedback_required' : 'test_results_feedback_enough');
 
   function updateReading(key: HaveResultsFieldKey, value: string) {
     setReadings((current) => ({ ...current, [key]: value.replace(',', '.') }));

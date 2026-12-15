@@ -1,11 +1,13 @@
 import ProblemsHeader from '@/components/problems/ProblemsHeader';
+import SavedTestButton from '@/components/problems/SavedTestButton';
 import { colors } from '@/constants/theme';
 import { presentations } from '@/data/problems/engine';
-import { buildContext, getStep, linkSavedTest, savedTestToUse, text } from '@/data/problems/flow';
+import { buildContext, getStep, linkSavedTest, savedTestToUse, testNote, text } from '@/data/problems/flow';
 import { problemImage } from '@/data/problems/optionImages';
 import { getResult, SWIM_STATUS_UI, type ProblemResult } from '@/data/problems/results';
-import type { Bilingual } from '@/data/problems/types';
-import { useSavedWaterTests } from '@/hooks/useSavedWaterTests';
+import type { Bilingual, EngineTest } from '@/data/problems/types';
+import { useNewSavedTest, useSavedWaterTests } from '@/hooks/useSavedWaterTests';
+import { useAuth } from '@/providers/AuthProvider';
 import { usePool } from '@/providers/PoolProvider';
 import { useProblems } from '@/providers/ProblemsProvider';
 import { Ionicons } from '@expo/vector-icons';
@@ -26,7 +28,8 @@ export default function ProblemResultScreen() {
     const { pools } = usePool();
     const { problemCase, setProblemCase, setAnswersRequested } = useProblems();
     const tests = useSavedWaterTests();
-    const context = useMemo(() => buildContext(pools, tests), [pools, tests]);
+    const { country } = useAuth();
+    const context = useMemo(() => buildContext(pools, tests, country), [pools, tests, country]);
 
     const result = useMemo<ProblemResult | null>(
         () => (problemCase ? getResult(problemCase, context) : null),
@@ -36,21 +39,31 @@ export default function ProblemResultScreen() {
         () => (problemCase && result?.type === 'finding' && result.needsReading ? savedTestToUse(problemCase, context) : null),
         [problemCase, result, context],
     );
+    const note = problemCase && !savedTest ? testNote(problemCase, context) : null;
+    /** The newest test is already linked (e.g. it had no stabilizer): say why as a line, not a grey button. */
+    const linked = !!note && problemCase?.answers.savedTestId === context.savedTests[0]?.id;
+    const lastTest = savedTest ?? (note && !linked ? context.savedTests[0] : null);
+
+    /** Links a test and shows its new result here; if the engine now has more questions, the questions screen picks them up. */
+    function linkTest(test: EngineTest) {
+        if (!problemCase || problemCase.answers.savedTestId === test.id) return;
+        const next = linkSavedTest(problemCase, context, test);
+        setProblemCase(next);
+        if (getStep(next, context).type === 'question') router.back();
+    }
+    // A reading saved from "Test my water" here links to the problem.
+    useNewSavedTest(linkTest);
 
     if (!problemCase || !result) return <Redirect href={'/(problems)/categories' as Href} />;
 
     const say = (value: Bilingual) => text(value, i18n.language);
 
-    /** Links the saved test; if the engine now has more questions, the questions screen picks them up. */
     function handleUseLatestTest() {
-        if (!problemCase || !savedTest) return;
-        const next = linkSavedTest(problemCase, context, savedTest);
-        setProblemCase(next);
-        if (getStep(next, context).type === 'question') router.back();
+        if (savedTest) linkTest(savedTest);
     }
 
     function handleChangeAnswers() {
-        setAnswersRequested(true);
+        setAnswersRequested('list');
         router.back();
     }
 
@@ -58,7 +71,7 @@ export default function ProblemResultScreen() {
 
     return (
         <SafeAreaView style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
-            <ProblemsHeader onBack={() => router.back()} />
+            <ProblemsHeader onBack={() => router.back()} closable />
 
             <ScrollView contentContainerStyle={{ paddingBottom: 24 }} showsVerticalScrollIndicator={false}>
                 <View className="px-5 pt-4">
@@ -113,15 +126,13 @@ export default function ProblemResultScreen() {
                                                         ? `\n${t('problems_result_saved_test_values', { fc: savedTest.readings.fc, ph: savedTest.readings.ph })}`
                                                         : ''}
                                                 </Text>
+                                            ) : linked ? (
+                                                <Text className="text-body font-jakarta text-sub leading-6 mt-0.5">{t(`problems_test_note_${note}`)}</Text>
                                             ) : null}
                                         </View>
                                     </View>
                                     <View className="flex-row flex-wrap gap-2 mt-3">
-                                        {savedTest ? (
-                                            <TouchableOpacity className="btn btn--sm btn--primary" activeOpacity={0.85} onPress={handleUseLatestTest}>
-                                                <Text className="btn__label btn__label--primary">{t('problems_result_saved_test_use')}</Text>
-                                            </TouchableOpacity>
-                                        ) : null}
+                                        {lastTest ? <SavedTestButton test={lastTest} note={note} onUse={handleUseLatestTest} small /> : null}
                                         <TouchableOpacity
                                             className="btn btn--sm btn--secondary"
                                             activeOpacity={0.85}
@@ -174,7 +185,16 @@ export default function ProblemResultScreen() {
             </ScrollView>
 
             <View className="px-5 pt-2 pb-7 gap-1">
-                {result.type === 'finding' ? (
+                {/* Chlorine in range: Swim Status and verification instead of a plan (visible-view.js assessment). */}
+                {result.type === 'finding' && result.chlorineInRange ? (
+                    <TouchableOpacity
+                        className="btn btn--primary"
+                        activeOpacity={0.85}
+                        onPress={() => router.navigate('/(tabs)/dashboard' as Href)}
+                    >
+                        <Text className="btn__label btn__label--primary">{t('problems_result_check_swim')}</Text>
+                    </TouchableOpacity>
+                ) : result.type === 'finding' ? (
                     <TouchableOpacity
                         className="btn btn--primary"
                         activeOpacity={0.85}
@@ -191,6 +211,16 @@ export default function ProblemResultScreen() {
                         onPress={() => router.push('/(readings)/choose-test-method' as Href)}
                     >
                         <Text className="btn__label btn__label--primary">{t('problems_result_test_water')}</Text>
+                    </TouchableOpacity>
+                ) : null}
+
+                {result.type === 'finding' && (result.chlorineInRange || result.needsReading) ? (
+                    <TouchableOpacity
+                        className="btn btn--secondary"
+                        activeOpacity={0.6}
+                        onPress={() => router.push('/(problems)/verify?from=result' as Href)}
+                    >
+                        <Text className="btn__label btn__label--secondary">{t('problems_verify_go')}</Text>
                     </TouchableOpacity>
                 ) : null}
 

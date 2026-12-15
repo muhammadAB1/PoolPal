@@ -1,4 +1,5 @@
 import { icons } from '@/constants/images';
+import { Ionicons } from '@expo/vector-icons';
 import { Image, ImageSourcePropType, Text, TouchableOpacity, View } from 'react-native';
 
 type OptionBarProps = {
@@ -7,6 +8,8 @@ type OptionBarProps = {
     label: string;
     description?: string;
     selected: boolean;
+    /** Several answers allowed: shows a square box instead of a round marker. */
+    multiple?: boolean;
     onPress: () => void;
 };
 
@@ -16,6 +19,7 @@ export default function OptionBar({
     label,
     description,
     selected,
+    multiple,
     onPress,
 }: OptionBarProps) {
     return (
@@ -38,11 +42,18 @@ export default function OptionBar({
                 ) : null}
             </View>
 
-            <Image
-                source={selected ? icons.selectedCheckBadge : icons.unselectedRadioIndicator}
-                className="w-5.5 h-5.5"
-                resizeMode="contain"
-            />
+            {multiple ? (
+                // Square box when several answers are allowed, like the sibling's checkboxes.
+                <View className={`w-5.5 h-5.5 rounded items-center justify-center border-[1.5px] ${selected ? 'bg-brand-aqua border-brand-aqua' : 'border-border-default'}`}>
+                    {selected ? <Ionicons name="checkmark" size={16} color="white" /> : null}
+                </View>
+            ) : (
+                <Image
+                    source={selected ? icons.selectedCheckBadge : icons.unselectedRadioIndicator}
+                    className="w-5.5 h-5.5"
+                    resizeMode="contain"
+                />
+            )}
         </TouchableOpacity>
     );
 }

@@ -1,10 +1,13 @@
-import FilterCareGuide from '@/components/problems/FilterCareGuide';
+import DoseCalculator from '@/components/problems/DoseCalculator';
+import FilterCareGuide, { Collapsible } from '@/components/problems/FilterCareGuide';
 import { ProfessionalHelp } from '@/components/problems/PlanExtras';
 import { InfoCardLinks } from '@/components/problems/QuestionExtras';
 import TreatmentText from '@/components/problems/TreatmentText';
 import { colors } from '@/constants/theme';
-import type { PlanStep } from '@/data/problems/plan';
+import type { PlanStep, StepWaterTest as StepWaterTestType } from '@/data/problems/plan';
+import { useProblems } from '@/providers/ProblemsProvider';
 import { Ionicons } from '@expo/vector-icons';
+import { Href, useRouter } from 'expo-router';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Text, TouchableOpacity, View } from 'react-native';
@@ -118,11 +121,86 @@ function StepDetails({ step, muted = false }: { step: PlanStep; muted?: boolean 
 
             {step.filterGuide ? <FilterCareGuide byType={step.filterGuide.byType} kind={step.filterGuide.kind} /> : null}
 
+            {step.calculators.map((calc, index) => (
+                <DoseCalculator key={`${calc.type}-${index}`} calc={calc} />
+            ))}
+
+            {step.waterTest ? <StepWaterTest waterTest={step.waterTest} /> : null}
+
             {step.requirementText ? (
                 <View className="rounded-xl bg-surface-soft-aqua px-3 py-3">
                     <TreatmentText blocks={step.requirementText} muted={muted} />
                 </View>
             ) : null}
         </View>
+    );
+}
+
+/** Water-test buttons inside a treatment step: test now, enter results, and the retest note. */
+function StepWaterTest({ waterTest }: { waterTest: StepWaterTestType }) {
+    const { t } = useTranslation();
+    const router = useRouter();
+    const { setAnswersRequested } = useProblems();
+
+    function openAnswers() {
+        // The questions screen sits two screens back (questions → result → treatment).
+        setAnswersRequested('list');
+        router.dismiss(2);
+    }
+
+    const buttons = (
+        <View className="gap-2.5">
+            {waterTest.test ? (
+                <TouchableOpacity
+                    className="btn btn--primary min-h-12 gap-2"
+                    activeOpacity={0.85}
+                    accessibilityRole="button"
+                    onPress={() => router.push('/(readings)/choose-test-method' as Href)}
+                >
+                    <Ionicons name="water" size={18} color={colors.surface.white} />
+                    <Text className="btn__label btn__label--primary">
+                        {t('problems_result_test_water')}
+                    </Text>
+                </TouchableOpacity>
+            ) : null}
+            {waterTest.enter ? (
+                <TouchableOpacity
+                    className="btn btn--secondary min-h-12 gap-2"
+                    activeOpacity={0.6}
+                    accessibilityRole="button"
+                    onPress={() => router.push('/(readings)/enter-test-results' as Href)}
+                >
+                    <Ionicons name="create-outline" size={18} color={colors.brand.navy} />
+                    <Text className="btn__label btn__label--secondary">
+                        {t('problems_test_enter_results')}
+                    </Text>
+                </TouchableOpacity>
+            ) : null}
+            {waterTest.settings || waterTest.observations ? (
+                <View className="flex-row flex-wrap gap-x-5">
+                    {waterTest.settings ? (
+                        <TextLink label={t('problems_test_pool_settings')} onPress={() => router.push('/(pool)/basics' as Href)} />
+                    ) : null}
+                    {waterTest.observations ? <TextLink label={t('problems_update_answers')} onPress={openAnswers} /> : null}
+                </View>
+            ) : null}
+        </View>
+    );
+
+    return (
+        <View className="gap-3">
+            {waterTest.retestNote ? (
+                <Text className="text-body font-jakarta text-sub leading-6">{waterTest.retestNote}</Text>
+            ) : null}
+            {waterTest.retestPh ? <Collapsible title={t('problems_test_retest_ph')}>{buttons}</Collapsible> : buttons}
+        </View>
+    );
+}
+
+function TextLink({ label, onPress }: { label: string; onPress: () => void }) {
+    return (
+        <TouchableOpacity onPress={onPress} activeOpacity={0.7} accessibilityRole="button" className="justify-center min-h-11">
+            <Text className="text-body font-jakarta-bold text-brand-navy underline">{label}</Text>
+        </TouchableOpacity>
     );
 }

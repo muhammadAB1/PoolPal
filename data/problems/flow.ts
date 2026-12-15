@@ -1,3 +1,5 @@
+import { getIdealStatusRange } from '@/data/readingBands';
+import { isHotTubPool } from '@/lib/pool';
 import type { Pool } from '@/lib/types';
 import {
     answerFollowup,
@@ -11,6 +13,7 @@ import {
     editableObservations,
     equipmentInterviewQuestion,
     followups,
+    freeChlorineEvidence,
     independentlyReported,
     interviewDefaults,
     isSaltEntry,
@@ -68,19 +71,43 @@ export function text(value: Bilingual, language: string): string {
     return language.startsWith('es') ? value['es-ES'] : value.en;
 }
 
+/** Engine reading keys, with a reading name the app's range rules recognise. */
+const RANGE_NAMES = { fc: 'Free Chlorine', ph: 'pH', ta: 'Total Alkalinity', ch: 'Calcium Hardness', cya: 'Cyanuric Acid', salt: 'Salt' };
+
+/**
+ * The app's ideal ranges (readingBands.ts getIdealStatusRange) for the engine, so a problem judges
+ * a reading like the Readings screen does. Chlorine's range depends on the test's stabilizer.
+ */
+function appRanges(pool: Pool | null, test?: EngineTest): Record<string, [number, number]> {
+    const cya = test?.readings.cya;
+    const names = Object.values(RANGE_NAMES).filter((name) => name !== RANGE_NAMES.cya || cya != null);
+    const ideal = getIdealStatusRange(Object.fromEntries(names.map((name) => [name, name === RANGE_NAMES.cya ? String(cya) : ''])), pool);
+    return Object.fromEntries(
+        Object.entries(RANGE_NAMES).flatMap(([key, name]) => (ideal[name] ? [[key, [ideal[name].min, ideal[name].max]]] : [])),
+    );
+}
+
 /** Pool settings and saved water tests the engine uses to skip or adjust questions. */
-export function buildContext(pool: Pool | null, tests: EngineTest[] = []): EngineContext {
+export function buildContext(pool: Pool | null, tests: EngineTest[] = [], country: string | null = null): EngineContext {
+    const hotTub = isHotTubPool(pool);
+    // CYA 0, or no CYA on a hot tub, means no stabilizer (the app's rule), so chlorine can be judged.
+    const marked = tests.map((test) =>
+        test.readings.cya === 0 || (hotTub && test.readings.cya == null) ? { ...test, cyaMode: 'no' as const } : test,
+    );
+    const ranges = appRanges(pool, tests[0]);
     return chemistryContext(
         {
             type: pool?.pool_type === 'Saltwater' ? 'salt' : 'chlorine',
             sanitizerKnown: pool?.pool_type === 'Chlorine' || pool?.pool_type === 'Saltwater',
-            country: '',
+            // The profile's country picks gallons or litres in the amount calculators.
+            country: country ?? '',
             volumeGallons: pool?.volume_us_gallons ?? pool?.gallons ?? null,
-            fcMax: 4,
-            ranges: {},
+            // Above this, chlorine is past the app's "high" band (1 ppm over the target, readingBands getReadingStatus).
+            fcMax: ranges.fc ? ranges.fc[1] + 1 : 4,
+            ranges,
             filterType: pool?.filter_type?.toLowerCase(),
         },
-        tests,
+        marked,
     );
 }
 
@@ -286,16 +313,42 @@ export function savedTestToUse(problemCase: ProblemCase, context: EngineContext)
     }
     const details = problemCase.answers.details ?? {};
     const review = assessment.waterTestReview as Parameters<typeof waterTestCandidate>[1] | undefined;
+    let test: EngineTest | null;
     if (review) {
         const rejectId = typeof details.waterReviewRejectedTest === 'string' ? details.waterReviewRejectedTest : undefined;
-        return waterTestCandidate(context.savedTests, review, { rejectId });
+        test = waterTestCandidate(context.savedTests, review, { rejectId });
+    } else {
+        if (!assessment.allowRecentReading || assessment.chlorinePostWait) return null;
+        const recent = recentChemistryTest(context.savedTests);
+        const unusableAt = typeof details.unusableSampleAt === 'string' ? Date.parse(details.unusableSampleAt) : NaN;
+        if (!recent || (Number.isFinite(unusableAt) && Date.parse(recent.sampleAt) <= unusableAt)) return null;
+        // Range checks need a test that confirmed the higher range, which Readings does not record.
+        test = chlorineTestMode({ id: problemCase.id, answers: problemCase.answers, assessment }) === 'strip' ? recent : null;
     }
-    if (!assessment.allowRecentReading || assessment.chlorinePostWait) return null;
-    const recent = recentChemistryTest(context.savedTests);
-    const unusableAt = typeof details.unusableSampleAt === 'string' ? Date.parse(details.unusableSampleAt) : NaN;
-    if (!recent || (Number.isFinite(unusableAt) && Date.parse(recent.sampleAt) <= unusableAt)) return null;
-    // Range checks need a test that confirmed the higher range, which Readings does not record.
-    return chlorineTestMode({ id: problemCase.id, answers: problemCase.answers, assessment }) === 'strip' ? recent : null;
+    // Only offer a test that moves the problem on (one with no stabilizer leaves it waiting for a reading).
+    return test && !readingStillNeeded(problemCase, context, test) ? test : null;
+}
+
+/** True when linking this test still leaves the problem waiting for a reading, so it can't help. */
+function readingStillNeeded(problemCase: ProblemCase, context: EngineContext, test: EngineTest): boolean {
+    const linked = assessProblem(problemCase.id, linkSavedTest(problemCase, context, test).answers, context);
+    return !linked.question && !!linked.assessment?.chlorineReadingPending;
+}
+
+/** Why the newest saved test can't be used while a reading is needed, so the screen says so instead of hiding it. */
+export function testNote(
+    problemCase: ProblemCase,
+    context: EngineContext,
+): 'old' | 'missing' | 'total' | 'cya' | 'inRange' | 'other' | null {
+    const test = context.savedTests[0];
+    if (!test || !assessProblem(problemCase.id, problemCase.answers, context).assessment?.chlorineReadingPending) return null;
+    const { fc, tc, ph, cya } = test.readings;
+    if (Date.now() - Date.parse(test.sampleAt) > 8 * 3600000) return 'old';
+    if (fc == null || ph == null) return 'missing';
+    if (tc != null && tc < fc) return 'total';
+    if (cya == null && readingStillNeeded(problemCase, context, test)) return 'cya';
+    const range = freeChlorineEvidence(test, context);
+    return range && fc >= range.minimum && fc <= range.maximum ? 'inRange' : 'other';
 }
 
 /** Links a saved test to the case so the engine uses its readings (app.js 'use-recent-water-test'). */
@@ -311,6 +364,7 @@ export function linkSavedTest(problemCase: ProblemCase, context: EngineContext, 
         answers: { ...problemCase.answers, savedTestId: test.id, details },
         checked: [],
         prep: null,
+        caseId: problemCase.caseId,
     };
 }
 
@@ -421,7 +475,7 @@ function saveLocation(details: Record<string, EngineAnswer>, choice: string, val
 }
 
 /** A new salt message makes the later salt answers out of date (app.js clearSaltFollowup). */
-function clearSaltFollowup(problemCase: ProblemCase) {
+export function clearSaltFollowup(problemCase: ProblemCase) {
     for (const key of ['sgManual', 'sgSalt', 'sgMixed', 'sgTemperature', 'sgCell', 'sgCellAfter']) {
         delete problemCase.answers.details?.[key];
     }

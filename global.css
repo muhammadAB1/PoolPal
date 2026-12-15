@@ -85,7 +85,8 @@
   --text-tiny--line-height: 1.2;
 
   --text-button: 16px;
-  --text-button--line-height: 1;
+  /* 22px, not 1: a line height equal to the font size cuts off g, p and y on Android. */
+  --text-button--line-height: 1.375;
 
   /* ─── Font Families ──────────────────────────────────────────────────── */
   /* These map to the exact font names loaded by expo-font                  */
@@ -145,7 +146,8 @@
   /* ─── Button ─────────────────────────────────────────────────────────── */
 
   .btn {
-    @apply flex-row items-center justify-center rounded-full px-6 py-3.5;
+    /* Vertical padding is 3px less than py-3.5 / py-2 / py-4 so the taller 22px label keeps every button the same height. */
+    @apply flex-row items-center justify-center rounded-full px-6 py-[11px];
   }
 
   /* Button modifiers */
@@ -172,11 +174,11 @@
   }
 
   .btn--sm {
-    @apply px-4 py-2;
+    @apply px-4 py-[5px];
   }
 
   .btn--lg {
-    @apply px-8 py-4;
+    @apply px-8 py-[13px];
   }
 
   /* Button label elements */
@@ -258,6 +260,20 @@
 
   .progress-bar__fill--blue {
     @apply bg-brand-blue;
+  }
+
+  /* A limit that is used up, such as plan usage on Solve problems. */
+  .progress-bar__fill--warning {
+    @apply bg-warning;
+  }
+
+  /* Unlimited on a paid plan: the same colors as the plan ring around the profile photo. */
+  .progress-bar__fill--plus {
+    @apply bg-linear-to-r from-[#5ED6D1] via-[#0FB7BC] to-[#0B84F3];
+  }
+
+  .progress-bar__fill--premium {
+    @apply bg-linear-to-r from-brand-navy via-[#0B84F3] to-brand-aqua;
   }
 
   /* ─── List row ───────────────────────────────────────────────────────── */
@@ -633,6 +649,160 @@
 
   .ask-product__label {
     @apply text-[12.5px] leading-[17px] font-jakarta-bold text-[#285C66];
+  }
+
+  /* ─── Dose calculator (treatment steps) ──────────────────────────────── */
+  /* A soft panel inside the step card: no border, so it never reads as a card in a card. */
+
+  .dose {
+    @apply rounded-2xl bg-surface-bg;
+  }
+
+  .dose__toggle {
+    @apply min-h-14 flex-row items-center gap-3 px-3.5 py-2;
+  }
+
+  .dose__icon {
+    @apply h-9 w-9 items-center justify-center rounded-xl bg-surface-white;
+  }
+
+  .dose__title {
+    @apply flex-1 text-body font-jakarta-bold text-brand-navy;
+  }
+
+  .dose__body {
+    @apply gap-4 px-3.5 pb-4;
+  }
+
+  .dose__caption {
+    @apply text-label font-jakarta-bold text-sub;
+  }
+
+  /* White group of rows: product choices or number fields. */
+  .dose__group {
+    @apply overflow-hidden rounded-xl border border-border-default bg-surface-white;
+  }
+
+  .dose__row {
+    @apply min-h-14 flex-row items-center gap-3 px-3.5 py-2;
+  }
+
+  .dose__row--divided {
+    @apply border-t border-border-default;
+  }
+
+  .dose__row-label {
+    @apply flex-1 text-body font-jakarta text-charcoal;
+  }
+
+  .dose__input {
+    /* Right-aligned with style={{ textAlign }}: a text-right class on TextInput crashes NativeWind 5 (path.split). */
+    @apply w-24 rounded-lg bg-surface-bg px-2.5 py-2 text-body-lg font-jakarta-bold text-brand-navy;
+  }
+
+  .dose__unit {
+    @apply w-12 text-small font-jakarta-bold text-sub;
+  }
+
+  .dose__radio {
+    @apply h-5 w-5 items-center justify-center rounded-full border-2 border-border-default;
+  }
+
+  .dose__radio--on {
+    @apply border-brand-blue-dark;
+  }
+
+  .dose__radio-dot {
+    @apply h-2.5 w-2.5 rounded-full bg-brand-blue-dark;
+  }
+
+  .dose__result {
+    @apply gap-1 rounded-xl bg-brand-navy px-4 py-4;
+  }
+
+  .dose__result-label {
+    @apply text-small font-jakarta-bold text-brand-aqua;
+  }
+
+  .dose__result-amount {
+    @apply text-h1 font-jakarta-extrabold text-surface-white;
+  }
+
+  .dose__result-detail {
+    @apply text-body font-jakarta text-[#C9DEEA];
+  }
+
+  .dose__note {
+    @apply flex-row items-start gap-2.5 rounded-xl bg-surface-white px-3.5 py-3;
+  }
+
+  .dose__step-number {
+    @apply h-6 w-6 items-center justify-center rounded-full bg-surface-soft-aqua;
+  }
+
+  /* ─── Step forms: disinfection record, flood treatment, cleanup plan ─── */
+  /* Fields reuse the dose__group / dose__row rows so typed values look the same everywhere. */
+
+  .step-form {
+    @apply gap-4;
+  }
+
+  .step-form__heading {
+    @apply text-body-lg font-jakarta-extrabold text-brand-navy;
+  }
+
+  .step-form__label {
+    @apply text-body font-jakarta-bold text-charcoal;
+  }
+
+  .step-form__text {
+    @apply text-body font-jakarta text-sub leading-6;
+  }
+
+  /* A time row: label on top, the picked time and a "Now" pill under it. */
+  .step-form__time {
+    @apply gap-2 px-3.5 py-3;
+  }
+
+  /* The picked time: tap to open the phone's date and time picker. */
+  .step-form__time-input {
+    @apply min-h-11 flex-1 flex-row items-center gap-2 rounded-lg bg-surface-bg px-3;
+  }
+
+  .step-form__time-value {
+    @apply flex-1 text-body font-jakarta-bold text-brand-navy;
+  }
+
+  .step-form__time-empty {
+    @apply flex-1 text-body font-jakarta text-faint;
+  }
+
+  .step-form__now {
+    @apply min-h-11 flex-row items-center gap-1.5 rounded-full border border-brand-blue-dark bg-surface-white px-3.5;
+  }
+
+  .step-form__now-label {
+    @apply text-small font-jakarta-bold text-brand-blue-dark;
+  }
+
+  .step-form__check {
+    @apply min-h-11 flex-row items-start gap-3 py-1;
+  }
+
+  .step-form__check-label {
+    @apply flex-1 text-body font-jakarta text-charcoal leading-6;
+  }
+
+  .step-form__note {
+    @apply flex-row items-start gap-2.5 rounded-xl px-3.5 py-3;
+  }
+
+  .step-form__note--error {
+    @apply bg-[#FDECEC];
+  }
+
+  .step-form__note--success {
+    @apply bg-surface-mint;
   }
 
   /* "Finding products…" under an answer: lined up with the answer card (avatar 32px + 10px gap). */

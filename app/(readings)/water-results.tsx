@@ -19,7 +19,7 @@ import { useSupabase } from '@/hooks/supabaseHooks';
 import { usePool } from '@/providers/PoolProvider';
 import { useTestStrips } from '@/providers/TestStripProvider';
 import { Ionicons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
+import { useNavigation, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Image, ScrollView, Text, TouchableOpacity, View } from 'react-native';
@@ -46,6 +46,7 @@ function clamp01(n: number) {
 
 export default function WaterResultsScreen() {
   const router = useRouter();
+  const navigation = useNavigation();
   const { t } = useTranslation();
   const { selectedBrand, selections, savedReadingId, setSavedReadingId, setResultStatus, bumpSaveCount } = useTestStrips();
   const { pools } = usePool();
@@ -100,6 +101,10 @@ export default function WaterResultsScreen() {
     if (data?.id) setSavedReadingId(data.id);
     bumpSaveCount();
     setSaving(false);
+    // Opened from a problem's plan or result: go back there, where the new test links to the problem.
+    const root = navigation.getParent();
+    const routes = root?.getState()?.routes ?? [];
+    if (routes[routes.length - 2]?.name === '(problems)') return root?.goBack();
     router.push({ pathname: '/(treatment)/reading/plan', params: { 'after-reading': '1' } });
   }
 

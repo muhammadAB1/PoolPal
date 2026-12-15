@@ -1,3 +1,4 @@
+import { parseReadingValue } from '@/data/readingBands';
 import type { TestReadingRow } from '@/lib/types';
 import type { EngineTest } from './types';
 
@@ -27,11 +28,11 @@ export function toEngineTests(rows: TestReadingRow[]): EngineTest[] {
     }));
 }
 
-/** Keeps only real numbers; missing or text values are left out. */
+/** Keeps only real numbers. A strip band saved as text, such as stabilizer "30–50", counts as its first number, like the Readings screen. */
 function onlyNumbers(values: Record<string, string | number | null | undefined>): EngineTest['readings'] {
     const readings: EngineTest['readings'] = {};
     for (const [key, value] of Object.entries(values)) {
-        const number = typeof value === 'string' ? Number(value) : value;
+        const number = typeof value === 'string' ? parseReadingValue(value) : value;
         if (typeof number === 'number' && Number.isFinite(number)) readings[key as keyof EngineTest['readings']] = number;
     }
     return readings;

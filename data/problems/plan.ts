@@ -3,13 +3,20 @@ import {
     assessProblem,
     balanceRetestStep,
     blackAlgaePhases,
+    checkDisinfection,
+    confirmedSaltAlert,
+    disinfectionError,
     extraTreatmentInfo,
+    finishFloodTreatment,
     fireLightAshChecklist,
+    floodTreatmentError,
     followups,
     hasFireReport,
+    hasTwoSurfaceAreas,
     heaterGuideModel,
     heaterReferenceSummary,
     isAccessEntry,
+    isChemistryEntry,
     isCleanerEntry,
     isControlEntry,
     isEquipmentEntry,
@@ -20,33 +27,51 @@ import {
     isWaterLossEntry,
     metalNames,
     mobileTreatmentCards,
+    normalizeRecoveryPlan,
     problemTestingText,
     professionalHelpTitle,
     pumpFlowVerification,
+    recordFloodCheck,
     requiredStepReady,
     saltEquipmentFields,
     saltReferenceSummary,
+    savedChemistryTest,
+    savedSaltReference,
+    saveSaltReference,
     showsPumpFlowReview,
+    startFloodTreatment,
     treatmentCards,
     treatmentDescription,
+    treatmentNeedsWaterTest,
+    treatmentProductOptions,
+    treatmentSupplies,
     treatmentPlainText,
     treatmentStepNotes,
     treatmentTitle,
+    validRecoveryPlan,
+    volumeUnitForCountry,
     wildlifeContact,
     wildlifeLocationLabel,
     wildlifeSituation,
 } from './engine';
+import { stepCalculators, type StepCalculator } from './calculators';
+import { clearSaltFollowup } from './flow';
 import { engineLanguage } from './inputs';
 import { infoCard, type InfoCard } from './questionExtras';
 import type {
     Bilingual,
+    DisinfectionProtocol,
     EngineAnswer,
     EngineAssessment,
     EngineContext,
     EngineLanguage,
+    FloodResult,
+    FloodStart,
     PlanItem,
     ProblemCase,
+    RecoveryPlan,
     TreatmentPrep,
+    TypedValues,
 } from './types';
 
 /*
@@ -65,7 +90,20 @@ export type TextBlock = { type: 'paragraph' | 'bullets' | 'numbered'; lines: Tex
 export type StepForm =
     | { type: 'product' }
     | { type: 'requirement'; question: string; label: Bilingual; options: { id: string; label: Bilingual }[] }
-    | { type: 'metal'; options: { id: string; label: Bilingual }[] };
+    | { type: 'metal'; options: { id: string; label: Bilingual }[] }
+    /** "Record the disinfection period" (disinfection.js disinfectionFields). */
+    | { type: 'contact'; fields: FormField[]; raccoon: boolean; scope: string; fc: number; warmWater: boolean }
+    /** The 28-hour flood treatment: start, water checks, then finish (flood-care.js floodTreatmentForm). */
+    | { type: 'flood'; start?: FloodStart; useCelsius: boolean; interruptedAt?: string };
+
+/** A typed field of a step form. `time` fields hold a local date and time. */
+export type FormField = { name: string; labelKey: string; unit?: string; time?: boolean };
+
+/** "Save cleanup plan" on the flood or sewage recovery step (recovery-plan.js recoveryPlanForm). */
+export type RecoveryForm = { allowTimed: boolean; allowDrain: boolean; values: TypedValues };
+
+/** What saving a step form returns: the updated case, a message, or both (after a restart). */
+export type FormSave = { next?: ProblemCase; error?: string };
 
 /** Why the current step cannot be marked complete yet. */
 export type StepHint = 'circulation' | 'flow' | 'metal' | 'record' | 'recovery' | 'retest' | 'test' | 'answers';
@@ -94,7 +132,38 @@ export type PlanStep = {
     filterGuide?: { byType: boolean; kind?: string };
     /** "Consider professional help" at the top of the sewage step that offers it. */
     professionalHelp?: { title: string; body: string };
+    /** Water-test buttons in the step (visible-view.js plan testHandoff / testWater / chlorineRetestLink). */
+    waterTest?: StepWaterTest;
+    /** Amount calculators for chlorine, pH, salt or a label dose. */
+    calculators: StepCalculator[];
+    recovery?: RecoveryForm;
 };
+
+/**
+ * `enter` adds "Enter existing results", `settings` "Pool settings", `observations` "Update observations".
+ * `retestPh` puts the button inside "Retest after adjusting pH". `retestNote` explains what result is needed.
+ */
+export type StepWaterTest = {
+    test: boolean;
+    enter?: boolean;
+    settings?: boolean;
+    observations?: boolean;
+    retestPh?: boolean;
+    retestNote?: string;
+};
+
+/** A product the sibling recommends for this plan. `asin` also finds it in our Shop when it is there. */
+export type PlanProduct = { id: string; asin?: string; name: string; kind: string; body: string; url: string };
+
+export type PlanProducts = { heading: string; intro?: string; items: PlanProduct[]; needs: string[] };
+
+/**
+ * A button under the checklist (visible-view.js plan). `question` buttons reopen that question;
+ * 'observations' opens the answers list; the others go to another screen.
+ */
+export type PlanButton =
+    | { type: 'reportChange' | 'incident' | 'fireChecks'; question: string }
+    | { type: 'swim' | 'observations' | 'restart' | 'testWater' | 'diagnosis' };
 
 /** A saved detail such as "Pump: Hayward MaxFlo". */
 export type PlanDetail = { label: string; value: string };
@@ -167,6 +236,12 @@ export type TreatmentPlan = {
     /** "Cleanup steps for after safe access" while an animal is still in the pool. */
     animalCleanup?: TextBlock[];
     extras: PlanExtras;
+    /** "Recommended products & tools", or "What to have ready" when there are no picks. */
+    products?: PlanProducts;
+    /** Buttons under the checklist, in the sibling's order. */
+    buttons: PlanButton[];
+    /** "Save your salt system details (optional)" on salt plans. */
+    saltObservations: boolean;
     /** Black algae plans group their steps: each phase starts at a step index. */
     phases?: { title: string; start: number }[];
 };
@@ -235,6 +310,16 @@ export function getPlan(problemCase: ProblemCase, context: EngineContext, langua
     const helpBody = (assessment.professionalHelp as { body?: unknown } | undefined)?.body;
     const professionalHelp = helpBody ? { title: loc(professionalHelpTitle), body: loc(helpBody) } : undefined;
 
+    const evidence = problemCase.contactEvidence;
+    const protocol = assessment.disinfection as DisinfectionProtocol | undefined;
+    const recoveryScope = assessment.recoveryPlanScope as string | undefined;
+    const recoveryPlan = answers.details?.recoveryPlan as unknown as RecoveryPlan | undefined;
+    // The step that carries "Save cleanup plan" (visible-view.js plan recoveryKey).
+    const recoveryKey = recoveryScope
+        ? (assessment.plan.find((step) => ['flood-recovery', 'flood-help', 'sewage-recovery'].includes(step.key))?.key ??
+          (recoveryScope === 'sewage' ? 'sewage-0' : undefined))
+        : undefined;
+
     const steps: PlanStep[] = [];
     assessment.plan.forEach((saved, index) => {
         const item = balanceRetest && saved.key === balanceRetest.key ? balanceRetest : saved;
@@ -243,7 +328,7 @@ export function getPlan(problemCase: ProblemCase, context: EngineContext, langua
         const complete = checked.includes(item.key);
         const current = index === checked.length;
         const isLast = item.key === 'verify';
-        const ready = requiredStepReady(assessment, index, checked, answers, problemCase.prep, undefined, false);
+        const ready = requiredStepReady(assessment, index, checked, answers, problemCase.prep, evidence, false);
         const requirement = item.requirement ? followups[item.requirement.question] : undefined;
         const safeAccessCheck = !!assessment.animalCare && item.requirement?.question === 'anClear';
 
@@ -263,9 +348,30 @@ export function getPlan(problemCase: ProblemCase, context: EngineContext, langua
                     { id: 'negative', label: { en: 'No metals detected in this test', 'es-ES': 'Este análisis no detectó metales' } },
                 ],
             };
+        } else if (current && item.key === 'incident-contact' && assessment.floodRevision) {
+            // The timer only runs on a saved written plan that calls for chlorine treatment.
+            if (validRecoveryPlan(recoveryPlan, 'flood') && recoveryPlan?.method === 'timed') {
+                const interruption = problemCase.floodInterruption as { at?: string } | undefined;
+                form = {
+                    type: 'flood',
+                    start: problemCase.floodStart as FloodStart | undefined,
+                    useCelsius: volumeUnitForCountry(context.country) === 'L',
+                    interruptedAt: interruption?.at,
+                };
+            }
+        } else if (current && item.key === 'incident-contact' && protocol) {
+            form = contactForm(protocol, context.country, lang);
         } else if (current && algae && item.key === 'product' && !dosingPaused && (!assessment.blackAlgaeRevision || blackAlgaeFlowReady)) {
             form = { type: 'product' };
         }
+        const recovery: RecoveryForm | undefined =
+            recoveryKey && item.key === recoveryKey
+                ? {
+                    allowTimed: !!assessment.recoveryPlanTimed,
+                    allowDrain: !!assessment.recoveryPlanDrain,
+                    values: recoveryValues(recoveryPlan),
+                }
+                : undefined;
 
         steps.push({
             key: item.key,
@@ -282,7 +388,8 @@ export function getPlan(problemCase: ProblemCase, context: EngineContext, langua
             canUndo: complete && index === checked.length - 1,
             continueLabel: isProfessionalHelpStep(item),
             form,
-            hint: current && !ready && !form ? stepHint(assessment, item, algae) : undefined,
+            hint: current && !ready && !form && !recovery ? stepHint(assessment, item, algae) : undefined,
+            recovery,
             infoCards: stepInfoCards(item, assessment),
             filterGuide:
                 FILTER_GUIDE_STEPS.includes(item.key) && !(assessment.equipment && ['filterMedia', 'filter-clear'].includes(item.key))
@@ -292,6 +399,15 @@ export function getPlan(problemCase: ProblemCase, context: EngineContext, langua
                     }
                     : undefined,
             professionalHelp: item.key === 'sewage-3' ? professionalHelp : undefined,
+            waterTest: stepWaterTest(problemCase, assessment, item, { index, current, complete, isLast, blackAlgaeFlowReady }, lang),
+            calculators: stepCalculators(
+                problemCase,
+                assessment,
+                item,
+                { complete, ready, blocked: !(complete || isLast || current || safeAccessCheck), blackAlgaeFlowReady },
+                context,
+                lang,
+            ),
         });
     });
 
@@ -345,12 +461,197 @@ export function getPlan(problemCase: ProblemCase, context: EngineContext, langua
             )
             : undefined,
         extras: planExtras(problemCase, assessment, context, lang, professionalHelp),
+        products: planProducts(problemCase, assessment, context, lang, blackAlgaeFlowReady),
+        buttons: planButtons(problemCase, assessment),
+        saltObservations: isSaltEntry(problemCase.id) && !assessment.safety && !assessment.urgentInterruption,
         phases: assessment.blackAlgaeRevision
             ? blackAlgaePhases
                 .map((phase) => ({ title: loc(phase.title), start: steps.findIndex((step) => step.key === phase.first) }))
                 .filter((phase) => phase.start >= 0)
             : undefined,
     };
+}
+
+const retestNotes = {
+    // chlorineRetestNote('missing'): no linked follow-up test is saved yet.
+    missing: {
+        en: 'Save a fresh test taken after the product’s full mixing and waiting time.',
+        'es-ES': 'Guarda un análisis reciente hecho tras cumplir todo el tiempo de mezcla y espera del producto.',
+    },
+    blackAlgae: {
+        en: 'Save a fresh test after the full label wait. If the water is clear, use the results with the pH and chlorine calculators.',
+        'es-ES': 'Guarda un análisis reciente tras la espera de la etiqueta. Si el agua está clara, usa los resultados con las calculadoras de pH y cloro.',
+    },
+};
+
+/** Water-test buttons for one step, with the sibling's conditions (visible-view.js plan). */
+function stepWaterTest(
+    problemCase: ProblemCase,
+    a: EngineAssessment,
+    item: PlanItem,
+    step: { index: number; current: boolean; complete: boolean; isLast: boolean; blackAlgaeFlowReady: boolean },
+    lang: EngineLanguage,
+): StepWaterTest | undefined {
+    const { id, answers } = problemCase;
+    const checked = problemCase.checked ?? [];
+    const chlorinePlan = a.chlorineVerification;
+    const prerequisite = a.treatmentPrerequisite as { ready?: boolean } | undefined;
+    const dosingPaused = !!prerequisite && !prerequisite.ready;
+    const algae = a.id === 'algae';
+
+    // testHandoff: a chlorine reading is still needed for this result.
+    if (['chem-save', 'balance-cc-repeat'].includes(item.key) && a.chlorineReadingPending && !a.safety && !a.urgentInterruption) {
+        return a.needsProfile ? { test: false, settings: true } : { test: true, enter: true };
+    }
+    // After the chlorine dose: a fresh follow-up test, and what it needs to show.
+    const canRetest = !!chlorinePlan && !a.safety && !a.urgentInterruption && !dosingPaused;
+    if (canRetest && (step.current || step.complete || step.isLast) && (['chem-retest', 'balance-retest'].includes(item.key) || (algae && step.isLast))) {
+        return { test: true, retestNote: planText(a.blackAlgaeRevision ? retestNotes.blackAlgae : retestNotes.missing, lang) };
+    }
+    if (a.chlorineReadback && item.key === 'chem-retest') return { test: true };
+    // "Retest after adjusting pH"
+    if (item.key === 'chem-ph' && !dosingPaused && (a.chlorinePrep || chlorinePlan === 'routine')) return { test: true, retestPh: true };
+    // Algae: the reading before the dose.
+    const preparing = step.blackAlgaeFlowReady && !checked.includes('product');
+    if (algae && (a.blackAlgaeRevision ? preparing && item.key === 'algaeWater' : step.current && item.key === 'readings' && !dosingPaused)) {
+        return { test: true };
+    }
+    if (item.key === 'spot-water-test') return { test: true };
+    // Any other step that asks for a chlorine or pH reading.
+    const animalReady =
+        !a.animalCare || (answers.details?.anClear === 'yes' && !a.requiresRestorationReview && step.isLast && step.index === checked.length);
+    if (!chlorinePlan && !a.chlorinePrep && !a.chlorineReadback && !a.chlorineReadingPending && treatmentNeedsWaterTest(item) && animalReady) {
+        return { test: true, settings: !!a.needsProfile, observations: isChemistryEntry(id) || isSaltEntry(id) };
+    }
+    return undefined;
+}
+
+/** "Recommended products & tools" under the plan (shop-products.js recommendedProductsSection). */
+function planProducts(
+    problemCase: ProblemCase,
+    a: EngineAssessment,
+    context: EngineContext,
+    lang: EngineLanguage,
+    blackAlgaeFlowReady: boolean,
+): PlanProducts | undefined {
+    const { id, answers } = problemCase;
+    const tests = context.savedTests;
+    const saved = tests.find((test) => test.id === (a.savedTestId ?? answers.savedTestId));
+    const selected = isChemistryEntry(id) || isSaltEntry(id) ? savedChemistryTest(answers, context) : null;
+    const prerequisite = a.treatmentPrerequisite as { ready?: boolean } | undefined;
+    const picks = treatmentProductOptions(
+        { ...a, caseId: id },
+        {
+            settings: context,
+            tests,
+            record: { answers },
+            readings: (saved ?? selected)?.readings,
+            dosingPaused: !!prerequisite && !prerequisite.ready,
+            blackAlgaeFlowReady,
+        },
+    );
+    const { needs } = treatmentSupplies(a);
+    if (!picks.length && !needs.length) return undefined;
+
+    const s = (en: string, es: string) => (lang === 'en' ? en : es);
+    const details = answers.details ?? {};
+    const manualCleanerTools = picks.some((item) => item.asin === 'B0032JSQ5M');
+    const canSaveCleanerModel = !!details.clType && details.clType !== 'unknown';
+    const onlySupplemental = picks.length > 0 && picks.every((item) => item.supplemental);
+    const intro =
+        a.id === 'cleaner-tools'
+            ? s('Choose the tools you need for skimming, brushing, or vacuuming by hand.', 'Elige las herramientas que necesites para recoger residuos, cepillar o aspirar a mano.')
+            : a.id === 'phosphate-test-choice'
+                ? s('Use the kit and any tools you need for a home test. You can also take a fresh sample to a pool store.', 'Usa el kit y los útiles que necesites para medir en casa. También puedes llevar una muestra reciente a una tienda de piscinas.')
+                : a.cleaner && manualCleanerTools
+                    ? s('Use these optional tools to clean by hand once any treatment wait is over.', 'Usa estas herramientas opcionales para limpiar a mano cuando termine la espera del tratamiento.') +
+                    (canSaveCleanerModel ? s(' Save your cleaner model and what you found to see matching parts.', ' Guarda el modelo y lo que encontraste para ver los repuestos compatibles.') : '')
+                    : onlySupplemental || a.cleaner || a.controls || a.accessCare || a.waterTestReview || prerequisite?.ready === false || a.id === 'heater-safe-access'
+                        ? s('Use what you already have to follow the checks above. These products are optional.', 'Usa lo que ya tengas para las comprobaciones anteriores. Estos productos son opcionales.')
+                        : a.heating
+                            ? s('Use the tools that fit your treatment and equipment. If the filter needs cleaning, choose the tool for your filter type.', 'Usa las herramientas que sirvan para tu tratamiento y equipo. Si toca limpiar el filtro, elige la herramienta para tu tipo de filtro.')
+                            : s('Here are some products we think you’ll need:', 'Estos son algunos productos que creemos que puedes necesitar:');
+
+    return {
+        heading: picks.length ? s('Recommended products & tools', 'Productos y herramientas recomendados') : s('What to have ready', 'Qué tener a mano'),
+        intro: picks.length ? intro : undefined,
+        items: picks.map((item) => ({
+            id: item.asin ?? item.sku ?? item.name,
+            asin: item.asin,
+            name: item.name,
+            kind: planText(item.kind, lang),
+            body: planText(item.body, lang),
+            url: item.url,
+        })),
+        needs: picks.length ? [] : needs.map((need) => planText(need, lang)),
+    };
+}
+
+/** The buttons under the checklist, with the sibling's conditions (visible-view.js plan, problem-form-actions). */
+function planButtons(problemCase: ProblemCase, a: EngineAssessment): PlanButton[] {
+    const { id, answers } = problemCase;
+    const buttons: PlanButton[] = [];
+    const add = (button: PlanButton) => {
+        if (!buttons.some((item) => item.type === button.type)) buttons.push(button);
+    };
+    const recheck = typeof a.ownerRecheckQuestion === 'string' ? a.ownerRecheckQuestion : '';
+    const pumpReview = showsPumpFlowReview(a);
+
+    // "Report what changed"
+    if (!a.spotCare && !a.blackAlgaeRevision && !a.safety && recheck && Object.hasOwn(followups, recheck)) {
+        add({ type: 'reportChange', question: recheck });
+    }
+    // "Update incident details"
+    if (a.cleanupScope && ['formed', 'vomit', 'diarrhea'].includes(a.id)) add({ type: 'incident', question: 'incidentVenue' });
+    // "Swim status"
+    if (
+        a.chlorineVerification ||
+        isSaltEntry(id) ||
+        ['loss-high-water', 'wetEquipment', 'control-local-review', 'control-message-review'].includes(a.id) ||
+        a.urgentInterruption
+    ) {
+        add({ type: 'swim' });
+    }
+    // "Update observations" for pump, heater and jet results; wet equipment can also start over.
+    if (
+        ['wetEquipment', 'pump-prime'].includes(a.id) ||
+        a.jetCare ||
+        (a.heating && !a.safety) ||
+        a.urgentInterruption ||
+        a.chlorineReadingPending ||
+        pumpReview
+    ) {
+        add({ type: 'observations' });
+        if (a.id === 'wetEquipment' && Object.keys(answers.details ?? {}).length > 0) add({ type: 'restart' });
+    }
+    if (a.animalCare || (!pumpReview && (hasTwoSurfaceAreas(a, answers) || ['surface-exterior', 'surface-location-review'].includes(a.id)))) {
+        add({ type: 'observations' });
+    }
+    // "Update fire checks"
+    if (a.fireCare) {
+        add({ type: 'fireChecks', question: 'fireAccess' });
+        add({ type: 'observations' });
+        add({ type: 'swim' });
+    }
+    if (
+        a.id === 'mineral-review' ||
+        a.unidentifiedWater ||
+        a.particleReview ||
+        a.productDoseReview ||
+        a.id === 'contamination' ||
+        (a.id === 'loss-high-water' && a.requiresRestorationReview)
+    ) {
+        add({ type: 'observations' });
+    }
+    // "Test My Water"
+    if (
+        !a.chlorineVerification &&
+        (a.plan.some((step) => ['readings', 'stormChemistry', 'mineralReadings', 'milkyBalance'].includes(step.key)) || a.id === 'sewage')
+    ) {
+        add({ type: 'testWater' });
+    }
+    add({ type: 'diagnosis' });
+    return buttons;
 }
 
 /** Saved details and notes shown around the checklist (visible-view.js plan). */
@@ -449,7 +750,7 @@ export function completeStep(problemCase: ProblemCase, context: EngineContext, p
     const key = assessment?.plan[index]?.key;
     if (!assessment || !key) return problemCase;
     const stepPrep = key === 'product' ? prep : problemCase.prep;
-    if (!requiredStepReady(assessment, index, checked, problemCase.answers, stepPrep, undefined, false)) return problemCase;
+    if (!requiredStepReady(assessment, index, checked, problemCase.answers, stepPrep, problemCase.contactEvidence, false)) return problemCase;
     return { ...problemCase, checked: [...checked, key], prep: key === 'product' ? prep : problemCase.prep };
 }
 
@@ -457,7 +758,175 @@ export function completeStep(problemCase: ProblemCase, context: EngineContext, p
 export function undoStep(problemCase: ProblemCase): ProblemCase {
     const checked = [...(problemCase.checked ?? [])];
     const undone = checked.pop();
-    return { ...problemCase, checked, prep: undone === 'product' ? null : problemCase.prep };
+    const next: ProblemCase = { ...problemCase, checked, prep: undone === 'product' ? null : problemCase.prep };
+    // A flood treatment record is started again after any undo (app.js changeVisibleStep).
+    if (next.floodStart) {
+        delete next.floodStart;
+        delete next.contactEvidence;
+    }
+    return next;
+}
+
+/** The fields of "Record the disinfection period" for this incident (disinfection.js disinfectionFields). */
+function contactForm(protocol: DisinfectionProtocol, country: string, lang: EngineLanguage): StepForm {
+    const { scope } = protocol;
+    if (scope === 'animal-raccoon') {
+        return {
+            type: 'contact',
+            raccoon: true,
+            scope,
+            fc: protocol.fc,
+            warmWater: false,
+            fields: [
+                { name: 'contactStart', labelKey: 'problems_contact_raccoon_start', time: true },
+                { name: 'contactEnd', labelKey: 'problems_contact_raccoon_end', time: true },
+            ],
+        };
+    }
+    const sewage = scope === 'sewage';
+    const animal = scope === 'animal';
+    const fields: FormField[] = [
+        { name: 'contactStart', labelKey: 'problems_contact_start', time: true },
+        { name: 'contactEnd', labelKey: 'problems_contact_end', time: true },
+        { name: 'contactStartFC', labelKey: 'problems_contact_start_fc', unit: 'ppm' },
+        { name: 'contactEndFC', labelKey: 'problems_contact_end_fc', unit: 'ppm' },
+        { name: 'contactPH', labelKey: 'problems_contact_ph', unit: 'pH' },
+    ];
+    if (sewage) fields.push({ name: 'contactCYA', labelKey: 'problems_contact_cya', unit: 'ppm' });
+    if (animal || protocol.verifyEndPH) fields.push({ name: 'contactEndPH', labelKey: 'problems_contact_end_ph', unit: 'pH' });
+    if (sewage || animal) {
+        const celsius = country ? volumeUnitForCountry(country) === 'L' : animal && lang === 'es-ES';
+        fields.push({
+            name: celsius ? 'contactTempC' : 'contactTempF',
+            labelKey: 'problems_contact_temp',
+            unit: celsius ? '°C' : '°F',
+        });
+    }
+    return { type: 'contact', raccoon: false, scope, fc: protocol.fc, warmWater: sewage || animal, fields };
+}
+
+/** Saves the disinfection record and completes the step (app.js submitIncidentContact). */
+export function saveContactRecord(problemCase: ProblemCase, context: EngineContext, values: TypedValues, language: string): FormSave {
+    const assessment = assessProblem(problemCase.id, problemCase.answers, context).assessment;
+    const protocol = assessment?.disinfection as DisinfectionProtocol | undefined;
+    if (!assessment || !protocol || assessment.plan[(problemCase.checked ?? []).length]?.key !== 'incident-contact') return {};
+    const result = checkDisinfection(protocol, values);
+    if (!result.accepted) return { error: disinfectionError(result.error, engineLanguage(language)) };
+    return { next: completeStep({ ...problemCase, contactEvidence: values }, context) };
+}
+
+/** One of the three flood forms: start the 28 hours, record a water check, or finish (app.js submitFloodTreatment). */
+export function saveFloodForm(
+    problemCase: ProblemCase,
+    context: EngineContext,
+    form: 'start' | 'check' | 'finish',
+    values: TypedValues,
+    language: string,
+): FormSave {
+    const assessment = assessProblem(problemCase.id, problemCase.answers, context).assessment;
+    if (!assessment?.floodRevision || assessment.plan[(problemCase.checked ?? []).length]?.key !== 'incident-contact') return {};
+    const lang = engineLanguage(language);
+    const start = problemCase.floodStart as FloodStart | undefined;
+    const recoveryPlan = problemCase.answers.details?.recoveryPlan as unknown as string;
+    const result: FloodResult =
+        form === 'start'
+            ? startFloodTreatment({ ...values, floodSource: 'assessed', recoveryPlan })
+            : form === 'check'
+                ? recordFloodCheck(start, values)
+                : finishFloodTreatment(start, values);
+    if (!result.accepted) {
+        if (!result.reset) return { error: floodTreatmentError(result.error, lang) };
+        // Levels or filtration slipped: the clock stops and the whole period starts again.
+        const next: ProblemCase = { ...problemCase, floodInterruption: { ...result.interruption, periodStarted: start?.contactStart } };
+        delete next.floodStart;
+        delete next.contactEvidence;
+        return { next, error: floodTreatmentError('restart', lang) };
+    }
+    if (form === 'finish') return { next: completeStep({ ...problemCase, contactEvidence: result.evidence }, context) };
+    return { next: { ...problemCase, floodStart: result.start } };
+}
+
+/** "Restart if conditions changed": stops the flood clock (app.js flood-restart). */
+export function restartFlood(problemCase: ProblemCase): ProblemCase {
+    const start = problemCase.floodStart as FloodStart | undefined;
+    const next: ProblemCase = {
+        ...problemCase,
+        floodInterruption: { at: new Date().toISOString(), reason: start?.flowReview ? 'unknown' : 'restart', periodStarted: start?.contactStart },
+    };
+    delete next.floodStart;
+    delete next.contactEvidence;
+    return next;
+}
+
+/** The saved cleanup plan as form values, so the form opens filled in (visible-view.js plan). */
+function recoveryValues(plan: RecoveryPlan | undefined): TypedValues {
+    if (!plan) return {};
+    return {
+        recoveryAuthority: plan.authority,
+        recoveryMethod: plan.method,
+        recoveryChlorine: plan.chlorine != null ? String(plan.chlorine) : '',
+        recoveryHours: plan.hours != null ? String(plan.hours) : '',
+        recoveryWaste: plan.wasteApproved ? 'on' : '',
+        recoverySafe: plan.equipmentSafe ? 'on' : '',
+        recoveryConfirmed: 'on',
+    };
+}
+
+const recoveryError: Bilingual = {
+    en: 'Save the provider and confirm their plan for this pool. If its chlorine target or time is different, follow the written plan outside this timer and come back after the provider clears the pool.',
+    'es-ES': 'Guarda quién dio el plan y confirma que es para esta piscina. Si su objetivo de cloro o tiempo es distinto, sigue el plan escrito sin usar este contador y vuelve cuando autoricen la piscina.',
+};
+
+/** Saves "Save cleanup plan"; a changed plan restarts the disinfection record (app.js submitRecoveryPlan). */
+export function saveRecoveryPlan(problemCase: ProblemCase, context: EngineContext, values: TypedValues, language: string): FormSave {
+    const assessment = assessProblem(problemCase.id, problemCase.answers, context).assessment;
+    const scope = assessment?.recoveryPlanScope as string | undefined;
+    if (!assessment || !scope) return {};
+    const plan = normalizeRecoveryPlan(values, scope);
+    if (!plan || (plan.method === 'timed' && !assessment.recoveryPlanTimed) || (plan.method === 'drain' && !assessment.recoveryPlanDrain)) {
+        return { error: recoveryError[engineLanguage(language)] };
+    }
+    const details = problemCase.answers.details ?? {};
+    const next: ProblemCase = {
+        ...problemCase,
+        answers: { ...problemCase.answers, details: { ...details, recoveryPlan: plan as unknown as string } },
+    };
+    const changed = (before: unknown) => JSON.stringify(before) !== JSON.stringify(plan);
+    if (details.recoveryPlan && changed(details.recoveryPlan) && assessment.disinfection) {
+        delete next.contactEvidence;
+        const timer = assessment.plan.findIndex((step) => step.key === 'incident-contact');
+        if (timer >= 0) next.checked = (next.checked ?? []).slice(0, timer);
+    }
+    const start = next.floodStart as (FloodStart & { recoveryPlan?: unknown }) | undefined;
+    if (start && changed(start.recoveryPlan)) {
+        delete next.floodStart;
+        delete next.contactEvidence;
+        next.checked = (next.checked ?? []).slice(0, 2);
+    }
+    return { next };
+}
+
+/** Saves "Save your salt system details"; a new message can reopen the salt questions (app.js submitSaltObservations). */
+export function saveSaltObservations(problemCase: ProblemCase, values: TypedValues): ProblemCase {
+    const next: ProblemCase = JSON.parse(JSON.stringify(problemCase));
+    const prior = savedSaltReference(next.answers);
+    const reference = saveSaltReference(next.answers, values, prior);
+    const changed = ['brandId', 'controllerId', 'cellId', 'alertId', 'brandText', 'controllerText', 'cellText', 'alertText', 'source'].some(
+        (key) => (prior[key] ?? '') !== (reference[key] ?? ''),
+    );
+    const details = (next.answers.details ??= {});
+    const alertText = (reference.alertText ?? '').trim();
+    const pendingAlert = next.id === 'SALT-ALERT' && (!details.sgFocus || details.sgFocus === 'alert');
+    if (
+        changed &&
+        (pendingAlert || details.sgFocus === 'alert' || details.sgFocus === 'low') &&
+        (details.sgAlert || details.sgState === 'alert' || alertText)
+    ) {
+        details.sgAlert = alertText ? (confirmedSaltAlert(reference)?.route ?? 'unknown') : 'noMessage';
+        if (alertText && details.sgFocus === 'low') details.sgState = 'alert';
+        clearSaltFollowup(next);
+    }
+    return next;
 }
 
 /** Saves the answer to a step's own question, then rebuilds the plan (app.js submitSewagePrerequisite). */

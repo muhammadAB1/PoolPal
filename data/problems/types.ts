@@ -37,6 +37,8 @@ export type ProblemCase = {
     /** Keys of the treatment steps marked complete, in order. */
     checked?: string[];
     prep?: TreatmentPrep | null;
+    /** The saved row in problem_cases, once created. */
+    caseId?: string;
     [field: string]: unknown;
 };
 
@@ -59,6 +61,8 @@ export type EngineTest = {
     method: 'strip' | 'dpd' | 'other';
     hazard: string;
     readings: Partial<Record<'fc' | 'tc' | 'ph' | 'ta' | 'ch' | 'cya' | 'salt', number>>;
+    /** 'no' tells the engine the water has no stabilizer (CYA 0, or a hot tub). */
+    cyaMode?: 'no';
 };
 
 export type EngineContext = EngineSettings & { savedTests: EngineTest[] };
@@ -96,6 +100,51 @@ export type EngineAssessment = {
     planSubtitle?: Bilingual;
     planNotice?: Bilingual;
     [field: string]: unknown;
+};
+
+/** The disinfection rules for an incident (disinfection.js checkDisinfection). */
+export type DisinfectionProtocol = {
+    scope: string;
+    fc: number;
+    minutes: number;
+    phMin?: number;
+    phMax?: number;
+    cyaMin?: number;
+    cyaMax?: number;
+    tempMin?: number;
+    verifyEndPH?: boolean;
+    needsFilter?: boolean;
+};
+
+/** The written cleanup plan saved for a flood or sewage case (recovery-plan.js normalizeRecoveryPlan). */
+export type RecoveryPlan = {
+    scope: string;
+    authority: string;
+    method: 'complete' | 'timed' | 'drain';
+    chlorine?: number;
+    hours?: number;
+    wasteApproved?: boolean;
+    equipmentSafe: boolean;
+};
+
+/** One water check during the 28-hour flood treatment. Temperature is in °F. */
+export type FloodCheck = { at: string; fc: number; ph: number; temp: number; flow: boolean };
+
+/** The running 28-hour flood treatment (flood-care.js startFloodTreatment). */
+export type FloodStart = TypedValues & {
+    contactStart: string;
+    checks: FloodCheck[];
+    flowReview?: { since: string; until?: string };
+};
+
+/** What a flood form returns: the new start, the finished record, or why it was refused. */
+export type FloodResult = {
+    accepted: boolean;
+    error?: string;
+    reset?: boolean;
+    interruption?: { at: string; reason: string };
+    start?: FloodStart;
+    evidence?: TypedValues;
 };
 
 /** What the engine decides after each answer. */

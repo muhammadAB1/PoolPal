@@ -1,3 +1,4 @@
+import InfoModal from '@/components/InfoModal';
 import OptionBar from '@/components/problems/OptionBar';
 import ProblemInputs from '@/components/problems/ProblemInputs';
 import ProblemsHeader from '@/components/problems/ProblemsHeader';
@@ -25,14 +26,17 @@ import { getStepInputs, initialValues } from '@/data/problems/inputs';
 import { optionImages } from '@/data/problems/optionImages';
 import type { FlowStep, ProblemCase, TypedValues } from '@/data/problems/types';
 import { useSavedWaterTests } from '@/hooks/useSavedWaterTests';
+import { useAuth } from '@/providers/AuthProvider';
 import { usePool } from '@/providers/PoolProvider';
 import { useProblems } from '@/providers/ProblemsProvider';
 import { colors } from '@/constants/theme';
 import { Ionicons } from '@expo/vector-icons';
 import { Href, Redirect, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { supabase } from '@/lib/Supabase';
+import { hasPlus } from '@/lib/user';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Text, TouchableOpacity, View } from 'react-native';
+import { BackHandler, Text, TouchableOpacity, View } from 'react-native';
 import { KeyboardAwareScrollView, type KeyboardAwareScrollViewRef } from 'react-native-keyboard-controller';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -53,19 +57,32 @@ export default function ProblemsQuestionsScreen() {
     const router = useRouter();
     const { t, i18n } = useTranslation();
     const { id } = useLocalSearchParams<{ id: string }>();
-    const { pools } = usePool();
+    const { pools, poolId } = usePool();
     const {
         problemCase: finishedCase,
         setProblemCase: setFinishedCase,
+        setOpenCases,
+        setMonthCount,
         answersRequested,
         setAnswersRequested,
     } = useProblems();
     const tests = useSavedWaterTests();
     /** The case this screen last handed to the result screen. */
-    const sentCase = useRef<ProblemCase | null>(null);
+    /** A saved open case reopened from "Your open problems": it starts on its answers list. */
+    const resumed = finishedCase?.id === id && finishedCase.caseId ? finishedCase : null;
+    const sentCase = useRef<ProblemCase | null>(resumed);
     const scrollRef = useRef<KeyboardAwareScrollViewRef>(null);
     /** The answers list went back to the result; close the list when this screen is shown again. */
     const leftForResult = useRef(false);
+
+    // Android's back button goes back one question, like the arrow, instead of closing the screen.
+    useFocusEffect(() => {
+        const listener = BackHandler.addEventListener('hardwareBackPress', () => {
+            handleBack();
+            return true;
+        });
+        return () => listener.remove();
+    });
 
     useFocusEffect(
         useCallback(() => {
@@ -77,13 +94,17 @@ export default function ProblemsQuestionsScreen() {
     );
 
     const isKnownProblem = Object.hasOwn(presentations, id);
-    const context = useMemo(() => buildContext(pools, tests), [pools, tests]);
-    const [problemCase, setProblemCase] = useState<ProblemCase>(() => startCase(id));
+    const { country, plan } = useAuth();
+    const [limitShown, setLimitShown] = useState(false);
+    const context = useMemo(() => buildContext(pools, tests, country), [pools, tests, country]);
+    const [problemCase, setProblemCase] = useState<ProblemCase>(() => resumed ?? startCase(id));
     const [history, setHistory] = useState<ProblemCase[]>([]);
     const [selected, setSelected] = useState<string[]>([]);
     /** Typed fields on screens such as "Where is the pool?" (country, state, local area). */
     const [values, setValues] = useState<TypedValues>({});
-    const [editing, setEditing] = useState<Editing | null>(null);
+    const [editing, setEditing] = useState<Editing | null>(() =>
+        resumed ? { base: resumed, key: null, fromList: true, fromResult: true } : null,
+    );
     /** The case the screen shows: the one being changed, or the current one. */
     const shownCase = editing?.base ?? problemCase;
 
@@ -100,12 +121,28 @@ export default function ProblemsQuestionsScreen() {
         setValues({});
     }, [finishedCase, id, context]);
 
-    // "Change my answers" on the result screen opens the answers list for the finished case.
+    // Requests from the result or treatment screen: the answers list, starting over, or one question of the finished case.
     useEffect(() => {
         if (!answersRequested) return;
-        setAnswersRequested(false);
-        if (finishedCase?.id === id) setEditing({ base: finishedCase, key: null, fromList: true, fromResult: true });
-    }, [answersRequested, setAnswersRequested, finishedCase, id]);
+        setAnswersRequested(null);
+        if (finishedCase?.id !== id) return;
+        if (answersRequested === 'restart') {
+            setHistory([]);
+            setEditing(null);
+            setSelected([]);
+            setValues({});
+            setProblemCase(startCase(id));
+            return;
+        }
+        const opened = answersRequested === 'list' ? null : editStep(finishedCase, answersRequested, context);
+        if (opened?.type === 'question') {
+            setEditing({ base: finishedCase, key: answersRequested, fromList: false, fromResult: true });
+            setSelected(editSelection(finishedCase, answersRequested, context));
+            setValues(initialValues(opened.input, finishedCase, context));
+            return;
+        }
+        setEditing({ base: finishedCase, key: null, fromList: true, fromResult: true });
+    }, [answersRequested, setAnswersRequested, finishedCase, id, context]);
 
     const symptom = useMemo(
         () => (isKnownProblem && history.length === 0 ? symptomKey(problemCase, context) : null),
@@ -119,8 +156,7 @@ export default function ProblemsQuestionsScreen() {
         if (!isKnownProblem) return { type: 'done' };
         const edited = editing?.key ? editStep(editing.base, editing.key, context) : null;
         return edited ?? getStep(problemCase, context);
-    }, [isKnownProblem, editing, problemCase, context]);
-    const images = useMemo(
+    }, [isKnownProblem, editing, problemCase, context]);    const images = useMemo(
         () =>
             step.type === 'question'
                 ? optionImages(id, step.key, step.question.options.map((option) => option.id), shownCase.answers)
@@ -158,6 +194,8 @@ export default function ProblemsQuestionsScreen() {
     /** Back to the current question, with nothing picked yet. */
     function leaveEditing() {
         if (editing?.fromResult) {
+            // A reopened open problem has no question to come back to, so Back leaves for "Your open problems".
+            if (getStep(problemCase, context).type !== 'question') return router.back();
             // Nothing was changed, so the result is still right. The list stays until this screen is shown again.
             leftForResult.current = true;
             router.push('/(problems)/result' as Href);
@@ -260,7 +298,8 @@ export default function ProblemsQuestionsScreen() {
     function handleBack() {
         // From a reopened question, back to the answers list (or the current question for the symptom link).
         if (editing) {
-            if (editing.fromList) setEditing({ ...editing, key: null });
+            // A question opened from the list goes back to the list; the list itself is left like its arrow.
+            if (editing.fromList && editing.key) setEditing({ ...editing, key: null });
             else leaveEditing();
             return;
         }
@@ -302,9 +341,27 @@ export default function ProblemsQuestionsScreen() {
         const nextStep = getStep(next, context);
         if (nextStep.type === 'done') {
             // This screen keeps its answers, so Back from the result returns to the last question.
-            setFinishedCase(next);
-            sentCase.current = next;
+            const caseId = finishedCase?.id === id ? finishedCase.caseId : undefined;
+            const done = { ...next, caseId };
+            setFinishedCase(done);
+            sentCase.current = done;
             router.push('/(problems)/result' as Href);
+            // First finish saves the case; later finishes keep its row.
+            if (!caseId && poolId) {
+                void supabase.from('problem_cases').insert({ pool_id: poolId, problem_id: id, answers: next.answers }).select('id').single()
+                    .then(({ data, error }) => {
+                        // The database refused it: the plan limit was reached (for example from another phone).
+                        if (error?.message.includes('problem_limit')) {
+                            router.back();
+                            setLimitShown(true);
+                            return;
+                        }
+                        if (!data) return;
+                        setMonthCount((count) => count + 1);
+                        setFinishedCase((current) => current && { ...current, caseId: data.id });
+                        setOpenCases((rows) => [{ id: data.id, problem_id: id, answers: next.answers, completed_steps: [], records: {} }, ...rows]);
+                    });
+            }
             return;
         }
         setEditing(null);
@@ -387,6 +444,7 @@ export default function ProblemsQuestionsScreen() {
                                     image={images?.[option.id]}
                                     label={text(option.label, i18n.language)}
                                     selected={selected.includes(option.id)}
+                                    multiple={question.multiple}
                                     onPress={() => toggleOption(option.id)}
                                 />
                             ))}
@@ -459,6 +517,13 @@ export default function ProblemsQuestionsScreen() {
                     </TouchableOpacity>
                 ) : null}
             </View>
+
+            <InfoModal
+                visible={limitShown}
+                title={t('problems_limit_title')}
+                message={t(hasPlus(plan) ? 'problems_limit_plus' : 'problems_limit_free')}
+                onClose={() => setLimitShown(false)}
+            />
         </SafeAreaView>
     );
 }

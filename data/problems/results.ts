@@ -34,6 +34,8 @@ export type ProblemResult =
         safety: boolean;
         /** A current chlorine reading is needed (the sibling's "Test result needed"). */
         needsReading: boolean;
+        /** A saved test shows chlorine is in range: no plan, just Swim Status and verification. */
+        chlorineInRange: boolean;
         clues: Bilingual[];
         alternatives: Bilingual[];
     }
@@ -100,6 +102,7 @@ export function getResult(problemCase: ProblemCase, context: EngineContext): Pro
             status: SWIM_STATUSES.find((status) => status === assessment.status) ?? 'more',
             safety: !!assessment.safety,
             needsReading: !!assessment.chlorineReadingPending && !assessment.safety && !assessment.urgentInterruption,
+            chlorineInRange: !!assessment.chlorineInRange,
             clues: assessment.decidingClues ?? [],
             alternatives: assessment.alternatives ?? [],
         };

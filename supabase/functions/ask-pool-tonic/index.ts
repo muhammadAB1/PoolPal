@@ -291,8 +291,11 @@ ${describeWater(water.success ? water.data : null)}`
           // Plain text streams word by word; the answer comes first, then "---" and the follow-up questions.
           let full = ''
           let sentText = ''
-          for await (const delta of result.textStream) {
-            full += delta
+          // fullStream, not textStream: it also says when a web search starts, so the app can show it.
+          for await (const part of result.fullStream) {
+            if (part.type === 'tool-call') send({ stage: 'search' })
+            if (part.type !== 'text-delta') continue
+            full += part.text
             // Only the answer part, without a "-" that may be the start of the "---" line,
             // or a "([site](url))" link that is still being written.
             const soFar = clean(full.split('\n---')[0].replace(/\n-*$/, '').replace(/\s*\(\[[^)]*\)?$/, ''))

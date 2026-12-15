@@ -1,20 +1,35 @@
+import InfoModal from '@/components/InfoModal';
 import ProblemRow from '@/components/problems/ProblemRow';
 import ProblemsHeader from '@/components/problems/ProblemsHeader';
 import { PROBLEM_CATEGORIES, problemsInCategory } from '@/data/problems/categories';
 import { presentations } from '@/data/problems/engine';
 import { text } from '@/data/problems/flow';
 import { problemImage } from '@/data/problems/optionImages';
+import { hasPlus } from '@/lib/user';
+import { useAuth } from '@/providers/AuthProvider';
+import { useProblems } from '@/providers/ProblemsProvider';
 import { Href, useLocalSearchParams, useRouter } from 'expo-router';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-/** The problems inside one category. Tapping one starts its questions. */
+/** The problems inside one category. Tapping one starts its questions, if the plan allows a new problem. */
 export default function ProblemListScreen() {
     const router = useRouter();
     const { t, i18n } = useTranslation();
     const { group } = useLocalSearchParams<{ group: string }>();
     const category = PROBLEM_CATEGORIES.find((item) => item.id === group);
+    const { plan } = useAuth();
+    const { limitReached, problemCase } = useProblems();
+    const [limitShown, setLimitShown] = useState(false);
+
+    function openProblem(id: string) {
+        // The saved problem already being worked on reopens; it doesn't start a new one.
+        const resuming = problemCase?.id === id && !!problemCase.caseId;
+        if (limitReached && !resuming) return setLimitShown(true);
+        router.push(`/(problems)/questions?id=${id}` as Href);
+    }
 
     return (
         <SafeAreaView style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
@@ -33,12 +48,19 @@ export default function ProblemListScreen() {
                                 key={id}
                                 title={text(presentations[id].title, i18n.language)}
                                 image={problemImage(id)}
-                                onPress={() => router.push(`/(problems)/questions?id=${id}` as Href)}
+                                onPress={() => openProblem(id)}
                             />
                         ))}
                     </View>
                 </View>
             </ScrollView>
+
+            <InfoModal
+                visible={limitShown}
+                title={t('problems_limit_title')}
+                message={t(hasPlus(plan) ? 'problems_limit_plus' : 'problems_limit_free')}
+                onClose={() => setLimitShown(false)}
+            />
         </SafeAreaView>
     );
 }
