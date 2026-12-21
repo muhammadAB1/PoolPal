@@ -4,6 +4,7 @@ import { supabase } from '@/lib/Supabase';
 import { hasPlus } from '@/lib/user';
 import { useAuth } from '@/providers/AuthProvider';
 import { usePool } from '@/providers/PoolProvider';
+import { Href, useRouter } from 'expo-router';
 import { createContext, useContext, useEffect, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
 
 /** A saved problem_cases row that is not resolved yet ("Your open problems"). */
@@ -47,11 +48,18 @@ type ProblemsContextValue = {
     usage: Usage[];
     /** True when the plan allows no new problem right now. */
     limitReached: boolean;
+    /** The read of saved problems: counts and lists are only real when 'ready'. */
+    loadState: 'loading' | 'error' | 'ready';
+    /** Reads the saved problems again (the Try again button). */
+    reload: () => void;
+    /** Opens a saved problem's plan, with the usual questions → result → plan screens behind it. */
+    resume: (row: OpenCase) => void;
 };
 
 const ProblemsContext = createContext<ProblemsContextValue | undefined>(undefined);
 
 export function ProblemsProvider({ children }: { children: ReactNode }) {
+    const router = useRouter();
     const { poolId } = usePool();
     const { plan } = useAuth();
     const [problemCase, setProblemCase] = useState<ProblemCase | null>(null);
@@ -61,6 +69,9 @@ export function ProblemsProvider({ children }: { children: ReactNode }) {
     /** Open problems not in `openCases` (other pools), for the Free limit across the account. */
     const [otherOpen, setOtherOpen] = useState(0);
     const [monthCount, setMonthCount] = useState(0);
+    const [loadState, setLoadState] = useState<'loading' | 'error' | 'ready'>('loading');
+    /** Bumped by Try again to run the read once more. */
+    const [attempt, setAttempt] = useState(0);
 
     // One read per visit to Solve problems: unresolved problems on every pool, plus this month's (for the limits and the resolved list).
     useEffect(() => {
@@ -71,7 +82,12 @@ export function ProblemsProvider({ children }: { children: ReactNode }) {
             .select('id, pool_id, problem_id, answers, completed_steps, records, verification, created_at, completed_at')
             .or(`verification.is.null,verification.neq.resolved,created_at.gte.${start},completed_at.gte.${start}`)
             .order('created_at', { ascending: false })
-            .then(({ data }) => {
+            .then(({ data, error }) => {
+                // A failed read must not look like "no problems": the screens show Try again instead.
+                if (error) {
+                    console.warn('Could not load problem cases:', error.message);
+                    return setLoadState('error');
+                }
                 const rows = data ?? [];
                 const here = (row: (typeof rows)[number]) => row.pool_id === poolId && presentations[row.problem_id];
                 const open = rows.filter((row) => row.verification !== 'resolved');
@@ -84,8 +100,21 @@ export function ProblemsProvider({ children }: { children: ReactNode }) {
                         .sort((a, b) => Date.parse(b.completed_at) - Date.parse(a.completed_at)),
                 );
                 setMonthCount(rows.filter((row) => Date.parse(row.created_at) >= Date.parse(start)).length);
+                setLoadState('ready');
             });
-    }, [poolId]);
+    }, [poolId, attempt]);
+
+    function reload() {
+        setLoadState('loading');
+        setAttempt((count) => count + 1);
+    }
+
+    function resume(row: OpenCase) {
+        setProblemCase({ ...row.records, id: row.problem_id, answers: row.answers, checked: row.completed_steps, caseId: row.id });
+        router.push(`/(problems)/questions?id=${row.problem_id}` as Href);
+        router.push('/(problems)/result' as Href);
+        router.push('/(problems)/treatment' as Href);
+    }
 
     const usage: Usage[] = hasPlus(plan)
         ? [
@@ -112,6 +141,9 @@ export function ProblemsProvider({ children }: { children: ReactNode }) {
                 setMonthCount,
                 usage,
                 limitReached,
+                loadState,
+                reload,
+                resume,
             }}
         >
             {children}

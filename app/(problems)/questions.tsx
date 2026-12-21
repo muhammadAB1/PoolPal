@@ -56,7 +56,7 @@ type Editing = {
 export default function ProblemsQuestionsScreen() {
     const router = useRouter();
     const { t, i18n } = useTranslation();
-    const { id } = useLocalSearchParams<{ id: string }>();
+    const { id, from } = useLocalSearchParams<{ id: string; from?: string }>();
     const { pools, poolId } = usePool();
     const {
         problemCase: finishedCase,
@@ -97,7 +97,7 @@ export default function ProblemsQuestionsScreen() {
     const { country, plan } = useAuth();
     const [limitShown, setLimitShown] = useState(false);
     const context = useMemo(() => buildContext(pools, tests, country), [pools, tests, country]);
-    const [problemCase, setProblemCase] = useState<ProblemCase>(() => resumed ?? startCase(id));
+    const [problemCase, setProblemCase] = useState<ProblemCase>(() => resumed ?? startCase(id, from));
     const [history, setHistory] = useState<ProblemCase[]>([]);
     const [selected, setSelected] = useState<string[]>([]);
     /** Typed fields on screens such as "Where is the pool?" (country, state, local area). */

@@ -235,6 +235,16 @@ function draw(p,kind,waterTint) {
     line([[58,76],[58,94],[112,94],[112,81]],teal,2.5);arrow(112,90,112,79);
     wave(25,63,38,white,2);wave(96,80,39,white,2);return;
   }
+  if(kind==='entryUnsure'){
+    box(0,0,160,108,0,teal);
+    box(12,14,136,80,19,'#34c8c3');
+    box(18,20,124,68,15,aqua);
+    wave(23,36,29,white,3);
+    wave(106,70,31,white,3);
+    dot(80,54,37,'#07525f');
+    text('?',80,55,white,65);
+    return;
+  }
   if(['surfaceFoam','surfaceBubbles','surfaceFilm','surfaceDebris','surfaceUnknown'].includes(kind)){
     box(16,18,128,76,15,sand);box(22,23,116,66,12,aqua,teal);wave(40,57,75,white);
     if(kind==='surfaceFoam')for(let i=0;i<17;i++)dot(56+(i%8)*9,34+Math.floor(i/8)*9,5,white,blue);

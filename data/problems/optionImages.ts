@@ -132,9 +132,9 @@ function photoSet(id: string, key: string, answers: EngineAnswers): Record<strin
     return followupPhotos[key];
 }
 
-function pictureImage(picture: PictureRef): ImageSourcePropType {
+export function pictureImage(picture: PictureRef): ImageSourcePropType {
     if (typeof picture === 'string') return fileImage(`problem-photos/${picture}`);
-    if (picture.src) return fileImage(picture.src.replace(/^\.\//, ''));
+    if (picture.src) return fileImage(picture.src.replace(/^\.?\//, ''));
     if (picture.art) return drawingImage(picture.art);
     return problemImages.unknown;
 }

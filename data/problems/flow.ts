@@ -33,6 +33,7 @@ import {
     saveSaltReference,
     saveWildlifeLocation,
     sharedQuestions,
+    problemEntryAnswers,
     startProblemInterview,
     stripCheckQuestions,
     supplyProblemNeedsDetail,
@@ -111,8 +112,9 @@ export function buildContext(pool: Pool | null, tests: EngineTest[] = [], countr
     );
 }
 
-export function startCase(id: string): ProblemCase {
-    return { id, answers: startProblemInterview(id) };
+/** `from` is the opening screen the problem was picked on, such as `green` (app.js submitVisibleIntake). */
+export function startCase(id: string, from?: string): ProblemCase {
+    return { id, answers: startProblemInterview(id, problemEntryAnswers(from && 'from-' + from, id)) };
 }
 
 /** The question to show now, or `done` when the engine has reached a result. */

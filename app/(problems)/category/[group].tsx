@@ -21,13 +21,15 @@ export default function ProblemListScreen() {
     const { group } = useLocalSearchParams<{ group: string }>();
     const category = PROBLEM_CATEGORIES.find((item) => item.id === group);
     const { plan } = useAuth();
-    const { limitReached, problemCase } = useProblems();
+    const { limitReached, openCases, resume } = useProblems();
+    const openCase = (id: string) => openCases.find((row) => row.problem_id === id);
     const [limitShown, setLimitShown] = useState(false);
 
     function openProblem(id: string) {
-        // The saved problem already being worked on reopens; it doesn't start a new one.
-        const resuming = problemCase?.id === id && !!problemCase.caseId;
-        if (limitReached && !resuming) return setLimitShown(true);
+        // A problem already open on this pool reopens (one open case per problem); a new one needs room in the plan.
+        const saved = openCase(id);
+        if (saved) return resume(saved);
+        if (limitReached) return setLimitShown(true);
         router.push(`/(problems)/questions?id=${id}` as Href);
     }
 
@@ -47,6 +49,7 @@ export default function ProblemListScreen() {
                             <ProblemRow
                                 key={id}
                                 title={text(presentations[id].title, i18n.language)}
+                                subtitle={openCase(id) ? t('problems_resume_check') : undefined}
                                 image={problemImage(id)}
                                 onPress={() => openProblem(id)}
                             />

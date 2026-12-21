@@ -448,6 +448,14 @@ import problemPhotoAlgaeBlackSpots from '../assets/problems/problem-photos/algae
 import problemPhotoAlgaeGreenGrowth from '../assets/problems/problem-photos/algae-green-growth.webp';
 import problemPhotoAlgaeGreenNoPatches from '../assets/problems/problem-photos/algae-green-no-patches.webp';
 import problemPhotoAlgaeMustardDust from '../assets/problems/problem-photos/algae-mustard-dust.webp';
+import problemEntryPhotoClear from '../assets/problems/problem-entry/photo-clear.webp';
+import problemEntryPhotoCloudy from '../assets/problems/problem-entry/photo-cloudy.webp';
+import problemEntryPhotoGreen from '../assets/problems/problem-entry/photo-green.webp';
+import problemEntryPhotoDark from '../assets/problems/problem-entry/photo-dark.webp';
+import problemEntryPhotoBrown from '../assets/problems/problem-entry/photo-brown.webp';
+import problemEntryPhotoViolet from '../assets/problems/problem-entry/photo-violet.webp';
+import problemEntryPhotoFoam from '../assets/problems/problem-entry/photo-foam.webp';
+import problemEntryCloudy from '../assets/problems/problem-entry/cloudy.webp';
 import problemPhotoClearGreen from '../assets/problems/problem-photos/clear-green.webp';
 import problemPhotoCloudyGreenFloatingPollen from '../assets/problems/problem-photos/cloudy-green-floating-pollen.webp';
 import problemPhotoCloudyGreenPinkFilm from '../assets/problems/problem-photos/cloudy-green-pink-film.webp';
@@ -883,6 +891,7 @@ import problemDrawingDoseExtra from '../assets/problems/drawings/doseExtra.webp'
 import problemDrawingDoseMatch from '../assets/problems/drawings/doseMatch.webp';
 import problemDrawingDrainDamage from '../assets/problems/drawings/drainDamage.webp';
 import problemDrawingElectrical from '../assets/problems/drawings/electrical.webp';
+import problemDrawingEntryUnsure from '../assets/problems/drawings/entryUnsure.webp';
 import problemDrawingEquipmentLabel_alert from '../assets/problems/drawings/equipmentLabel-alert.webp';
 import problemDrawingEquipmentLabel_check from '../assets/problems/drawings/equipmentLabel-check.webp';
 import problemDrawingEquipmentLabel_cross from '../assets/problems/drawings/equipmentLabel-cross.webp';
@@ -1733,6 +1742,14 @@ export const learnDiagramImages: Record<string, ImageSourcePropType> = {
  * `unknown` is the question mark shown when an answer has no image file.
  */
 export const problemImages: Record<string, ImageSourcePropType> = {
+    'problem-entry/photo-clear': problemEntryPhotoClear,
+    'problem-entry/photo-cloudy': problemEntryPhotoCloudy,
+    'problem-entry/photo-green': problemEntryPhotoGreen,
+    'problem-entry/photo-dark': problemEntryPhotoDark,
+    'problem-entry/photo-brown': problemEntryPhotoBrown,
+    'problem-entry/photo-violet': problemEntryPhotoViolet,
+    'problem-entry/photo-foam': problemEntryPhotoFoam,
+    'problem-entry/cloudy': problemEntryCloudy,
     'problem-photos/algae-black-spots': problemPhotoAlgaeBlackSpots,
     'problem-photos/algae-green-growth': problemPhotoAlgaeGreenGrowth,
     'problem-photos/algae-green-no-patches': problemPhotoAlgaeGreenNoPatches,
@@ -1935,6 +1952,7 @@ export const problemDrawings: Record<string, ImageSourcePropType> = {
     'doseMatch': problemDrawingDoseMatch,
     'drainDamage': problemDrawingDrainDamage,
     'electrical': problemDrawingElectrical,
+    'entryUnsure': problemDrawingEntryUnsure,
     'equipmentLabel:alert': problemDrawingEquipmentLabel_alert,
     'equipmentLabel:check': problemDrawingEquipmentLabel_check,
     'equipmentLabel:cross': problemDrawingEquipmentLabel_cross,

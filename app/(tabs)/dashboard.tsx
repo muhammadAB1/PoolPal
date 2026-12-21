@@ -276,7 +276,7 @@ export default function DashboardScreen() {
               image={dashboardImages.solveProblems}
               title={t('dashboard_solve_problems_title')}
               description={t('dashboard_solve_problems_desc')}
-              onPress={() => router.push('/(problems)/categories' as Href)}
+              onPress={() => router.push('/(problems)/notice' as Href)}
             />
             <DashboardToolRow
               image={dashboardImages.learn}

@@ -11,7 +11,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const source = path.resolve(root, '../Pool-Tonic-Visible-Pool-Problems/web/public');
+const source = path.resolve(root, '../Pool-Tonic-Visible-Pool-Problems-Full-v191/pool-tonic-web/public');
 const target = path.join(root, 'data/problems/engine');
 
 // What the app needs from the engine, grouped by the sibling file it lives in.
@@ -110,6 +110,8 @@ const exportsByFile = {
     // Option picture mappings (file names only, the app maps them to assets).
     'troubleshooting-art.js': ['troubleshootingChoices', 'poolOverflowArt'],
     'pump-visuals.js': ['pumpQuestionVisuals'],
+    // Opening screens ("What are you noticing in your pool?") and the green-water answer they carry.
+    'problem-entry.js': ['problemEntryAnswers', 'problemEntryScreens', 'unsureEntryChoice'],
     'pump-troubleshooting-art.js': ['troubleshootingVisuals'],
     'white-material-visuals.js': ['whiteMaterialPhotos'],
 };

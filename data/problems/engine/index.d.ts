@@ -36,6 +36,20 @@ export const observationLabels: Record<string, Record<string, Bilingual> | undef
 
 export function assessProblem(id: string, answers: EngineAnswers, context: EngineContext): AssessResult;
 export function startProblemInterview(id: string, answers?: EngineAnswers): EngineAnswers;
+
+/** One row on an opening screen: a problem (`id`), another screen or a category (`route`). */
+export type EntryOption = { label: Bilingual; visual: { src?: string; diagram?: string }; id?: string; route?: string };
+export type EntryScreen = {
+    title: Bilingual;
+    options?: EntryOption[];
+    groups?: { title: Bilingual; options: EntryOption[] }[];
+    unsureVisual?: EntryOption['visual'];
+};
+/** "What are you noticing in your pool?" and its follow-up screens, keyed `start`, `green`, `other`… */
+export const problemEntryScreens: Record<string, EntryScreen>;
+export const unsureEntryChoice: EntryOption;
+/** The answer an opening screen carries into the problem, e.g. green-water clarity ('from-green'). */
+export function problemEntryAnswers(stage: string | undefined, id: string): EngineAnswers;
 export function requiredStepReady(
     assessment: EngineAssessment,
     index: number,

@@ -2,12 +2,16 @@
 // Shared option artwork. The keys mirror the existing answers, never the routing.
 export const pumpOptionVisuals={off:'pump-off.png',prime:'pump-prime.png',fault:'pump-fault.png',running:'pump-running.png',unknown:'pump-unknown.png'};
 const picture=file=>({src:'./pump-visuals/'+file,pump:true});
+const {unknown, ...pumpState}=Object.fromEntries(Object.entries(pumpOptionVisuals).map(([key,file])=>[key,picture(file)]));
+const {off,...runningPumpState}=pumpState;
+const {prime,fault,running}=runningPumpState;
+const equipmentFlow={off,prime,fault,normal:running,unknown};
+
 export const pumpQuestionVisuals={
-  pumpState:Object.fromEntries(Object.entries(pumpOptionVisuals).filter(([key])=>key!=='unknown').map(([key,file])=>[key,picture(file)])),
-  runningPumpState:Object.fromEntries(Object.entries(pumpOptionVisuals).filter(([key])=>!['off','unknown'].includes(key)).map(([key,file])=>[key,picture(file)])),
-  htFlow:{off:picture(pumpOptionVisuals.off),prime:picture(pumpOptionVisuals.prime),fault:picture(pumpOptionVisuals.fault),normal:picture(pumpOptionVisuals.running),unknown:picture(pumpOptionVisuals.unknown)},
-  clPoolFlow:{off:picture(pumpOptionVisuals.off),prime:picture(pumpOptionVisuals.prime),fault:picture(pumpOptionVisuals.fault),normal:picture(pumpOptionVisuals.running),unknown:picture(pumpOptionVisuals.unknown)},
-  lossPump:{normal:picture('pump-normal-cycle.png'),prime:picture(pumpOptionVisuals.prime),fault:picture(pumpOptionVisuals.fault),unknown:picture(pumpOptionVisuals.unknown)},
+  pumpState,runningPumpState,
+  htFlow:equipmentFlow,
+  clPoolFlow:equipmentFlow,
+  lossPump:{normal:picture('pump-normal-cycle.png'),prime,fault,unknown},
 };
 export function pumpPrimeIllustration({lang,escape}){
  const es=lang==='es-ES',code=es?'es':'en',s=(en,sp)=>es?sp:en;

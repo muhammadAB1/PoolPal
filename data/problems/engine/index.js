@@ -55,5 +55,6 @@ export { balanceRetestStep } from './balance-care.js';
 export { metalNames } from './metal-evidence.js';
 export { troubleshootingChoices, poolOverflowArt } from './troubleshooting-art.js';
 export { pumpQuestionVisuals } from './pump-visuals.js';
+export { problemEntryAnswers, problemEntryScreens, unsureEntryChoice } from './problem-entry.js';
 export { troubleshootingVisuals } from './pump-troubleshooting-art.js';
 export { whiteMaterialPhotos } from './white-material-visuals.js';
