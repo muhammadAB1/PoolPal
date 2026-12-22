@@ -1,77 +1,54 @@
+import AnswerProducts from '@/components/ask/AnswerProducts';
 import PoolTonicLogo from '@/components/PoolTonicLogo';
 import { graphics, icons } from '@/constants/images';
 import { colors, shadow } from '@/constants/theme';
+import type { ReadingStatus } from '@/data/readingBands';
 import { usePool } from '@/providers/PoolProvider';
 import { useTestStrips } from '@/providers/TestStripProvider';
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Image, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
-  NO_TREATMENT_NEEDED,
-  TREATMENT_PLAN,
   getReadingsThatNeedTreatment,
+  productIdsForActiveCase,
   statusesForReading,
   stepsForActiveCase,
-  type TreatmentIconKey,
+  type TreatmentAlert,
 } from './_data';
 
-/** Maps a content-only icon key to the actual icon library + glyph. */
-function TreatmentIcon({
-  iconKey,
-  size,
-  color,
-}: {
-  iconKey: TreatmentIconKey;
-  size: number;
-  color: string;
-}) {
-  switch (iconKey) {
-    case 'dropper':
-      return <MaterialCommunityIcons name="eyedropper-variant" size={size} color={color} />;
-    case 'waterDrop':
-      return <Ionicons name="water-outline" size={size} color={color} />;
-    case 'measure':
-      return <MaterialCommunityIcons name="beaker-outline" size={size} color={color} />;
-    case 'wave':
-      return <MaterialCommunityIcons name="waves" size={size} color={color} />;
-    case 'sparkle':
-      return <Ionicons name="sparkles-outline" size={size} color={color} />;
-    case 'pill':
-      return <MaterialCommunityIcons name="pill" size={size} color={color} />;
-    case 'rain':
-      return <Ionicons name="rainy-outline" size={size} color={color} />;
-    case 'trendDown':
-      return <Ionicons name="trending-down-outline" size={size} color={color} />;
-    case 'calculator':
-      return <Ionicons name="calculator-outline" size={size} color={color} />;
-    case 'clock':
-      return <Ionicons name="time-outline" size={size} color={color} />;
-    default:
-      return null;
-  }
+/** "8.4" for pH, "140 ppm" for the rest. Text values (water replacement) stay as they are. */
+function formatValue(alert: TreatmentAlert): string {
+  const isNumber = !Number.isNaN(Number(alert.value));
+  return isNumber && alert.testName !== 'pH' ? `${alert.value} ppm` : alert.value;
 }
 
-/** Treatment Plan screen — currently hardcodes the low pH scenario from `_data.ts`. */
+/** Treatment Plan screen: fix one reading first, with its steps and Shop products. */
 export default function TreatmentPlanScreen() {
   const router = useRouter();
   const { t } = useTranslation();
   const { 'after-reading': afterReading } = useLocalSearchParams<{ 'after-reading'?: string }>();
   const fromReading = afterReading === '1';
-  const plan = TREATMENT_PLAN;
 
   const { latestReading, readingStatus, selections, selectedBrand } = useTestStrips();
   const { pools } = usePool();
-  const statuses = statusesForReading(
-    latestReading,
-    readingStatus,
-    selectedBrand,
-    selections,
-    pools,
-  );
+  const statuses = statusesForReading(latestReading, readingStatus, selectedBrand, selections, pools);
   const alerts = getReadingsThatNeedTreatment(latestReading, statuses);
   const steps = stepsForActiveCase(alerts);
+  const productIds = productIdsForActiveCase(alerts);
+
+  // The first alert is the one to fix now; the rest wait for it.
+  const [active, ...later] = alerts;
+
+  /** "High", "Very Low"… Nothing when the reading has no status (e.g. water replacement). */
+  function statusLabel(testName: string): string | null {
+    const status: ReadingStatus | undefined = statuses[testName];
+    return status && status !== 'ideal' ? t(`water_results_status_${status}`) : null;
+  }
+
+  const activeStatus = active ? statuses[active.testName] : undefined;
+  const activeIsLow = activeStatus === 'low' || activeStatus === 'very_low';
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.surface.bg }} edges={['top', 'left', 'right']}>
@@ -87,173 +64,125 @@ export default function TreatmentPlanScreen() {
 
         <PoolTonicLogo width={152} height={43} />
 
-        <TouchableOpacity
-          className="w-9 h-9 rounded-full bg-surface-white border border-border-default items-center justify-center"
-          activeOpacity={0.7}
-        >
-          <Ionicons name="help-circle-outline" size={20} color={colors.brand.navy} />
-        </TouchableOpacity>
+        {/* Same width as the back button, so the logo stays centered. */}
+        <View className="w-10" />
       </View>
 
-      {alerts.length === 0 ? (
+      {!active ? (
         <View className="flex-1 items-center px-8 pt-10">
           <Image source={graphics.checklistSuccess} className="w-36 h-36" resizeMode="contain" />
           <Text className="text-h1 font-jakarta-extrabold text-brand-navy text-center mt-3">
-            {NO_TREATMENT_NEEDED.title}
+            {t('treatment_plan_safe_title')}
           </Text>
           <Text className="text-body font-jakarta text-sub text-center mt-2 leading-relaxed">
-            {NO_TREATMENT_NEEDED.body}
+            {t('treatment_plan_safe_body')}
           </Text>
 
           <View className="card--success flex-row items-center gap-2.5 px-4 py-3 mt-6 self-stretch">
             <Ionicons name="checkmark-circle" size={16} color={colors.status.successText} />
             <Text className="flex-1 text-small font-jakarta-bold text-success-text">
-              {NO_TREATMENT_NEEDED.tip}
+              {t('treatment_plan_safe_tip')}
             </Text>
           </View>
         </View>
       ) : (
         <ScrollView contentContainerStyle={{ paddingBottom: 130 }} showsVerticalScrollIndicator={false}>
           <View className="px-5 pt-3">
-            <Text className="text-h1 font-jakarta-extrabold text-brand-navy">{plan.title}</Text>
-            <Text className="text-body font-jakarta text-sub mt-1">{plan.subtitle}</Text>
+            <Text className="text-h1 font-jakarta-extrabold text-brand-navy" accessibilityRole="header">
+              {t('treatment_plan_title')}
+            </Text>
+            <Text className="text-body font-jakarta text-sub mt-1">
+              {later.length > 0
+                ? t('treatment_plan_subtitle_more', { test: active.testName, count: later.length })
+                : t('treatment_plan_subtitle', { test: active.testName })}
+            </Text>
 
-            {/* Alerts — one card per reading that needs treatment */}
-            <View className="gap-3 mt-4">
-              {alerts.map((alert) => (
-                <View
-                  key={alert.testName}
-                  className={`${alert.actionable ? 'card--error' : 'card--warning'} flex-row items-start gap-3 p-4`}
-                >
-                  <View
-                    className={`w-11 h-11 rounded-full items-center justify-center ${
-                      alert.actionable ? 'bg-error' : 'bg-warning'
-                    }`}
-                  >
-                    <Ionicons
-                      name={alert.actionable ? 'alert-circle' : 'time-outline'}
-                      size={20}
-                      color={colors.surface.white}
-                    />
+            {/* The reading to fix now */}
+            <View className="treatment-focus" style={shadow.elevated}>
+              <View className="flex-row items-start gap-3">
+                <Text className="treatment-focus__reading flex-1">
+                  {active.testName} <Text className="treatment-focus__value">{formatValue(active)}</Text>
+                </Text>
+                {statusLabel(active.testName) ? (
+                  <View className="treatment-focus__pill">
+                    <Ionicons name={activeIsLow ? 'arrow-down' : 'arrow-up'} size={13} color={colors.brand.navy} />
+                    <Text className="treatment-focus__pill-label">{statusLabel(active.testName)}</Text>
                   </View>
-                  <View className="flex-1">
-                    <Text className="text-body-lg font-jakarta-bold text-brand-navy">
-                      {alert.testName} — {alert.value}
-                      {alert.testName !== 'pH' && !Number.isNaN(Number(alert.value)) ? 'ppm' : ''}
-                    </Text>
-                    <Text className="text-small font-jakarta text-sub mt-1 leading-relaxed">
-                      {alert.message}
-                    </Text>
-                  </View>
-                </View>
-              ))}
+                ) : null}
+              </View>
+              <Text className="treatment-focus__message">{active.message}</Text>
             </View>
 
-            {/* What to do — steps for the active treatment only */}
-            <Text className="text-h3 font-jakarta-extrabold text-brand-navy mt-6">
-              {plan.stepsSectionTitle}
-            </Text>
-            <View className="gap-3 mt-3">
-              {steps.map((step) => (
-                <View key={step.id} className="card flex-row items-start gap-3 p-4" style={shadow.card}>
-                  <View className="w-9 h-9 rounded-full bg-surface-soft-aqua items-center justify-center">
-                    <TreatmentIcon iconKey={step.icon} size={16} color={colors.brand.blue} />
-                  </View>
-                  <View className="flex-1">
-                    <Text className="text-body font-jakarta-bold text-brand-navy">{step.title}</Text>
-                    {step.body ? (
-                      <Text className="text-small font-jakarta text-sub mt-0.5 leading-relaxed">
-                        {step.body}
-                      </Text>
-                    ) : null}
-                    {step.substeps?.map((item) => (
-                      <Text
-                        key={item}
-                        className="text-small font-jakarta text-sub mt-1 leading-relaxed"
+            {/* Readings that wait until this one is fixed */}
+            {later.length > 0 ? (
+              <>
+                <Text className="text-h3 font-jakarta-extrabold text-brand-navy mt-7" accessibilityRole="header">
+                  {t('treatment_plan_up_next_title')}
+                </Text>
+                <Text className="text-body font-jakarta text-sub mt-1">
+                  {t('treatment_plan_up_next_body', { test: active.testName })}
+                </Text>
+                <View className="treatment-later" style={shadow.card}>
+                  {later.map((alert, index) => {
+                    const status = statusLabel(alert.testName);
+                    return (
+                      <View
+                        key={alert.caseId}
+                        className={`treatment-later__row ${index > 0 ? 'border-t border-border-default' : ''}`}
                       >
-                        • {item}
-                      </Text>
-                    ))}
-                  </View>
+                        <Ionicons name="time-outline" size={18} color={colors.text.sub} />
+                        <Text className="treatment-later__name">{alert.testName}</Text>
+                        <Text className="treatment-later__value">
+                          {status ? `${formatValue(alert)} · ${status}` : formatValue(alert)}
+                        </Text>
+                      </View>
+                    );
+                  })}
                 </View>
-              ))}
-            </View>
+              </>
+            ) : null}
 
-            {/* Recommended products */}
-            <Text className="text-h3 font-jakarta-extrabold text-brand-navy mt-6">
-              {plan.productsSectionTitle}
+            {/* What to do: numbered steps on one line */}
+            <Text className="text-h3 font-jakarta-extrabold text-brand-navy mt-7" accessibilityRole="header">
+              {t('treatment_plan_steps_title')}
             </Text>
-            <View className="flex-row gap-3 mt-3">
-              {plan.products.map((product) => (
-                <View key={product.id} className="card flex-1 items-center p-3" style={shadow.card}>
-                  <View
-                    className="w-16 h-16 rounded-2xl items-center justify-center"
-                    style={{ backgroundColor: product.accentColor }}
-                  >
-                    <Text
-                      className="text-tiny font-jakarta-extrabold text-surface-white text-center px-1"
-                      numberOfLines={2}
-                    >
-                      {product.badgeLabel}
-                    </Text>
-                  </View>
-                  <Text
-                    className="text-tiny font-jakarta-bold text-brand-navy text-center mt-2"
-                    numberOfLines={2}
-                  >
-                    {product.name}
-                  </Text>
-                </View>
-              ))}
-            </View>
-            <Text className="text-tiny font-jakarta text-faint mt-2.5">{plan.productsFootnote}</Text>
+            {steps.length === 0 ? (
+              <Text className="text-body font-jakarta text-sub mt-2">{t('treatment_plan_no_steps')}</Text>
+            ) : (
+              <View className="mt-3">
+                {steps.map((step, index) => {
+                  const first = index === 0;
+                  const last = index === steps.length - 1;
+                  return (
+                    <View key={step.id} className="flex-row gap-3">
+                      <View className="items-center w-8">
+                        <View className={`treatment-step__dot ${first ? 'treatment-step__dot--first' : ''}`}>
+                          <Text className={`treatment-step__number ${first ? 'treatment-step__number--first' : ''}`}>
+                            {index + 1}
+                          </Text>
+                        </View>
+                        {last ? null : <View className="treatment-step__line" />}
+                      </View>
 
-            {/* Common causes */}
-            <Text className="text-h3 font-jakarta-extrabold text-brand-navy mt-6">
-              {plan.causesSectionTitle}
-            </Text>
-          </View>
-
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={{ paddingHorizontal: 20, gap: 12, marginTop: 12 }}
-          >
-            {plan.causes.map((cause) => (
-              <View key={cause.id} className="card items-center p-3" style={[shadow.card, { width: 96 }]}>
-                <View className="w-10 h-10 rounded-full bg-surface-soft-aqua items-center justify-center">
-                  <TreatmentIcon iconKey={cause.icon} size={16} color={colors.brand.blue} />
-                </View>
-                <Text
-                  className="text-tiny font-jakarta-bold text-charcoal text-center mt-2"
-                  numberOfLines={2}
-                >
-                  {cause.label}
-                </Text>
+                      <View className={`flex-1 pt-1 gap-1 ${last ? '' : 'pb-5'}`}>
+                        <Text className="treatment-step__title">{step.title}</Text>
+                        {step.body ? <Text className="treatment-step__body">{step.body}</Text> : null}
+                        {step.substeps?.map((item) => (
+                          <View key={item} className="flex-row items-start gap-2.5">
+                            <View className="treatment-step__bullet" />
+                            <Text className="treatment-step__body flex-1">{item}</Text>
+                          </View>
+                        ))}
+                      </View>
+                    </View>
+                  );
+                })}
               </View>
-            ))}
-          </ScrollView>
+            )}
 
-          <View className="px-5">
-            {/* Dosage reference */}
-            <View className="card flex-row items-start gap-3 p-4 mt-4" style={shadow.card}>
-              <View className="w-10 h-10 rounded-full bg-surface-soft-aqua items-center justify-center">
-                <TreatmentIcon iconKey={plan.dosage.icon} size={18} color={colors.brand.blue} />
-              </View>
-              <View className="flex-1">
-                <Text className="text-body font-jakarta-bold text-brand-navy">{plan.dosage.title}</Text>
-                <Text className="text-small font-jakarta text-sub mt-1 leading-relaxed">
-                  {plan.dosage.body}
-                </Text>
-              </View>
-            </View>
-
-            {/* Retest note */}
-            <View className="card--success flex-row items-center gap-2.5 px-4 py-3 mt-3">
-              <Ionicons name="time-outline" size={16} color={colors.status.successText} />
-              <Text className="flex-1 text-small font-jakarta-bold text-success-text">
-                {plan.retestNote}
-              </Text>
+            {/* Shop products for this reading */}
+            <View className="mt-3">
+              <AnswerProducts productIds={productIds} title={t('treatment_plan_products_title')} />
             </View>
           </View>
         </ScrollView>
@@ -270,11 +199,6 @@ export default function TreatmentPlanScreen() {
             {fromReading ? t('go_to_dashboard') : t('complete_treatment')}
           </Text>
         </TouchableOpacity>
-        {/* <TouchableOpacity className="items-center mt-3" activeOpacity={0.7}>
-          <Text className="text-small font-jakarta-bold text-brand-blue">
-            {plan.footer.secondaryLabel} ›
-          </Text>
-        </TouchableOpacity> */}
       </View>
     </SafeAreaView>
   );

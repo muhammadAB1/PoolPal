@@ -10,13 +10,15 @@ import { Text, TouchableOpacity, View } from 'react-native';
 type AnswerProductsProps = {
   /** Shop product ids PoolTonic picked for this answer. */
   productIds: string[];
+  /** Card heading. Defaults to "Products that can help". */
+  title?: string;
 };
 
 /**
  * "Products that can help" under a PoolTonic answer: the shop products that fit what the answer says.
- * Tapping one opens it in the Shop.
+ * Also used on the reading Treatment Plan. Tapping one opens it in the Shop.
  */
-export default function AnswerProducts({ productIds }: AnswerProductsProps) {
+export default function AnswerProducts({ productIds, title }: AnswerProductsProps) {
   const { t } = useTranslation();
   const router = useRouter();
 
@@ -29,7 +31,7 @@ export default function AnswerProducts({ productIds }: AnswerProductsProps) {
       <View className="ask-products__header">
         <Ionicons name="bag-handle-outline" size={18} color={colors.brand.blueDark} />
         <Text className="ask-products__title" accessibilityRole="header">
-          {t('ask.productsTitle')}
+          {title ?? t('ask.productsTitle')}
         </Text>
       </View>
 

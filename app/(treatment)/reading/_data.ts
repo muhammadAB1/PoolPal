@@ -1,11 +1,12 @@
 /**
- * Hardcoded content for the Treatment Plan screen (low pH scenario).
+ * Treatment Plan logic and content for `plan.tsx`.
  *
- * Every visible string on `plan.tsx` lives here as plain text — not i18n
- * keys — so this object can later be swapped for content fetched from the
- * database without touching the screen. Icon keys and colors are plain
- * strings/hex values for the same reason; `plan.tsx` maps `TreatmentIconKey`
- * to the actual icon library.
+ * 1. `getReadingsThatNeedTreatment` picks which reading to fix first.
+ * 2. `stepsForActiveCase` gives the "What to do" steps for that reading.
+ * 3. `productIdsForActiveCase` gives the Shop products for that reading.
+ *
+ * Step text is plain English (not i18n keys) so it can later come from the
+ * database without touching the screen.
  */
 
 import {
@@ -13,6 +14,7 @@ import {
     getReadingStatus,
     type ReadingStatus,
 } from '@/data/readingBands';
+import { PRODUCTS } from '@/data/shop';
 import { resolvePads } from '@/data/testStripBrands';
 import type { Pool } from '@/lib/types';
 import { LatestReading } from '@/providers/TestStripProvider';
@@ -38,155 +40,6 @@ export type TreatmentStep = {
     body?: string;
     /** Bullet lines under the body. */
     substeps?: string[];
-};
-
-export type TreatmentProduct = {
-    id: string;
-    badgeLabel: string;
-    /** Hex color used for the product's icon badge. */
-    accentColor: string;
-    name: string;
-};
-
-export type TreatmentCause = {
-    id: string;
-    icon: TreatmentIconKey;
-    label: string;
-};
-
-export type TreatmentPlanContent = {
-    brandLabel: string;
-    title: string;
-    subtitle: string;
-    stepsSectionTitle: string;
-    steps: TreatmentStep[];
-    alternative: {
-        icon: TreatmentIconKey;
-        title: string;
-        body: string;
-    };
-    productsSectionTitle: string;
-    products: TreatmentProduct[];
-    productsFootnote: string;
-    causesSectionTitle: string;
-    causes: TreatmentCause[];
-    dosage: {
-        icon: TreatmentIconKey;
-        title: string;
-        body: string;
-    };
-    retestNote: string;
-    footer: {
-        primaryLabel: string;
-        secondaryLabel: string;
-    };
-};
-
-export type NoTreatmentContent = {
-    title: string;
-    body: string;
-    tip: string;
-    footer: {
-        primaryLabel: string;
-    };
-};
-
-/** Shown on the Treatment Plan screen when no reading currently needs treatment. */
-export const NO_TREATMENT_NEEDED: NoTreatmentContent = {
-    title: 'Your pool is safe!',
-    body: 'All your tested levels are within their ideal ranges. No treatment is needed right now.',
-    tip: 'Keep testing regularly so you can catch changes early.',
-    footer: {
-        primaryLabel: 'Back to Readings',
-    },
-};
-
-/** Low pH treatment plan — the only scenario built so far. */
-export const TREATMENT_PLAN: TreatmentPlanContent = {
-    brandLabel: 'PoolTonic',
-    title: 'Treatment Plan',
-    subtitle: "Here's how to fix low pH safely.",
-
-    stepsSectionTitle: 'What to do',
-    steps: [
-        {
-            id: 'retest-ph',
-            number: 1,
-            icon: 'dropper',
-            title: 'Retest pH',
-            body: 'For best results, confirm with a liquid pH test or calibrated digital meter.',
-        },
-        {
-            id: 'test-alkalinity',
-            number: 2,
-            icon: 'waterDrop',
-            title: 'Test total alkalinity',
-            body: 'Find out whether alkalinity is also low.',
-        },
-        {
-            id: 'raise-alkalinity',
-            number: 3,
-            icon: 'measure',
-            title: 'If alkalinity is below 80 ppm',
-            body: 'Raise alkalinity first with sodium bicarbonate or Alkalinity Increaser.',
-        },
-        {
-            id: 'raise-ph',
-            number: 4,
-            icon: 'wave',
-            title: 'If pH is still low',
-            body: 'Circulate, retest, then raise pH with sodium carbonate (pH Up). Start with only part of the label dose.',
-        },
-    ],
-
-    alternative: {
-        icon: 'sparkle',
-        title: 'If alkalinity is already normal or high',
-        body: 'Try aerating the water first using spa jets, return jets pointed upward, fountains, or waterfalls. Aeration raises pH without materially raising alkalinity.',
-    },
-
-    productsSectionTitle: 'Recommended products',
-    products: [
-        {
-            id: 'hth-ph-up',
-            badgeLabel: 'pH+',
-            accentColor: '#F6B84B',
-            name: 'HTH Pool Care pH Up',
-        },
-        {
-            id: 'clorox-ph-up',
-            badgeLabel: 'pH Up',
-            accentColor: '#F6B84B',
-            name: 'Clorox Pool&Spa pH Up',
-        },
-        {
-            id: 'alkalinity-increaser',
-            badgeLabel: 'ALKALINITY INCREASER',
-            accentColor: '#5ED6D1',
-            name: 'HTH or Clorox Alkalinity Increaser',
-        },
-    ],
-    productsFootnote: 'Plain sodium bicarbonate can also raise alkalinity when dosed correctly.',
-
-    causesSectionTitle: 'Common causes',
-    causes: [
-        { id: 'acid-overdose', icon: 'dropper', label: 'Acid overdose' },
-        { id: 'trichlor-tablets', icon: 'pill', label: 'Frequent trichlor tablet use' },
-        { id: 'acidic-rainfall', icon: 'rain', label: 'Acidic rainfall' },
-        { id: 'low-alkalinity', icon: 'trendDown', label: 'Low alkalinity' },
-    ],
-
-    dosage: {
-        icon: 'calculator',
-        title: 'Useful dosage reference',
-        body: 'Approx. 1.4 lb of pure sodium bicarbonate per 10,000 gallons raises total alkalinity by about 10 ppm. Product labels override this estimate.',
-    },
-    retestNote: 'Retest after at least 4–6 hours of circulation, or according to the product label.',
-
-    footer: {
-        primaryLabel: 'Treatment Completed',
-        secondaryLabel: 'Use dosage calculator',
-    },
 };
 
 /** A reading that needs treatment, with the card message the priority rule decided on. */
@@ -1085,6 +938,48 @@ export function stepsForActiveCase(alerts: TreatmentAlert[]): TreatmentStep[] {
     }
 
     return TREATMENT_STEPS[active.caseId];
+}
+
+/**
+ * The Shop "Scenario" (see data/shopItems.ts) whose products fix each case.
+ * null = no product to buy: the steps say to stop or wait instead.
+ */
+const CASE_SHOP_SCENARIO: Record<TreatmentCaseId, string | null> = {
+    fc_very_high: null, // Steps: stop adding chlorine and let it drop naturally.
+    fc_low: 'Low free chlorine (FC) — rapid correction',
+    bromine_low: 'Low bromine (bromine spa)',
+    cc_high: 'High combined chlorine (CC) / total chlorine',
+    ph_low: 'Low pH',
+    ph_mild_low: 'Low pH',
+    ph_high: 'High pH',
+    ph_mild_high: 'High pH',
+    alk_low: 'Low total alkalinity (TA)',
+    alk_high: 'High total alkalinity (TA)',
+    alk_very_high: 'High total alkalinity (TA)',
+    cya_low: 'Low cyanuric acid (CYA stabilizer)',
+    cya_mid: 'High cyanuric acid (CYA / stabilizer)',
+    cya_very_high: 'High cyanuric acid (CYA / stabilizer)',
+    salt_low: 'Low salt (salt chlorine generator)',
+    salt_high: 'High salt (salt chlorine generator)',
+    salt_very_high: 'High salt (salt chlorine generator)',
+    copper: 'Iron or copper / metal stains',
+    iron: 'Iron or copper / metal stains',
+    calcium_low: 'Low calcium hardness (CH)',
+    calcium_high: 'High total hardness / high calcium hardness',
+    phosphate: 'High phosphate',
+    // Same tools as high CYA: a full test kit to confirm, and a pump to drain.
+    water_replacement: 'High cyanuric acid (CYA / stabilizer)',
+};
+
+/** Up to 3 Shop products for the reading being fixed now, in the Shop's order. */
+export function productIdsForActiveCase(alerts: TreatmentAlert[]): string[] {
+    const active = alerts[0];
+    const scenario = active ? CASE_SHOP_SCENARIO[active.caseId] : null;
+    if (!scenario) return [];
+
+    return PRODUCTS.filter((product) => product.scenarios.includes(scenario))
+        .slice(0, 3)
+        .map((product) => product.id);
 }
 
 const CASE_DISPLAY_ORDER: TreatmentCaseId[] = [

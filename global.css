@@ -651,6 +651,86 @@
     @apply text-[12.5px] leading-[17px] font-jakarta-bold text-[#285C66];
   }
 
+  /* ─── Treatment plan (after a reading) ───────────────────────────────── */
+  /* The reading to fix now: the one navy surface on the screen. */
+
+  .treatment-focus {
+    @apply mt-4 rounded-[20px] bg-brand-navy px-4 py-4;
+  }
+
+  .treatment-focus__reading {
+    @apply text-h2 font-jakarta-extrabold text-surface-white;
+  }
+
+  .treatment-focus__value {
+    @apply text-h2 font-jakarta-extrabold text-brand-aqua;
+  }
+
+  .treatment-focus__pill {
+    @apply min-h-7 flex-row items-center gap-1 rounded-full bg-brand-aqua px-2.5;
+  }
+
+  .treatment-focus__pill-label {
+    @apply text-label font-jakarta-extrabold text-brand-navy;
+  }
+
+  .treatment-focus__message {
+    @apply mt-2.5 text-body-lg font-jakarta text-[#D7EEF3];
+  }
+
+  /* "What to do": numbered steps on one vertical line. Step 1 is filled. */
+
+  .treatment-step__dot {
+    @apply h-8 w-8 items-center justify-center rounded-full border border-brand-aqua bg-surface-white;
+  }
+
+  .treatment-step__dot--first {
+    @apply border-brand-navy bg-brand-navy;
+  }
+
+  .treatment-step__number {
+    @apply text-small font-jakarta-extrabold text-brand-navy;
+  }
+
+  .treatment-step__number--first {
+    @apply text-surface-white;
+  }
+
+  .treatment-step__line {
+    @apply my-1 w-0.5 flex-1 rounded-full bg-border-default;
+  }
+
+  .treatment-step__title {
+    @apply text-body-lg font-jakarta-bold text-brand-navy;
+  }
+
+  .treatment-step__body {
+    @apply text-body font-jakarta text-sub;
+  }
+
+  .treatment-step__bullet {
+    @apply mt-2 h-1.5 w-1.5 rounded-full bg-brand-blue-dark;
+  }
+
+  /* "Up next": the readings that wait, one hairline row each. */
+
+  .treatment-later {
+    @apply mt-3 rounded-2xl border border-border-default bg-surface-white px-4;
+  }
+
+  .treatment-later__row {
+    @apply min-h-12 flex-row items-center gap-3 py-3;
+  }
+
+  .treatment-later__name {
+    @apply flex-1 text-body font-jakarta-bold text-charcoal;
+  }
+
+  /* Shrinks and wraps so a long value (water replacement) never pushes the row off screen. */
+  .treatment-later__value {
+    @apply shrink text-right text-body font-jakarta text-sub;
+  }
+
   /* ─── Dose calculator (treatment steps) ──────────────────────────────── */
   /* A soft panel inside the step card: no border, so it never reads as a card in a card. */
 
