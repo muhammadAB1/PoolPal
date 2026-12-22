@@ -77,7 +77,14 @@ export type TreatmentCaseId =
     | 'ph_mild_low'
     | 'ph_mild_high'
     | 'phosphate'
-    | 'water_replacement';
+    | 'water_replacement'
+    // No product needed: stop adding, wait or check another reading.
+    | 'fc_high'
+    | 'bromine_high'
+    | 'salt_mild_high'
+    | 'hardness_high'
+    | 'hardness_low'
+    | 'tc_off';
 
 type TreatmentCase = {
     id: TreatmentCaseId;
@@ -789,6 +796,62 @@ export const TREATMENT_STEPS: Record<TreatmentCaseId, TreatmentStep[]> = {
             title: 'Generate a completely new treatment plan.',
         },
     ],
+
+    // ─── No product needed: one step each ─────────────────────────────────
+    fc_high: [
+        {
+            id: 'stop-chlorine',
+            number: 1,
+            icon: 'pill',
+            title: 'Stop adding chlorine',
+            body: 'No product needed. Pause tablets or liquid chlorine, or lower your salt cell output. It drops on its own; retest in a day.',
+        },
+    ],
+    bromine_high: [
+        {
+            id: 'stop-bromine',
+            number: 1,
+            icon: 'pill',
+            title: 'Stop adding bromine',
+            body: 'No product needed. Take extra tablets out of the floater or feeder, keep the water circulating, and wait to swim until it drops. Retest in a day.',
+        },
+    ],
+    salt_mild_high: [
+        {
+            id: 'stop-salt',
+            number: 1,
+            icon: 'wave',
+            title: 'Stop adding salt',
+            body: 'No product needed. Salt drops slowly as water splashes out and you top up with fresh water. Retest in a week.',
+        },
+    ],
+    hardness_high: [
+        {
+            id: 'check-calcium',
+            number: 1,
+            icon: 'dropper',
+            title: 'Check calcium hardness',
+            body: 'No product needed right now. If calcium hardness is high too, follow its plan. Very high hardness only comes down by replacing some water.',
+        },
+    ],
+    hardness_low: [
+        {
+            id: 'check-calcium',
+            number: 1,
+            icon: 'dropper',
+            title: 'Check calcium hardness',
+            body: 'Test calcium hardness before adding anything. Raise calcium only if that reading is low too.',
+        },
+    ],
+    tc_off: [
+        {
+            id: 'follow-chlorine',
+            number: 1,
+            icon: 'dropper',
+            title: 'Follow your chlorine results',
+            body: 'No product needed. Total chlorine is free plus combined chlorine. Fix those readings and total chlorine follows.',
+        },
+    ],
 };
 
 /** High pH above 8 with high alkalinity. One acid treatment lowers both. */
@@ -969,6 +1032,12 @@ const CASE_SHOP_SCENARIO: Record<TreatmentCaseId, string | null> = {
     phosphate: 'High phosphate',
     // Same tools as high CYA: a full test kit to confirm, and a pump to drain.
     water_replacement: 'High cyanuric acid (CYA / stabilizer)',
+    fc_high: null,
+    bromine_high: null,
+    salt_mild_high: null,
+    hardness_high: null,
+    hardness_low: null,
+    tc_off: null,
 };
 
 /** Up to 3 Shop products for the reading being fixed now, in the Shop's order. */
@@ -984,6 +1053,7 @@ export function productIdsForActiveCase(alerts: TreatmentAlert[]): string[] {
 
 const CASE_DISPLAY_ORDER: TreatmentCaseId[] = [
     'fc_very_high',
+    'bromine_high',
     'copper',
     'iron',
     'ph_low',
@@ -1006,10 +1076,17 @@ const CASE_DISPLAY_ORDER: TreatmentCaseId[] = [
     'salt_low',
     'phosphate',
     'water_replacement',
+    'fc_high',
+    'salt_mild_high',
+    'hardness_high',
+    'hardness_low',
+    'tc_off',
 ];
 
 function pickFirstCase(ids: Set<TreatmentCaseId>): TreatmentCaseId | null {
     if (ids.has('fc_very_high')) return 'fc_very_high';
+    // Very high bromine is "Do not swim", like very high chlorine.
+    if (ids.has('bromine_high')) return 'bromine_high';
 
     if (ids.has('copper')) return 'copper';
     if (ids.has('iron')) return 'iron';
@@ -1051,6 +1128,13 @@ function pickFirstCase(ids: Set<TreatmentCaseId>): TreatmentCaseId | null {
     if (ids.has('salt_low')) return 'salt_low';
 
     if (ids.has('phosphate')) return 'phosphate';
+
+    // No product needed: only once nothing above is off.
+    if (ids.has('fc_high')) return 'fc_high';
+    if (ids.has('salt_mild_high')) return 'salt_mild_high';
+    if (ids.has('hardness_high')) return 'hardness_high';
+    if (ids.has('hardness_low')) return 'hardness_low';
+    if (ids.has('tc_off')) return 'tc_off';
 
     return null;
 }
@@ -1119,6 +1203,8 @@ export function getReadingsThatNeedTreatment(
     const iron = readings?.selections['Iron'];
     const calcium = readings?.selections['Calcium Hardness'];
     const phosphate = readings?.selections['Phosphate'];
+    const totalHardness = readings?.selections['Total Hardness'];
+    const totalChlorine = readings?.selections['Total Chlorine'];
     const alkStatus = statuses['Total Alkalinity'] ?? null;
     const inBand = (testName: string, bands: ReadingStatus[]) => {
         const status = statuses?.[testName];
@@ -1314,6 +1400,60 @@ export function getReadingsThatNeedTreatment(
             testName: 'Phosphate',
             value: phosphate,
             treatMessage: 'Phosphate is high. Bring it back into range, then retest.',
+        });
+    }
+
+    // ─── No product needed ────────────────────────────────────────────────
+    // 10+ ppm is fc_very_high above, so this is only the 4–10 ppm range.
+    if (freeChlorine && inBand('Free Chlorine', ['high', 'very_high']) && Number(freeChlorine) < 10) {
+        cases.push({
+            id: 'fc_high',
+            testName: 'Free Chlorine',
+            value: freeChlorine,
+            treatMessage: 'Free chlorine is high. No product needed — stop adding chlorine and retest in a day.',
+        });
+    }
+    if (bromine && inBand('Bromine', ['high', 'very_high'])) {
+        cases.push({
+            id: 'bromine_high',
+            testName: 'Bromine',
+            value: bromine,
+            treatMessage: inBand('Bromine', ['very_high'])
+                ? 'Bromine is very high. Do not swim. Stop adding bromine and retest in a day.'
+                : 'Bromine is high. Stop adding bromine and wait to swim until it drops.',
+        });
+    }
+    // 4,501+ ppm is salt_high / salt_very_high above.
+    if (salt && inBand('Salt', ['high', 'very_high']) && Number(salt) < 4501) {
+        cases.push({
+            id: 'salt_mild_high',
+            testName: 'Salt',
+            value: salt,
+            treatMessage: 'Salt is slightly high. No product needed — stop adding salt and retest in a week.',
+        });
+    }
+    if (totalHardness && inBand('Total Hardness', ['high', 'very_high'])) {
+        cases.push({
+            id: 'hardness_high',
+            testName: 'Total Hardness',
+            value: totalHardness,
+            treatMessage: 'Total hardness is high. No product needed right now — check calcium hardness first.',
+        });
+    }
+    if (totalHardness && inBand('Total Hardness', ['low', 'very_low'])) {
+        cases.push({
+            id: 'hardness_low',
+            testName: 'Total Hardness',
+            value: totalHardness,
+            treatMessage: 'Total hardness is low. Check calcium hardness before adding anything.',
+        });
+    }
+    if (totalChlorine && inBand('Total Chlorine', ['low', 'very_low', 'high', 'very_high'])) {
+        cases.push({
+            id: 'tc_off',
+            testName: 'Total Chlorine',
+            value: totalChlorine,
+            treatMessage: 'Total chlorine is out of range. No separate treatment — follow your free and combined chlorine results.',
         });
     }
 

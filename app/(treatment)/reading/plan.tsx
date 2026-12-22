@@ -6,7 +6,7 @@ import type { ReadingStatus } from '@/data/readingBands';
 import { usePool } from '@/providers/PoolProvider';
 import { useTestStrips } from '@/providers/TestStripProvider';
 import { Ionicons } from '@expo/vector-icons';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Image, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -41,6 +41,10 @@ export default function TreatmentPlanScreen() {
   // The first alert is the one to fix now; the rest wait for it.
   const [active, ...later] = alerts;
 
+  // "Safe" needs a saved reading where every tested value is ideal.
+  const hasReading = !!latestReading && Object.keys(latestReading.selections).length > 0;
+  const offRange = Object.keys(statuses).filter((testName) => statuses[testName] !== 'ideal');
+
   /** "High", "Very Low"… Nothing when the reading has no status (e.g. water replacement). */
   function statusLabel(testName: string): string | null {
     const status: ReadingStatus | undefined = statuses[testName];
@@ -68,7 +72,37 @@ export default function TreatmentPlanScreen() {
         <View className="w-10" />
       </View>
 
-      {!active ? (
+      {!hasReading ? (
+        <View className="flex-1 items-center px-8 pt-10">
+          <Image source={graphics.emptyStatePool} className="w-36 h-36" resizeMode="contain" />
+          <Text className="text-h1 font-jakarta-extrabold text-brand-navy text-center mt-3">
+            {t('treatment_plan_no_reading_title')}
+          </Text>
+          <Text className="text-body font-jakarta text-sub text-center mt-2 leading-relaxed">
+            {t('treatment_plan_no_reading_body')}
+          </Text>
+        </View>
+      ) : !active && offRange.length > 0 ? (
+        // Out of range, but no treatment rule covers it yet: never call this safe.
+        <View className="flex-1 px-5 pt-3">
+          <Text className="text-h1 font-jakarta-extrabold text-brand-navy" accessibilityRole="header">
+            {t('treatment_plan_check_title')}
+          </Text>
+          <Text className="text-body font-jakarta text-sub mt-1">{t('treatment_plan_check_body')}</Text>
+          <View className="treatment-later" style={shadow.card}>
+            {offRange.map((testName, index) => (
+              <View
+                key={testName}
+                className={`treatment-later__row ${index > 0 ? 'border-t border-border-default' : ''}`}
+              >
+                <Ionicons name="alert-circle-outline" size={18} color={colors.brand.blueDark} />
+                <Text className="treatment-later__name">{testName}</Text>
+                <Text className="treatment-later__value">{statusLabel(testName)}</Text>
+              </View>
+            ))}
+          </View>
+        </View>
+      ) : !active ? (
         <View className="flex-1 items-center px-8 pt-10">
           <Image source={graphics.checklistSuccess} className="w-36 h-36" resizeMode="contain" />
           <Text className="text-h1 font-jakarta-extrabold text-brand-navy text-center mt-3">
@@ -193,10 +227,22 @@ export default function TreatmentPlanScreen() {
         <TouchableOpacity
           className="btn--primary rounded-full py-4 items-center"
           activeOpacity={0.85}
-          onPress={() => router.push(fromReading ? '/(tabs)/dashboard' : '/(tabs)/readings')}
+          onPress={() =>
+            router.push(
+              !hasReading
+                ? ('/(readings)/choose-test-method' as Href)
+                : fromReading
+                  ? '/(tabs)/dashboard'
+                  : '/(tabs)/readings',
+            )
+          }
         >
           <Text className="text-button font-jakarta-bold btn__label--primary">
-            {fromReading ? t('go_to_dashboard') : t('complete_treatment')}
+            {!hasReading
+              ? t('treatment_plan_no_reading_cta')
+              : fromReading
+                ? t('go_to_dashboard')
+                : t('complete_treatment')}
           </Text>
         </TouchableOpacity>
       </View>
