@@ -1,4 +1,4 @@
-import type { PoolDepthProfile, PoolShape } from '@/lib/types';
+import type { MeasurementUnit, PoolDepthProfile, PoolShape } from '@/lib/types';
 
 /** Shapes shown in the Pool Size UI. Legacy Kidney rows are treated as Freeform. */
 export const POOL_SHAPES: readonly PoolShape[] = [
@@ -28,17 +28,21 @@ export const poolDepthProfileTranslationKeys: Record<PoolDepthProfile, string> =
     NotSure: 'pool_size_depth_not_sure',
 };
 
-/** Default shallow/deep values used when estimating from a depth profile. */
-export function depthsFromProfile(profile: PoolDepthProfile): {
+/** Default shallow/deep values used when estimating from a depth profile, in feet or metres. */
+export function depthsFromProfile(
+    profile: PoolDepthProfile,
+    unit: MeasurementUnit,
+): {
     shallowDepth: string;
     deepDepth: string;
 } {
+    const metric = unit === 'metric';
     switch (profile) {
         case 'Flat':
-            return { shallowDepth: '4', deepDepth: '4' };
+            return metric ? { shallowDepth: '1.2', deepDepth: '1.2' } : { shallowDepth: '4', deepDepth: '4' };
         case 'ShallowDeep':
-            return { shallowDepth: '3', deepDepth: '6' };
+            return metric ? { shallowDepth: '0.9', deepDepth: '1.8' } : { shallowDepth: '3', deepDepth: '6' };
         case 'NotSure':
-            return { shallowDepth: '4', deepDepth: '5' };
+            return metric ? { shallowDepth: '1.2', deepDepth: '1.5' } : { shallowDepth: '4', deepDepth: '5' };
     }
 }

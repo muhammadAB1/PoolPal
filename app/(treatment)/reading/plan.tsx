@@ -2,6 +2,7 @@ import AnswerProducts from '@/components/ask/AnswerProducts';
 import PoolTonicLogo from '@/components/PoolTonicLogo';
 import { graphics, icons } from '@/constants/images';
 import { colors, shadow } from '@/constants/theme';
+import { HAVE_RESULTS_FIELDS, readingUnit } from '@/data/chooseTestMethod';
 import type { ReadingStatus } from '@/data/readingBands';
 import { usePool } from '@/providers/PoolProvider';
 import { useTestStrips } from '@/providers/TestStripProvider';
@@ -18,10 +19,13 @@ import {
   type TreatmentAlert,
 } from './_data';
 
-/** "8.4" for pH, "140 ppm" for the rest. Text values (water replacement) stay as they are. */
+/** "8.4" for pH, "300 ppb" for phosphate, "140 ppm" for the rest. Text values (water replacement) stay as they are. */
 function formatValue(alert: TreatmentAlert): string {
-  const isNumber = !Number.isNaN(Number(alert.value));
-  return isNumber && alert.testName !== 'pH' ? `${alert.value} ppm` : alert.value;
+  if (Number.isNaN(Number(alert.value)) || alert.testName === 'pH') return alert.value;
+  // Same unit the reading was entered in (Readings tab uses this too).
+  const field = HAVE_RESULTS_FIELDS.find((item) => item.testName === alert.testName);
+  const unit = field ? readingUnit(field.unitKey) : 'ppm';
+  return unit ? `${alert.value} ${unit}` : alert.value;
 }
 
 /** Treatment Plan screen: fix one reading first, with its steps and Shop products. */

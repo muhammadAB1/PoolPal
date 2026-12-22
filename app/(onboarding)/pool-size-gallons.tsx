@@ -80,7 +80,8 @@ type PoolSizeGallonsScreenProps = {
 };
 
 function numeric(value: string) {
-    const n = Number.parseFloat(value);
+    // Spanish keyboards type "4,5" — treat the comma as a decimal point.
+    const n = Number.parseFloat(value.replace(',', '.'));
     return Number.isFinite(n) && n > 0 ? n : null;
 }
 
@@ -221,7 +222,7 @@ export default function PoolSizeGallonsScreen({
     function handleMethodChange(method: MeasurementMethod) {
         setMeasurementMethod(method);
         if (method === 'Estimate') {
-            const defaults = depthsFromProfile(depthProfile);
+            const defaults = depthsFromProfile(depthProfile, units);
             setShallowDepth(defaults.shallowDepth);
             setDeepDepth(defaults.deepDepth);
         }
@@ -230,7 +231,7 @@ export default function PoolSizeGallonsScreen({
 
     function handleDepthProfileChange(profile: PoolDepthProfile) {
         setDepthProfile(profile);
-        const defaults = depthsFromProfile(profile);
+        const defaults = depthsFromProfile(profile, units);
         setShallowDepth(defaults.shallowDepth);
         setDeepDepth(defaults.deepDepth);
     }
