@@ -17,7 +17,6 @@ export default function ShopListScreen() {
   const items = savedIds
     .map((id) => getProduct(id))
     .filter((product): product is Product => product !== undefined);
-  // const total = items.reduce((sum, product) => sum + product.price, 0);
 
   const browseShop = () => router.dismissTo('/(tabs)/shop' as Href);
 
@@ -99,11 +98,6 @@ export default function ShopListScreen() {
                   </TouchableOpacity>
                   );
                 })}
-              </View>
-
-              <View className="flex-row items-center justify-between px-4 py-4 bg-surface-soft-aqua rounded-b-2xl">
-                <Text className="text-body font-jakarta-semibold text-brand-navy">{t('shop.listTotal')}</Text>
-                {/* <Text className="text-h2 font-jakarta-extrabold text-brand-navy">{formatPrice(total)}</Text> */}
               </View>
             </View>
 

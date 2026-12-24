@@ -1356,7 +1356,6 @@ export const en = {
     listEmptyBody: 'Tap the plus on any product to save it here for later.',
     listBrowse: 'Browse products',
     listKeepBrowsing: 'Keep browsing',
-    listTotal: 'Estimated total',
     listRemoveA11y: 'Remove {{name}} from my list',
     listButtonA11yOne: 'My list, {{count}} item',
     listButtonA11yOther: 'My list, {{count}} items',
@@ -1368,7 +1367,6 @@ export const en = {
     notFoundBody: 'This product is no longer available.',
     moreIn: 'More in {{name}}',
     byBrand: 'by {{brand}}',
-    inStock: 'In stock',
     scenarioTitle: 'Scenario',
     details: 'Details',
     added: 'Added · View my list',
@@ -1380,6 +1378,8 @@ export const en = {
     readLess: 'Show less',
     viewOnAmazon: 'View on Amazon',
     viewOnAmazonA11y: 'Open {{name}} on Amazon',
+    linkErrorTitle: 'Couldn’t open Amazon',
+    linkErrorBody: 'Please try again in a moment.',
 
     specs: {
       size: 'Size',
@@ -3158,7 +3158,6 @@ export const es = {
     listEmptyBody: 'Toca el signo más de un producto para guardarlo aquí.',
     listBrowse: 'Ver productos',
     listKeepBrowsing: 'Seguir explorando',
-    listTotal: 'Total estimado',
     listRemoveA11y: 'Quitar {{name}} de mi lista',
     listButtonA11yOne: 'Mi lista, {{count}} artículo',
     listButtonA11yOther: 'Mi lista, {{count}} artículos',
@@ -3170,7 +3169,6 @@ export const es = {
     notFoundBody: 'Este producto ya no está disponible.',
     moreIn: 'Más en {{name}}',
     byBrand: 'de {{brand}}',
-    inStock: 'En stock',
     scenarioTitle: 'Escenario',
     details: 'Detalles',
     added: 'Añadido · Ver mi lista',
@@ -3182,6 +3180,8 @@ export const es = {
     readLess: 'Ver menos',
     viewOnAmazon: 'Ver en Amazon',
     viewOnAmazonA11y: 'Abrir {{name}} en Amazon',
+    linkErrorTitle: 'No se pudo abrir Amazon',
+    linkErrorBody: 'Inténtalo de nuevo en un momento.',
 
     specs: {
       size: 'Tamaño',

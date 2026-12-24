@@ -15,7 +15,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Linking, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { Alert, Linking, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 const HERO_HEIGHT = 360;
@@ -104,22 +104,18 @@ export default function ProductScreen() {
               </View>
             ) : null}
 
-            <View className="flex-row items-center mt-4">
-              {/* <Text className="text-[30px] leading-9 font-jakarta-extrabold text-brand-navy">
-                {formatPrice(product.price)}
-              </Text> */}
-              <View className="flex-row items-center ml-3">
-                <View className="w-2 h-2 rounded-full bg-success" />
-                <Text className="text-small font-jakarta-semibold text-success-text ml-1.5">{t('shop.inStock')}</Text>
-              </View>
-            </View>
+            {/* <Text className="text-[30px] leading-9 font-jakarta-extrabold text-brand-navy mt-4">
+              {formatPrice(product.price)}
+            </Text> */}
 
             {product.affiliateUrl ? (
               <TouchableOpacity
                 className="btn btn--secondary mt-4"
                 activeOpacity={0.85}
                 onPress={() => {
-                  Linking.openURL(product.affiliateUrl).catch(() => undefined);
+                  Linking.openURL(product.affiliateUrl).catch(() =>
+                    Alert.alert(t('shop.linkErrorTitle'), t('shop.linkErrorBody')),
+                  );
                 }}
                 accessibilityRole="link"
                 accessibilityLabel={t('shop.viewOnAmazonA11y', { name })}
