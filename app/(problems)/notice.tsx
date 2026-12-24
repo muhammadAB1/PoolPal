@@ -2,6 +2,7 @@ import InfoModal from '@/components/InfoModal';
 import ProblemRow from '@/components/problems/ProblemRow';
 import ProblemsHeader from '@/components/problems/ProblemsHeader';
 import ProblemsLoadError from '@/components/problems/ProblemsLoadError';
+import ProblemsLoadingBar from '@/components/problems/ProblemsLoadingBar';
 import { presentations, problemEntryScreens, unsureEntryChoice, type EntryOption } from '@/data/problems/engine';
 import { text } from '@/data/problems/flow';
 import { colors } from '@/constants/colors';
@@ -59,6 +60,7 @@ export default function ProblemEntryScreen() {
     return (
         <SafeAreaView style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
             <ProblemsHeader onBack={() => router.back()} />
+            {isStart && loadState === 'loading' ? <ProblemsLoadingBar /> : null}
 
             <ScrollView contentContainerStyle={{ paddingBottom: 24 }} showsVerticalScrollIndicator={false}>
                 <View className="px-5 pt-4">

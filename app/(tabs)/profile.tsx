@@ -8,6 +8,7 @@ import { useSupabase } from '@/hooks/supabaseHooks';
 import { setLanguage as changeAppLanguage } from '@/lib/i18n';
 import type { Country, Language, Measurement } from '@/lib/types';
 import { getAvatarUrl, getInitials } from '@/lib/user';
+import { syncPoolReminders } from '@/lib/weeklyReminderNotification';
 import { useAuth } from '@/providers/AuthProvider';
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -66,7 +67,8 @@ export default function ProfileScreen() {
     if (savingPreferences) return;
     setSavingPreferences(true);
     if (language !== activeLanguage) void changeAppLanguage(language);
-    void saveAccountBasics({ country, language, measurement }).then((result) => {
+    // City is sent too: before, the picker showed it but Save never stored it.
+    void saveAccountBasics({ country, language, measurement, cityOrTown, cityOrTownId }).then((result) => {
       setSavingPreferences(false);
       if (result.error) Alert.alert(t('profile_preferences_error_title'), t('common_save_error'));
       else Alert.alert(t('profile_preferences_saved_title'), t('profile_preferences_saved_desc'));
@@ -85,7 +87,13 @@ export default function ProfileScreen() {
         text: t('account_logout'),
         style: 'destructive',
         onPress: async () => {
-          await logout();
+          // A failed sign-out (e.g. no internet) keeps you signed in, so stay here and say so.
+          const { error } = await logout();
+          if (error) {
+            Alert.alert(t('account_logout_error_title'), t('account_logout_error_desc'));
+            return;
+          }
+          void syncPoolReminders([]); // Clears this account's reminders from the phone.
           await AsyncStorage.removeItem('activePoolId');
           router.replace('/welcome');
         },

@@ -1,5 +1,6 @@
 import AddPoolCard from '@/components/AddPoolCard';
 import { colors, shadow } from '@/constants/theme';
+import { poolVolume } from '@/data/askPoolTonic';
 import { POOL_PROFILE_ROWS } from '@/data/poolProfile';
 import { isHotTubPool } from '@/lib/pool';
 import { usePool } from '@/providers/PoolProvider';
@@ -10,7 +11,7 @@ import { ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 export default function PoolScreen() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const router = useRouter();
   const { pools, allPools, poolId, switchPool } = usePool();
 
@@ -47,9 +48,14 @@ export default function PoolScreen() {
           pools?.heater === 'Yes' ? 'Heater' : '',
         ].filter(Boolean).join(' • ');
         break;
-      case 'pool-size-gallons':
-        description = pools?.gallons ?? undefined;
+      case 'pool-size-gallons': {
+        // Liters for metric pools, gallons for US — e.g. "48,000 Liters", not the raw gallons number.
+        const volume = pools ? poolVolume(pools) : null;
+        description = volume
+          ? `${volume.value.toLocaleString(i18n.language)} ${t(volume.unit === 'liters' ? 'pool_size_review_unit_liters' : 'pool_size_review_unit_gallons')}`
+          : undefined;
         break;
+      }
       case 'surface-type':
         description = pools?.surface_type ?? undefined;
         break;

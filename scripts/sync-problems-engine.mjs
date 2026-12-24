@@ -54,7 +54,7 @@ const exportsByFile = {
     'pump-fault-care.js': ['pumpFaultKeys', 'pumpFaultNotice'],
     'followup-history.js': ['answerFollowup'],
     'question-answers.js': ['normalizeQuestionAnswer', 'validQuestionAnswer'],
-    'chemistry-care.js': ['chemistryContext', 'recentChemistryTest', 'chlorineTestMode', 'stripCheckQuestions', 'isChemistryEntry', 'testProblemLabels', 'savedChemistryTest'],
+    'chemistry-care.js': ['chemistryContext', 'chlorineWait', 'postWaitCandidate', 'recentChemistryTest', 'chlorineTestMode', 'stripCheckQuestions', 'isChemistryEntry', 'testProblemLabels', 'savedChemistryTest'],
     'water-test-review.js': ['waterTestCandidate', 'waterReadingLabels'],
     'salt-care.js': ['isSaltEntry', 'saltEquipmentFields', 'isConfirmedSaltAdditionStep'],
     // Extra information on the treatment plan page.

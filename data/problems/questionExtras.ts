@@ -18,6 +18,9 @@ import { infoCardImages } from '@/constants/images';
 import type { ImageSourcePropType } from 'react-native';
 import type { Bilingual, EngineContext, ProblemCase } from './types';
 
+/** The "Trouble with your test?" reasons; picking one tells the engine not to trust the reading. */
+export const TEST_PROBLEM_CHOICES = Object.entries(testProblemLabels).map(([id, label]) => ({ id, label }));
+
 /** Questions that show "Trouble with your test?" (visible-view.js reportTestProblem). */
 const TEST_PROBLEM_QUESTIONS =
     /^(?:chem(?:Concern|ChlorineResult|DropResult|NumericResult|Sample|Delivery|Symptom)|bal(?:Focus|Measure|Pair|Cya|Hardness|Trend))$/;
@@ -218,7 +221,7 @@ export function questionExtras(step: QuestionStep, problemCase: ProblemCase, con
             TEST_PROBLEM_QUESTIONS.test(key) &&
             (isChemistryEntry(id) || isSaltEntry(id)) &&
             details.chemDpdInterference !== 'suspected'
-                ? Object.entries(testProblemLabels).map(([issue, label]) => ({ id: issue, label }))
+                ? TEST_PROBLEM_CHOICES
                 : [],
         savedPoolType:
             (key === 'gwPattern' || key === 'chemSymptom') &&

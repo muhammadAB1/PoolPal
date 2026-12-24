@@ -1,6 +1,7 @@
 import ProblemRow from '@/components/problems/ProblemRow';
 import ProblemsHeader from '@/components/problems/ProblemsHeader';
 import ProblemsLoadError from '@/components/problems/ProblemsLoadError';
+import ProblemsLoadingBar from '@/components/problems/ProblemsLoadingBar';
 import { colors } from '@/constants/colors';
 import { PROBLEM_CATEGORIES, problemsInCategory } from '@/data/problems/categories';
 import { presentations } from '@/data/problems/engine';
@@ -41,6 +42,7 @@ export default function ProblemCategoriesScreen() {
     return (
         <SafeAreaView style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
             <ProblemsHeader onBack={() => router.back()} />
+            {loadState === 'loading' ? <ProblemsLoadingBar /> : null}
 
             <ScrollView contentContainerStyle={{ paddingBottom: 24 }} showsVerticalScrollIndicator={false}>
                 <View className="px-5 pt-4">

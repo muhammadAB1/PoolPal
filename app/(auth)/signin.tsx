@@ -144,6 +144,17 @@ export default function SigninScreen() {
                             />
                         </View>
 
+                        <TouchableOpacity
+                            className="self-end py-3"
+                            onPress={() => router.push({ pathname: '/forgot-password', params: { email } } as Href)}
+                            disabled={submitting}
+                            activeOpacity={0.75}
+                        >
+                            <Text className="text-body font-jakarta-bold text-brand-blue">
+                                {t('signin_forgot_password')}
+                            </Text>
+                        </TouchableOpacity>
+
                         {errorMessage ? (
                             <Text className="text-body font-jakarta text-error mt-4">{errorMessage}</Text>
                         ) : null}

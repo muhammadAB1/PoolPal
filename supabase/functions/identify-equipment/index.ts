@@ -38,7 +38,8 @@ export default {
           ],
         }],
       })
-      console.log('[identify-equipment] output', JSON.stringify(output))
+      // Only whether it worked, not what is in the user's photo.
+      console.log('[identify-equipment] done', output.value ? 'found' : 'not found')
       return Response.json({ target, ...output })
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error)

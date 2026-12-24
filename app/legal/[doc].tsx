@@ -3,8 +3,9 @@ import { colors } from '@/constants/theme';
 import { LEGAL_CONTACT_EMAIL, LEGAL_SECTIONS, isLegalDoc } from '@/data/legal';
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, type Href } from 'expo-router';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Linking, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { Clipboard, Linking, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 /**
@@ -19,6 +20,15 @@ export default function LegalScreen() {
 
   const emailUs = () => {
     void Linking.openURL(`mailto:${LEGAL_CONTACT_EMAIL}`);
+  };
+
+  // Holding the row only copies the address (for phones without a mail app). A long press never runs onPress.
+  // React Native's own Clipboard is deprecated but needs no new native build; expo-clipboard can replace it later.
+  const [copied, setCopied] = useState(false);
+  const copyEmail = () => {
+    Clipboard.setString(LEGAL_CONTACT_EMAIL);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
   };
 
   return (
@@ -66,6 +76,7 @@ export default function LegalScreen() {
             className="plans-code mt-8"
             activeOpacity={0.7}
             onPress={emailUs}
+            onLongPress={copyEmail}
             accessibilityRole="link"
             accessibilityLabel={t('legal.emailUs', { email: LEGAL_CONTACT_EMAIL })}
           >
@@ -73,7 +84,7 @@ export default function LegalScreen() {
               <Ionicons name="mail-outline" size={18} color={colors.brand.blueDark} />
             </View>
             <View className="min-w-0 flex-1">
-              <Text className="plans-code__label">{t('legal.questions')}</Text>
+              <Text className="plans-code__label">{t(copied ? 'legal.emailCopied' : 'legal.questions')}</Text>
               <Text className="legal-contact__email" numberOfLines={1}>
                 {LEGAL_CONTACT_EMAIL}
               </Text>

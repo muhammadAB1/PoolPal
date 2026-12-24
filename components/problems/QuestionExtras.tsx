@@ -77,7 +77,6 @@ type QuestionHelpProps = {
 export function QuestionHelp({ extras, onReportTest }: QuestionHelpProps) {
     const { t, i18n } = useTranslation();
     const [showMeanings, setShowMeanings] = useState(false);
-    const [showTestProblems, setShowTestProblems] = useState(false);
     const say = (value: Bilingual) => text(value, i18n.language);
 
     if (
@@ -140,38 +139,45 @@ export function QuestionHelp({ extras, onReportTest }: QuestionHelpProps) {
                 </View>
             ) : null}
 
-            {extras.testProblems.length ? (
-                <View className="card mt-2 overflow-hidden">
-                    <TouchableOpacity
-                        onPress={() => setShowTestProblems(!showTestProblems)}
-                        activeOpacity={0.7}
-                        accessibilityRole="button"
-                        accessibilityState={{ expanded: showTestProblems }}
-                        className="flex-row items-center gap-2.5 px-4 min-h-13"
-                    >
-                        <Ionicons name="flask-outline" size={20} color={colors.brand.blueDark} />
-                        <Text className="flex-1 text-body font-jakarta-bold text-brand-navy">{t('problems_test_trouble')}</Text>
-                        <Ionicons name={showTestProblems ? 'chevron-up' : 'chevron-down'} size={18} color={colors.brand.blueDark} />
-                    </TouchableOpacity>
+            {extras.testProblems.length ? <TestTrouble problems={extras.testProblems} onReport={onReportTest} /> : null}
 
-                    {showTestProblems ? (
-                        <View className="gap-2 px-4 pb-4 pt-3 border-t border-border-default">
-                            {extras.testProblems.map((problem) => (
-                                <TouchableOpacity
-                                    key={problem.id}
-                                    onPress={() => onReportTest(problem.id)}
-                                    activeOpacity={0.7}
-                                    accessibilityRole="button"
-                                    className="rounded-2xl border border-border-default bg-surface-white px-4 py-3 min-h-11 justify-center"
-                                >
-                                    <Text className="text-body font-jakarta-semibold text-charcoal">{say(problem.label)}</Text>
-                                </TouchableOpacity>
-                            ))}
-                        </View>
-                    ) : null}
+        </View>
+    );
+}
+
+/** "Trouble with your test?": a closed card that opens to the reasons, one tap reports one. */
+export function TestTrouble({ problems, onReport }: { problems: { id: string; label: Bilingual }[]; onReport: (issue: string) => void }) {
+    const { t, i18n } = useTranslation();
+    const [open, setOpen] = useState(false);
+    return (
+        <View className="card mt-2 overflow-hidden">
+            <TouchableOpacity
+                onPress={() => setOpen(!open)}
+                activeOpacity={0.7}
+                accessibilityRole="button"
+                accessibilityState={{ expanded: open }}
+                className="flex-row items-center gap-2.5 px-4 min-h-13"
+            >
+                <Ionicons name="flask-outline" size={20} color={colors.brand.blueDark} />
+                <Text className="flex-1 text-body font-jakarta-bold text-brand-navy">{t('problems_test_trouble')}</Text>
+                <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={18} color={colors.brand.blueDark} />
+            </TouchableOpacity>
+
+            {open ? (
+                <View className="gap-2 px-4 pb-4 pt-3 border-t border-border-default">
+                    {problems.map((problem) => (
+                        <TouchableOpacity
+                            key={problem.id}
+                            onPress={() => onReport(problem.id)}
+                            activeOpacity={0.7}
+                            accessibilityRole="button"
+                            className="rounded-2xl border border-border-default bg-surface-white px-4 py-3 min-h-11 justify-center"
+                        >
+                            <Text className="text-body font-jakarta-semibold text-charcoal">{text(problem.label, i18n.language)}</Text>
+                        </TouchableOpacity>
+                    ))}
                 </View>
             ) : null}
-
         </View>
     );
 }

@@ -13,7 +13,8 @@ const portalStatuses = ["active", "trialing", "past_due", "unpaid", "paused"]
 export default {
   fetch: withSupabase({ auth: "user" }, async (req, ctx) => {
     const userId = ctx.userClaims?.id
-    console.log("create-checkout-session: start", { userId: userId ?? null })
+    // No user ID in logs: they are readable from the dashboard.
+    console.log("create-checkout-session: start")
     if (!userId) {
       console.log("create-checkout-session: stopped, no user")
       return Response.json({ error: "Unauthorized" }, { status: 401 })

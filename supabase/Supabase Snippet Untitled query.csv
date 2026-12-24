@@ -1,0 +1,147 @@
+tablename,policyname,cmd,roles,qual,with_check
+ai_reports,ai_reports_delete_own,DELETE,{authenticated},"((user_id = auth.uid()) AND (EXISTS ( SELECT 1
+   FROM pools p
+  WHERE ((p.id = ai_reports.pool_id) AND (p.owner_user_id = auth.uid())))))",null
+ai_reports,ai_reports_insert_own,INSERT,{authenticated},null,"((user_id = auth.uid()) AND (EXISTS ( SELECT 1
+   FROM pools p
+  WHERE ((p.id = ai_reports.pool_id) AND (p.owner_user_id = auth.uid())))))"
+ai_reports,ai_reports_select_own,SELECT,{authenticated},"((user_id = auth.uid()) AND (EXISTS ( SELECT 1
+   FROM pools p
+  WHERE ((p.id = ai_reports.pool_id) AND (p.owner_user_id = auth.uid())))))",null
+ai_reports,ai_reports_update_own,UPDATE,{authenticated},"((user_id = auth.uid()) AND (EXISTS ( SELECT 1
+   FROM pools p
+  WHERE ((p.id = ai_reports.pool_id) AND (p.owner_user_id = auth.uid())))))","((user_id = auth.uid()) AND (EXISTS ( SELECT 1
+   FROM pools p
+  WHERE ((p.id = ai_reports.pool_id) AND (p.owner_user_id = auth.uid())))))"
+ask_chats,Delete own chats,DELETE,{authenticated},(user_id = auth.uid()),null
+ask_chats,Create chats for own pools,INSERT,{authenticated},null,"((user_id = auth.uid()) AND (EXISTS ( SELECT 1
+   FROM pools p
+  WHERE ((p.id = ask_chats.pool_id) AND (p.owner_user_id = auth.uid())))))"
+ask_chats,Read own chats,SELECT,{authenticated},"((user_id = auth.uid()) AND (EXISTS ( SELECT 1
+   FROM pools p
+  WHERE ((p.id = ask_chats.pool_id) AND (p.owner_user_id = auth.uid())))))",null
+ask_chats,Update own chats,UPDATE,{authenticated},(user_id = auth.uid()),"((user_id = auth.uid()) AND (EXISTS ( SELECT 1
+   FROM pools p
+  WHERE ((p.id = ask_chats.pool_id) AND (p.owner_user_id = auth.uid())))))"
+ask_messages,Add messages to own chats,INSERT,{authenticated},null,"((user_id = auth.uid()) AND (EXISTS ( SELECT 1
+   FROM ask_chats c
+  WHERE ((c.id = ask_messages.chat_id) AND (c.user_id = auth.uid())))))"
+ask_messages,Read own messages,SELECT,{authenticated},"((user_id = auth.uid()) AND (EXISTS ( SELECT 1
+   FROM ask_chats c
+  WHERE ((c.id = ask_messages.chat_id) AND (c.user_id = auth.uid())))))",null
+checklist_items,checklist_items_delete_parent,DELETE,{authenticated},"(EXISTS ( SELECT 1
+   FROM checklists c
+  WHERE ((c.id = checklist_items.checklist_id) AND (c.user_id = auth.uid()) AND (EXISTS ( SELECT 1
+           FROM pools p
+          WHERE ((p.id = c.pool_id) AND (p.owner_user_id = auth.uid())))))))",null
+checklist_items,checklist_items_insert_parent,INSERT,{authenticated},null,"(EXISTS ( SELECT 1
+   FROM checklists c
+  WHERE ((c.id = checklist_items.checklist_id) AND (c.user_id = auth.uid()) AND (EXISTS ( SELECT 1
+           FROM pools p
+          WHERE ((p.id = c.pool_id) AND (p.owner_user_id = auth.uid())))))))"
+checklist_items,checklist_items_select_parent,SELECT,{authenticated},"(EXISTS ( SELECT 1
+   FROM checklists c
+  WHERE ((c.id = checklist_items.checklist_id) AND (c.user_id = auth.uid()) AND (EXISTS ( SELECT 1
+           FROM pools p
+          WHERE ((p.id = c.pool_id) AND (p.owner_user_id = auth.uid())))))))",null
+checklist_items,checklist_items_update_parent,UPDATE,{authenticated},"(EXISTS ( SELECT 1
+   FROM checklists c
+  WHERE ((c.id = checklist_items.checklist_id) AND (c.user_id = auth.uid()) AND (EXISTS ( SELECT 1
+           FROM pools p
+          WHERE ((p.id = c.pool_id) AND (p.owner_user_id = auth.uid())))))))","(EXISTS ( SELECT 1
+   FROM checklists c
+  WHERE ((c.id = checklist_items.checklist_id) AND (c.user_id = auth.uid()) AND (EXISTS ( SELECT 1
+           FROM pools p
+          WHERE ((p.id = c.pool_id) AND (p.owner_user_id = auth.uid())))))))"
+checklists,checklists_delete_own,DELETE,{authenticated},"((user_id = auth.uid()) AND (EXISTS ( SELECT 1
+   FROM pools p
+  WHERE ((p.id = checklists.pool_id) AND (p.owner_user_id = auth.uid())))))",null
+checklists,checklists_insert_own,INSERT,{authenticated},null,"((user_id = auth.uid()) AND (EXISTS ( SELECT 1
+   FROM pools p
+  WHERE ((p.id = checklists.pool_id) AND (p.owner_user_id = auth.uid())))))"
+checklists,checklists_select_own,SELECT,{authenticated},"((user_id = auth.uid()) AND (EXISTS ( SELECT 1
+   FROM pools p
+  WHERE ((p.id = checklists.pool_id) AND (p.owner_user_id = auth.uid())))))",null
+checklists,checklists_update_own,UPDATE,{authenticated},"((user_id = auth.uid()) AND (EXISTS ( SELECT 1
+   FROM pools p
+  WHERE ((p.id = checklists.pool_id) AND (p.owner_user_id = auth.uid())))))","((user_id = auth.uid()) AND (EXISTS ( SELECT 1
+   FROM pools p
+  WHERE ((p.id = checklists.pool_id) AND (p.owner_user_id = auth.uid())))))"
+clients,clients_delete_own,DELETE,{authenticated},(pool_tech_user_id = auth.uid()),null
+clients,clients_insert_own,INSERT,{authenticated},null,(pool_tech_user_id = auth.uid())
+clients,clients_select_own,SELECT,{authenticated},(pool_tech_user_id = auth.uid()),null
+clients,clients_update_own,UPDATE,{authenticated},(pool_tech_user_id = auth.uid()),(pool_tech_user_id = auth.uid())
+courses,courses_select_auth,SELECT,{authenticated},true,null
+lesson_progress,lesson_progress_delete_own,DELETE,{authenticated},(user_id = auth.uid()),null
+lesson_progress,lesson_progress_insert_own,INSERT,{authenticated},null,(user_id = auth.uid())
+lesson_progress,lesson_progress_select_own,SELECT,{authenticated},(user_id = auth.uid()),null
+lesson_progress,lesson_progress_update_own,UPDATE,{authenticated},(user_id = auth.uid()),(user_id = auth.uid())
+lessons,lessons_select_auth,SELECT,{authenticated},true,null
+photos,photos_delete_own,DELETE,{authenticated},"((user_id = auth.uid()) AND (EXISTS ( SELECT 1
+   FROM pools p
+  WHERE ((p.id = photos.pool_id) AND (p.owner_user_id = auth.uid())))))",null
+photos,photos_insert_own,INSERT,{authenticated},null,"((user_id = auth.uid()) AND (EXISTS ( SELECT 1
+   FROM pools p
+  WHERE ((p.id = photos.pool_id) AND (p.owner_user_id = auth.uid())))))"
+photos,photos_select_own,SELECT,{authenticated},"((user_id = auth.uid()) AND (EXISTS ( SELECT 1
+   FROM pools p
+  WHERE ((p.id = photos.pool_id) AND (p.owner_user_id = auth.uid())))))",null
+photos,photos_update_own,UPDATE,{authenticated},"((user_id = auth.uid()) AND (EXISTS ( SELECT 1
+   FROM pools p
+  WHERE ((p.id = photos.pool_id) AND (p.owner_user_id = auth.uid())))))","((user_id = auth.uid()) AND (EXISTS ( SELECT 1
+   FROM pools p
+  WHERE ((p.id = photos.pool_id) AND (p.owner_user_id = auth.uid())))))"
+pools,pools_delete_own,DELETE,{authenticated},(owner_user_id = auth.uid()),null
+pools,pools_insert_own,INSERT,{authenticated},null,(owner_user_id = auth.uid())
+pools,pools_select_own,SELECT,{authenticated},(owner_user_id = auth.uid()),null
+pools,pools_update_own,UPDATE,{authenticated},(owner_user_id = auth.uid()),(owner_user_id = auth.uid())
+problem_cases,Owner manages own pool's cases,ALL,{public},"(EXISTS ( SELECT 1
+   FROM pools p
+  WHERE ((p.id = problem_cases.pool_id) AND (p.owner_user_id = auth.uid()))))","(EXISTS ( SELECT 1
+   FROM pools p
+  WHERE ((p.id = problem_cases.pool_id) AND (p.owner_user_id = auth.uid()))))"
+products,products_select_auth,SELECT,{authenticated},true,null
+profiles,profiles_select_own,SELECT,{authenticated},(id = auth.uid()),null
+profiles,profiles_update_own,UPDATE,{authenticated},(id = auth.uid()),(id = auth.uid())
+test_reading,Insert readings for user's pools only,INSERT,{authenticated},null,"(EXISTS ( SELECT 1
+   FROM pools p
+  WHERE ((p.id = test_reading.pool_id) AND (p.owner_user_id = auth.uid()))))"
+test_reading,Enable users to view own pool readings only,SELECT,{authenticated},"(EXISTS ( SELECT 1
+   FROM pools p
+  WHERE ((p.id = test_reading.pool_id) AND (p.owner_user_id = auth.uid()))))",null
+test_reading,Update readings for user's pools only,UPDATE,{authenticated},"(EXISTS ( SELECT 1
+   FROM pools
+  WHERE ((pools.id = test_reading.pool_id) AND (pools.owner_user_id = auth.uid()))))","(EXISTS ( SELECT 1
+   FROM pools
+  WHERE ((pools.id = test_reading.pool_id) AND (pools.owner_user_id = auth.uid()))))"
+testing_kit_recommendations,testing_kit_recommendations_delete_own,DELETE,{authenticated},"(EXISTS ( SELECT 1
+   FROM pools p
+  WHERE ((p.id = testing_kit_recommendations.pool_id) AND (p.owner_user_id = auth.uid()))))",null
+testing_kit_recommendations,testing_kit_recommendations_insert_own,INSERT,{authenticated},null,"(EXISTS ( SELECT 1
+   FROM pools p
+  WHERE ((p.id = testing_kit_recommendations.pool_id) AND (p.owner_user_id = auth.uid()))))"
+testing_kit_recommendations,testing_kit_recommendations_select_own,SELECT,{authenticated},"(EXISTS ( SELECT 1
+   FROM pools p
+  WHERE ((p.id = testing_kit_recommendations.pool_id) AND (p.owner_user_id = auth.uid()))))",null
+testing_kit_recommendations,testing_kit_recommendations_update_own,UPDATE,{authenticated},"(EXISTS ( SELECT 1
+   FROM pools p
+  WHERE ((p.id = testing_kit_recommendations.pool_id) AND (p.owner_user_id = auth.uid()))))","(EXISTS ( SELECT 1
+   FROM pools p
+  WHERE ((p.id = testing_kit_recommendations.pool_id) AND (p.owner_user_id = auth.uid()))))"
+usage_counters,usage_counters_select_own,SELECT,{authenticated},(user_id = auth.uid()),null
+usage_events,usage_events_insert_own,INSERT,{authenticated},null,(user_id = auth.uid())
+usage_events,usage_events_select_own,SELECT,{authenticated},(user_id = auth.uid()),null
+user_product_inventory,user_product_inventory_delete_own,DELETE,{authenticated},"((user_id = auth.uid()) AND (EXISTS ( SELECT 1
+   FROM pools p
+  WHERE ((p.id = user_product_inventory.pool_id) AND (p.owner_user_id = auth.uid())))))",null
+user_product_inventory,user_product_inventory_insert_own,INSERT,{authenticated},null,"((user_id = auth.uid()) AND (EXISTS ( SELECT 1
+   FROM pools p
+  WHERE ((p.id = user_product_inventory.pool_id) AND (p.owner_user_id = auth.uid())))))"
+user_product_inventory,user_product_inventory_select_own,SELECT,{authenticated},"((user_id = auth.uid()) AND (EXISTS ( SELECT 1
+   FROM pools p
+  WHERE ((p.id = user_product_inventory.pool_id) AND (p.owner_user_id = auth.uid())))))",null
+user_product_inventory,user_product_inventory_update_own,UPDATE,{authenticated},"((user_id = auth.uid()) AND (EXISTS ( SELECT 1
+   FROM pools p
+  WHERE ((p.id = user_product_inventory.pool_id) AND (p.owner_user_id = auth.uid())))))","((user_id = auth.uid()) AND (EXISTS ( SELECT 1
+   FROM pools p
+  WHERE ((p.id = user_product_inventory.pool_id) AND (p.owner_user_id = auth.uid())))))"

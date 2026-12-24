@@ -9,7 +9,7 @@ import { useTestStrips } from '@/providers/TestStripProvider';
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Image, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Image, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   getReadingsThatNeedTreatment,
@@ -35,7 +35,7 @@ export default function TreatmentPlanScreen() {
   const { 'after-reading': afterReading } = useLocalSearchParams<{ 'after-reading'?: string }>();
   const fromReading = afterReading === '1';
 
-  const { latestReading, readingStatus, selections, selectedBrand } = useTestStrips();
+  const { latestReading, latestLoading, readingStatus, selections, selectedBrand } = useTestStrips();
   const { pools } = usePool();
   const statuses = statusesForReading(latestReading, readingStatus, selectedBrand, selections, pools);
   const alerts = getReadingsThatNeedTreatment(latestReading, statuses);
@@ -76,7 +76,13 @@ export default function TreatmentPlanScreen() {
         <View className="w-10" />
       </View>
 
-      {!hasReading ? (
+      {latestLoading ? (
+        // Wait for the saved reading, so "Test your water first" never flashes after a test.
+        <View className="flex-1 items-center justify-center pb-24">
+          <ActivityIndicator size="large" color={colors.brand.blue} accessibilityLabel={t('treatment_plan_loading')} />
+          <Text className="text-body font-jakarta text-sub mt-3">{t('treatment_plan_loading')}</Text>
+        </View>
+      ) : !hasReading ? (
         <View className="flex-1 items-center px-8 pt-10">
           <Image source={graphics.emptyStatePool} className="w-36 h-36" resizeMode="contain" />
           <Text className="text-h1 font-jakarta-extrabold text-brand-navy text-center mt-3">
@@ -226,7 +232,8 @@ export default function TreatmentPlanScreen() {
         </ScrollView>
       )}
 
-      {/* Sticky footer */}
+      {/* Sticky footer (hidden while loading, so it can't point to the wrong place) */}
+      {latestLoading ? null : (
       <View className="absolute bottom-0 left-0 right-0 bg-surface-white px-5 pt-3 pb-7 border-t border-border-default">
         <TouchableOpacity
           className="btn--primary rounded-full py-4 items-center"
@@ -250,6 +257,7 @@ export default function TreatmentPlanScreen() {
           </Text>
         </TouchableOpacity>
       </View>
+      )}
     </SafeAreaView>
   );
 }

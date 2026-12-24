@@ -35,3 +35,13 @@ export const supabase = createClient(
     },
   }
 )
+
+/**
+ * Only for resetting a forgotten password. A correct reset code also logs the person in, so this client
+ * keeps that login in memory and the app itself stays signed out until they use the new password.
+ */
+export const passwordResetClient = createClient(
+  process.env.EXPO_PUBLIC_SUPABASE_URL!,
+  process.env.EXPO_PUBLIC_SUPABASE_KEY!,
+  { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'password-reset' } }
+)

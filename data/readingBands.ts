@@ -82,6 +82,38 @@ export function toParamKeys(testName: string): ParamKey[] {
   );
 }
 
+/**
+ * A shared pad ("Free Chlorine / Bromine", "Total Chlorine / Total Bromine")
+ * measures whichever sanitizer the pool uses. Return the one name it stands
+ * for, so it is never scored or saved as both chlorine and bromine.
+ * Other pads keep their own name.
+ */
+export function soleSanitizerTestName(testName: string, poolType?: string | null): string {
+  const keys = toParamKeys(testName);
+  const chlorineKey = keys.find((key) => key === 'free_chlorine' || key === 'total_chlorine');
+  if (!keys.includes('bromine') || !chlorineKey) return testName;
+  if (poolType === 'Bromine') return 'Bromine';
+  return chlorineKey === 'free_chlorine' ? 'Free Chlorine' : 'Total Chlorine';
+}
+
+/**
+ * Selections with shared pads renamed by soleSanitizerTestName. If two pads
+ * land on the same name (bromine pool with free + total pads), the free
+ * reading wins because it is the one bromine targets.
+ */
+export function soleSanitizerSelections(
+  selections: Record<string, string>,
+  poolType?: string | null,
+): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [testName, value] of Object.entries(selections)) {
+    const name = soleSanitizerTestName(testName, poolType);
+    if (name in out && /total/i.test(testName)) continue;
+    out[name] = value;
+  }
+  return out;
+}
+
 /** First matching ParamKey, or null. Prefer toParamKeys for combined pads. */
 export function toParamKey(testName: string): ParamKey | null {
   return toParamKeys(testName)[0] ?? null;

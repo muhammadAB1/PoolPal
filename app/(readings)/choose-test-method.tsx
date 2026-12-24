@@ -5,6 +5,7 @@ import {
   CHOOSE_TEST_METHOD_OPTIONS,
   type ChooseTestMethodOptionId,
 } from '@/data/chooseTestMethod';
+import { useTestStrips } from '@/providers/TestStripProvider';
 import { Href, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -20,12 +21,16 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 export default function ChooseTestMethodScreen() {
   const router = useRouter();
   const { t } = useTranslation();
+  const { setSavedReadingId } = useTestStrips();
   const [selectedId, setSelectedId] = useState<ChooseTestMethodOptionId | null>(
     null,
   );
 
   function continueFlow() {
     if (!selectedId) return;
+    // A new test starts here: forget the last saved reading so this one is
+    // saved as a new row, not written over the previous test.
+    setSavedReadingId(null);
     if (selectedId === 'manual_strip') router.push('/(readings)/choose-strip-brand');
     else if (selectedId === 'have_results') router.push('/(readings)/enter-test-results');
     else router.push('/(problems)/notice' as Href);

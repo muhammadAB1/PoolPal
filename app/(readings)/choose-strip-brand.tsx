@@ -1,7 +1,7 @@
 import PoolTonicLogo from '@/components/PoolTonicLogo';
 import { icons, poolSurfaceImages } from '@/constants/images';
 import { colors } from '@/constants/theme';
-import { iconForProduct } from '@/data/testStripBrands';
+import { getPads, iconForProduct } from '@/data/testStripBrands';
 import { useTestStrips } from '@/providers/TestStripProvider';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
@@ -157,7 +157,14 @@ export default function ChooseStripBrandScreen() {
           className={`btn ${selectedBrand ? 'btn--primary' : 'btn--disabled'}`}
           activeOpacity={0.85}
           disabled={!selectedBrand}
-          onPress={() => router.push('/(readings)/select-strip-results')}
+          onPress={() =>
+            // No color chart ("Other" or a chartless custom strip): type the numbers instead of a dead end.
+            router.push(
+              selectedBrand && getPads(selectedBrand).length === 0
+                ? '/(readings)/enter-test-results'
+                : '/(readings)/select-strip-results',
+            )
+          }
         >
           <Text className="text-button font-jakarta-bold btn__label--primary">
             {t('strip_brand_continue')}

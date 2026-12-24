@@ -8,6 +8,8 @@ import {
     getReadingStatus,
     parseReadingValue,
     READING_RANGE,
+    soleSanitizerSelections,
+    soleSanitizerTestName,
     toParamKey,
     toTestReadingsProps,
     type ReadingStatus,
@@ -52,15 +54,18 @@ export default function WaterResultsScreen() {
   const { pools } = usePool();
   const { testReadingsInsert } = useSupabase();
   const [saving, setSaving] = useState(false);
-  const idealRanges = getIdealStatusRange(selections, pools);
+  // Shared pads ("Free Chlorine / Bromine") count only as the pool's own sanitizer.
+  const scoreName = (testName: string) => soleSanitizerTestName(testName, pools?.pool_type);
+  const scoredSelections = soleSanitizerSelections(selections, pools?.pool_type);
+  const idealRanges = getIdealStatusRange(scoredSelections, pools);
 
   const pads = resolvePads(selectedBrand, selections);
   const rows = pads.filter((pad) => selections[pad.testName] != null);
   const statuses = rows.map((pad) =>
     getReadingStatus(
-      pad.testName,
+      scoreName(pad.testName),
       selections[pad.testName],
-      idealRanges[pad.testName],
+      idealRanges[scoreName(pad.testName)],
     ),
   );
   const idealCount = statuses.filter((status) => status === 'ideal').length;
@@ -70,7 +75,7 @@ export default function WaterResultsScreen() {
   // `value` is the raw parsed number — needed for hard swim-safety rules
   // (e.g. FC above 10 ppm) that a 5-band classification can't express.
   const readings = rows.map((pad, index) => ({
-    testName: pad.testName,
+    testName: scoreName(pad.testName),
     status: statuses[index],
     value: parseReadingValue(selections[pad.testName]),
   }));
@@ -90,7 +95,7 @@ export default function WaterResultsScreen() {
 
   async function handleContinue() {
     setSaving(true);
-    const props = toTestReadingsProps(selections);
+    const props = toTestReadingsProps(scoredSelections);
     props.pool_status = poolStatus;
     props.swimming_status = swimmingStatus;
     const { data, error } = await testReadingsInsert({ props, id: savedReadingId ?? undefined });
@@ -205,7 +210,7 @@ export default function WaterResultsScreen() {
                   key={pad.testName}
                   pad={pad}
                   value={selections[pad.testName]}
-                  range={idealRanges[pad.testName] ?? null}
+                  range={idealRanges[scoreName(pad.testName)] ?? null}
                   status={statuses[index]}
                 />
               ))}

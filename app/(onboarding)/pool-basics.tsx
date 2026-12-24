@@ -2,7 +2,7 @@ import InfoModal from '@/components/InfoModal';
 import { icons, poolBasicsImages } from '@/constants/images';
 import { useSupabase } from '@/hooks/supabaseHooks';
 import { parseRemainingSteps, resumeOnboardingHref } from '@/lib/onboardingFlow';
-import { isHotTubPool } from '@/lib/pool';
+import { isHotTubPool, toPoolEnvironment } from '@/lib/pool';
 import type {
     HotTubType,
     ManualChlorineStatus,
@@ -87,12 +87,10 @@ export default function PoolBasicsScreen({
 
     const [poolName, setPoolName] = useState<string>(initialPoolBasics?.poolName ?? '');
     const [poolType, setPoolType] = useState<PoolType | undefined>(initialPoolBasics?.poolType);
+    // All four choices come back as saved. Old "Unscreened" records read as Outdoor.
     const [environment, setEnvironment] = useState<'outdoor' | 'screened' | 'covered' | 'indoor' | undefined>(
-        initialPoolBasics?.screened === 'Screened'
-            ? 'screened'
-            : initialPoolBasics?.screened === 'Unscreened'
-                ? 'outdoor'
-                : undefined,
+        toPoolEnvironment(initialPoolBasics?.screened)?.toLowerCase() as
+            | 'outdoor' | 'screened' | 'covered' | 'indoor' | undefined,
     );
     const [hasHotTub, setHasHotTub] = useState<HotTubType | undefined>(initialPoolBasics?.hasHotTub);
     const [spaAttachment, setSpaAttachment] = useState<SpaAttachmentType | undefined>(initialPoolBasics?.spaAttachment);
@@ -239,7 +237,8 @@ export default function PoolBasicsScreen({
         const { error } = await poolBasicInsert({
             poolName,
             poolType,
-            screened: environment === 'screened' ? 'Screened' : environment ? 'Unscreened' : undefined,
+            // Save the real choice: Outdoor, Screened, Covered or Indoor.
+            screened: toPoolEnvironment(environment),
             hasHotTub: hideHotTubQuestion ? 'No' : hasHotTub,
             spaAttachment: hideHotTubQuestion ? undefined : spaAttachment,
             useType,

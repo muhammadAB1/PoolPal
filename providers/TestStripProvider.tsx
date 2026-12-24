@@ -47,6 +47,8 @@ type TestStripContextValue = {
   setResultStatus: (pool: OverallStatus, reading: ReadingStatus[], swimming: SwimmingStatus) => void;
   /** Last saved reading for the Readings tab. Separate from in-progress session state. */
   latestReading: LatestReading | null;
+  /** True while the latest reading is being fetched (first load or right after a save). */
+  latestLoading: boolean;
   /** Bump after a successful insert/update so the latest-reading effect fetches once more. */
   bumpSaveCount: () => void;
   /** Call after the user saves a custom strip so it appears in the list. */
@@ -85,6 +87,7 @@ export function TestStripProvider({ children }: { children: ReactNode }) {
   const [readingStatus, setReadingStatus] = useState<ReadingStatus[]>([]);
   const [swimmingStatus, setSwimmingStatus] = useState<SwimmingStatus | null>(null);
   const [latestReading, setLatestReading] = useState<LatestReading | null>(null);
+  const [latestLoading, setLatestLoading] = useState(true);
   const [saveCount, setSaveCount] = useState(0);
   // Per-pool caches. A pool with no entry has not been fetched yet (or was saved to since).
   const latestByPoolRef = useRef<Record<string, LatestReading | null>>({});
@@ -97,6 +100,8 @@ export function TestStripProvider({ children }: { children: ReactNode }) {
       delete latestByPoolRef.current[poolId];
       delete allByPoolRef.current[poolId];
     }
+    // Set now so screens never show the old (or missing) reading while the new one loads.
+    setLatestLoading(true);
     setSaveCount((count) => count + 1);
   }, [poolId]);
 
@@ -141,6 +146,7 @@ export function TestStripProvider({ children }: { children: ReactNode }) {
 
     if (!user || !poolId) {
       setLatestReading(null);
+      setLatestLoading(false);
       if (!user) {
         latestByPoolRef.current = {};
         allByPoolRef.current = {};
@@ -151,9 +157,13 @@ export function TestStripProvider({ children }: { children: ReactNode }) {
     const requestedId = poolId;
     if (requestedId in latestByPoolRef.current) {
       setLatestReading(latestByPoolRef.current[requestedId]);
+      setLatestLoading(false);
       return;
     }
 
+    // Drop the previous pool's reading right away, so it never shows under the new pool's name.
+    setLatestReading(null);
+    setLatestLoading(true);
     // Only the newest reading is needed at startup. The full history loads on demand (loadAllReadings).
     void supabase
       .from('test_reading')
@@ -166,6 +176,7 @@ export function TestStripProvider({ children }: { children: ReactNode }) {
         if (!error) latestByPoolRef.current[requestedId] = latest;
         if (poolIdRef.current !== requestedId) return;
         setLatestReading(latest);
+        setLatestLoading(false);
       });
   }, [authLoading, poolLoading, user, poolId, saveCount]);
 
@@ -188,6 +199,7 @@ export function TestStripProvider({ children }: { children: ReactNode }) {
           setSwimmingStatus(swimming);
         },
         latestReading,
+        latestLoading,
         bumpSaveCount,
         refreshCustomStrips,
         loadAllReadings,

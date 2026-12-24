@@ -25,7 +25,7 @@ export { fireLightAshChecklist, hasFireReport } from './fire-care.js';
 export { pumpFaultKeys, pumpFaultNotice } from './pump-fault-care.js';
 export { answerFollowup } from './followup-history.js';
 export { normalizeQuestionAnswer, validQuestionAnswer } from './question-answers.js';
-export { chemistryContext, recentChemistryTest, chlorineTestMode, stripCheckQuestions, isChemistryEntry, testProblemLabels, savedChemistryTest } from './chemistry-care.js';
+export { chemistryContext, chlorineWait, postWaitCandidate, recentChemistryTest, chlorineTestMode, stripCheckQuestions, isChemistryEntry, testProblemLabels, savedChemistryTest } from './chemistry-care.js';
 export { waterTestCandidate, waterReadingLabels } from './water-test-review.js';
 export { isSaltEntry, saltEquipmentFields, isConfirmedSaltAdditionStep } from './salt-care.js';
 export { saltReferenceSummary } from './salt-reference-fields.js';

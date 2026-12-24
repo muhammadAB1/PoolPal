@@ -81,7 +81,8 @@ export async function identifyEquipmentFromPhoto(target: 'filter' | 'pump', imag
             body = readError instanceof Error ? readError.message : 'could not read the function response'
         }
         const detail = `[identify-equipment] ${response?.status ?? 'no status'} ${body || error.message}`
-        console.error(detail)
+        // Log only the status: the reply body can hold the model's answer about the user's photo.
+        console.error(`[identify-equipment] failed: ${response?.status ?? 'no status'}`)
         throw new Error(detail)
     }
     return data as { target: 'filter' | 'pump'; value: string | null; reason: string }

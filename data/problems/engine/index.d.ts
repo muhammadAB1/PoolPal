@@ -271,6 +271,10 @@ export type WaterTestReview = { key: string; keys: string[]; mode: string; [fiel
 export function recentChemistryTest(tests: EngineTest[]): EngineTest | null;
 export function waterTestCandidate(tests: EngineTest[], review: WaterTestReview, options?: { rejectId?: string; caseId?: string }): EngineTest | null;
 export function chlorineTestMode(record: { id: string; answers: EngineAnswers; assessment?: EngineAssessment }): string;
+/** The saved "Product waiting time": when it ends (NaN if unset) and the minutes left. */
+export function chlorineWait(answers: EngineAnswers, now?: number): { until: number; remaining: number };
+/** The newest saved test that can count as taken after the product wait, or null. */
+export function postWaitCandidate(tests: EngineTest[], answers: EngineAnswers, now?: number): EngineTest | null;
 export const stripCheckQuestions: string[];
 export function isChemistryEntry(id: string): boolean;
 export function questionNeedsWaterTest(question: EngineQuestion | undefined): boolean;

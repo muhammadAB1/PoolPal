@@ -349,7 +349,7 @@ ${describeWater(water.success ? water.data : null)}`
           if (error) throw error
 
           const answerId = saved.find((message) => message.role === 'assistant')?.id
-          console.log('[ask-pool-tonic] answered', currentChatId)
+          console.log('[ask-pool-tonic] answered')
           send({
             chatId: currentChatId,
             answer: { id: answerId, role: 'assistant', text: answer, suggestions, productIds },

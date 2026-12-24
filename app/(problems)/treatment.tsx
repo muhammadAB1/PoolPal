@@ -88,10 +88,18 @@ export default function ProblemTreatmentScreen() {
                 if (!current?.caseId) return;
                 const { contactEvidence, floodStart, floodInterruption, prep } = current;
                 const row = { completed_steps: current.checked ?? [], answers: current.answers, records: { contactEvidence, floodStart, floodInterruption, prep } };
-                if (JSON.stringify(row) === sent) return;
-                sent = JSON.stringify(row);
-                // .then() sends it: Supabase queries only run once their result is used.
-                void supabase.from('problem_cases').update(row).eq('id', current.caseId).then();
+                const body = JSON.stringify(row);
+                if (body === sent) return;
+                // Counted as sent only once the database accepts it, so a failed save is tried again
+                // the next time the app goes to the background or this screen closes.
+                void supabase
+                    .from('problem_cases')
+                    .update(row)
+                    .eq('id', current.caseId)
+                    .select('id')
+                    .then(({ data, error }) => {
+                        if (!error && data?.length) sent = body;
+                    });
                 setOpenCases((rows) => rows.map((item) => (item.id === current.caseId ? { ...item, ...row } : item)));
             }
             const listener = AppState.addEventListener('change', (state) => state === 'background' && save());

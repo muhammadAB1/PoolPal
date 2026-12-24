@@ -1,6 +1,6 @@
 import { colors } from '@/constants/theme';
 import type { Ionicons } from '@expo/vector-icons';
-import { assessProblem } from './engine';
+import { assessProblem, isChemistryEntry, isSaltEntry } from './engine';
 import type { Bilingual, EngineContext, ProblemCase } from './types';
 
 /*
@@ -36,6 +36,10 @@ export type ProblemResult =
         needsReading: boolean;
         /** A saved test shows chlorine is in range: no plan, just Swim Status and verification. */
         chlorineInRange: boolean;
+        /** "Trouble with your test?" under a chemistry result (visible-view.js reportTestProblem). */
+        testTrouble: boolean;
+        /** The result is checking a saved reading; reporting a test problem sets that test aside. */
+        reviewing: boolean;
         clues: Bilingual[];
         alternatives: Bilingual[];
     }
@@ -103,6 +107,14 @@ export function getResult(problemCase: ProblemCase, context: EngineContext): Pro
             safety: !!assessment.safety,
             needsReading: !!assessment.chlorineReadingPending && !assessment.safety && !assessment.urgentInterruption,
             chlorineInRange: !!assessment.chlorineInRange,
+            testTrouble:
+                !!assessment.chemistryRevision &&
+                !assessment.safety &&
+                !assessment.urgentInterruption &&
+                !assessment.stripGuidance &&
+                answers.details?.chemDpdInterference !== 'suspected' &&
+                (isChemistryEntry(id) || isSaltEntry(id)),
+            reviewing: !!assessment.waterTestReview,
             clues: assessment.decidingClues ?? [],
             alternatives: assessment.alternatives ?? [],
         };

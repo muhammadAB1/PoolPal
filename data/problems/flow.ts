@@ -6,6 +6,7 @@ import {
     assessProblem,
     chemistryContext,
     chlorineTestMode,
+    chlorineWait,
     clueQuestions,
     confirmedHeaterMessage,
     confirmedSaltAlert,
@@ -20,6 +21,7 @@ import {
     normalizeQuestionAnswer,
     normalizeWildlifeLocation,
     observationLabels,
+    postWaitCandidate,
     presentations,
     questionNeedsWaterTest,
     readHeaterReference,
@@ -32,8 +34,8 @@ import {
     saveHeaterReference,
     saveSaltReference,
     saveWildlifeLocation,
-    sharedQuestions,
     problemEntryAnswers,
+    sharedQuestions,
     startProblemInterview,
     stripCheckQuestions,
     supplyProblemNeedsDetail,
@@ -278,12 +280,55 @@ export function submitEdit(
 /**
  * "Trouble with your test?": records what went wrong with the test so the engine
  * stops trusting that reading (app.js 'report-water-test').
+ * `reviewing`: the result was checking a saved reading, which is set aside too.
  */
-export function reportTestProblem(current: ProblemCase, issue: string): ProblemCase {
+export function reportTestProblem(current: ProblemCase, issue: string, reviewing = false): ProblemCase {
     const details: Record<string, EngineAnswer> = { ...current.answers.details, chemTestIssue: issue };
     const savedTestId = current.answers.savedTestId;
-    if (current.id === 'CHEM-TEST' && typeof savedTestId === 'string') details.waterReviewRejectedTest = savedTestId;
+    if ((reviewing || current.id === 'CHEM-TEST') && typeof savedTestId === 'string') details.waterReviewRejectedTest = savedTestId;
     return { ...current, answers: { ...current.answers, details } };
+}
+
+/**
+ * "Product waiting time" on a high-chlorine result (visible-view.js testHandoff):
+ * when the product's wait ends, the minutes left, and a saved test taken after it.
+ * Null when the result is not waiting on a post-product reading.
+ */
+export function chlorineWaitState(problemCase: ProblemCase, context: EngineContext, now = Date.now()) {
+    const { id, answers } = problemCase;
+    const { assessment } = assessProblem(id, answers, context);
+    if (!assessment?.chlorineReadingPending || !assessment.chlorinePostWait || assessment.safety || assessment.urgentInterruption) return null;
+    if (assessment.needsProfile) return null;
+    const { until, remaining } = chlorineWait(answers, now);
+    const strip = chlorineTestMode({ id, answers, assessment }) === 'strip';
+    const unusableAt = Date.parse(String(answers.details?.unusableSampleAt ?? ''));
+    const sample = postWaitCandidate(context.savedTests, answers, now);
+    // Range checks need a test that confirmed the higher range, which Readings does not record.
+    const usable = sample && strip && !(Date.parse(sample.sampleAt) <= unusableAt) ? sample : null;
+    return { until: Number.isFinite(until) ? until : null, remaining, strip, sample: usable };
+}
+
+/** "Save waiting time": a local "YYYY-MM-DD HH:MM" (app.js submitChlorineWait). */
+export function saveChlorineWait(current: ProblemCase, stamp: string): ProblemCase | null {
+    const until = Date.parse(stamp.trim().replace(/\s+/, 'T'));
+    if (!Number.isFinite(until)) return null;
+    const details: Record<string, EngineAnswer> = { ...current.answers.details, chlorineWaitUntil: new Date(until).toISOString() };
+    delete details.chlorinePostWaitTest;
+    return { ...current, answers: { ...current.answers, details } };
+}
+
+/** "Use saved test": the owner confirmed it was taken after the full wait (app.js usePostWaitTest). */
+export function applyPostWaitSample(current: ProblemCase, test: EngineTest): ProblemCase {
+    const details: Record<string, EngineAnswer> = { ...current.answers.details, chlorinePostWaitTest: test.id };
+    for (const key of stripCheckQuestions) delete details[key];
+    return { id: current.id, answers: { ...current.answers, savedTestId: test.id, details }, checked: [], prep: null, caseId: current.caseId };
+}
+
+/** "My last result was off the chart": the next reading must cover the higher range (app.js 'chlorine-off-chart'). */
+export function reportChlorineOffChart(current: ProblemCase): ProblemCase {
+    // The engine checks for a real `true` here, not text.
+    const chlorineRangeNeeded = true as unknown as EngineAnswer;
+    return { ...current, answers: { ...current.answers, details: { ...current.answers.details, chlorineRangeNeeded } } };
 }
 
 /** Questions that show "Save and get equipment help" (visible-view.js followup). */

@@ -18,6 +18,7 @@ import { Href, useFocusEffect, useRouter } from 'expo-router';
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
+  ActivityIndicator,
   Image,
   type ImageSourcePropType,
   ScrollView,
@@ -108,7 +109,7 @@ export default function DashboardScreen() {
   const { user, name, plan } = useAuth();
   const isPlus = hasPlus(plan);
   const { pools, refreshPoolsIfStale } = usePool();
-  const { latestReading } = useTestStrips();
+  const { latestReading, latestLoading } = useTestStrips();
   const { checklist } = useChecklist();
   const { completed: checklistCompleted, incompleteIds: incompleteTasks } = checklistProgress(checklist);
   const checklistTotal = REQUIRED_TASK_IDS.length;
@@ -127,6 +128,15 @@ export default function DashboardScreen() {
   const unreadCountRaw = user?.user_metadata?.unread_notification_count;
   const unreadCount = typeof unreadCountRaw === 'number' ? unreadCountRaw : Number(unreadCountRaw ?? 0) || 0;
   const hasUnreadNotifications = unreadCount > 0;
+
+  // Wait for this pool's reading, so another pool's status never shows here.
+  if (latestLoading) {
+    return (
+      <SafeAreaView style={{ flex: 1, backgroundColor: colors.surface.bg, alignItems: 'center', justifyContent: 'center' }} edges={['top', 'left', 'right']}>
+        <ActivityIndicator size="large" color={colors.brand.blue} accessibilityLabel={t('loading_pool_data')} />
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView className="flex-1 bg-surface-bg" edges={['top', 'left', 'right']}>

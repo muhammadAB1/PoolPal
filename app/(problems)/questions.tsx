@@ -36,7 +36,7 @@ import { supabase } from '@/lib/Supabase';
 import { hasPlus } from '@/lib/user';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { BackHandler, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, BackHandler, Text, TouchableOpacity, View } from 'react-native';
 import { KeyboardAwareScrollView, type KeyboardAwareScrollViewRef } from 'react-native-keyboard-controller';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -96,6 +96,11 @@ export default function ProblemsQuestionsScreen() {
     const isKnownProblem = Object.hasOwn(presentations, id);
     const { country, plan } = useAuth();
     const [limitShown, setLimitShown] = useState(false);
+    /** Saving a finished problem before its result opens. The ref stops a double tap saving twice. */
+    const [saving, setSaving] = useState(false);
+    const savingRef = useRef(false);
+    /** The finished problem whose save failed, kept so Try again can resend it. */
+    const [saveFailed, setSaveFailed] = useState<ProblemCase | null>(null);
     const context = useMemo(() => buildContext(pools, tests, country), [pools, tests, country]);
     const [problemCase, setProblemCase] = useState<ProblemCase>(() => resumed ?? startCase(id, from));
     const [history, setHistory] = useState<ProblemCase[]>([]);
@@ -296,6 +301,7 @@ export default function ProblemsQuestionsScreen() {
     }
 
     function handleBack() {
+        setSaveFailed(null);
         // From a reopened question, back to the answers list (or the current question for the symptom link).
         if (editing) {
             // A question opened from the list goes back to the list; the list itself is left like its arrow.
@@ -329,6 +335,43 @@ export default function ProblemsQuestionsScreen() {
         goToNext([...selected.filter((id) => id !== 'ordinary' && id !== 'unknown'), 'unknown']);
     }
 
+    /** This screen keeps its answers, so Back from the result returns to the last question. */
+    function openResult(done: ProblemCase) {
+        setFinishedCase(done);
+        sentCase.current = done;
+        router.push('/(problems)/result' as Href);
+    }
+
+    /**
+     * First finish: save the problem, then open the result. Waiting means the result
+     * never shows a problem that wasn't saved, and a slow reply can't attach to another problem.
+     */
+    async function saveThenOpen(next: ProblemCase) {
+        if (!poolId || savingRef.current) return;
+        savingRef.current = true;
+        setSaving(true);
+        setSaveFailed(null);
+        const { data, error } = await supabase
+            .from('problem_cases')
+            .insert({ pool_id: poolId, problem_id: id, answers: next.answers })
+            .select('id')
+            .single();
+        savingRef.current = false;
+        setSaving(false);
+        // The database refused it: the plan limit was reached (for example from another phone).
+        if (error?.message.includes('problem_limit')) {
+            setLimitShown(true);
+            return;
+        }
+        if (error || !data) {
+            setSaveFailed(next);
+            return;
+        }
+        setMonthCount((count) => count + 1);
+        setOpenCases((rows) => [{ id: data.id, problem_id: id, answers: next.answers, completed_steps: [], records: {} }, ...rows]);
+        openResult({ ...next, caseId: data.id });
+    }
+
     function goToNext(answer: string[]) {
         if (step.type !== 'question') return;
         const next = editing
@@ -340,28 +383,10 @@ export default function ProblemsQuestionsScreen() {
     function showNext(next: ProblemCase) {
         const nextStep = getStep(next, context);
         if (nextStep.type === 'done') {
-            // This screen keeps its answers, so Back from the result returns to the last question.
+            // Later finishes keep the saved row, so they open the result right away.
             const caseId = finishedCase?.id === id ? finishedCase.caseId : undefined;
-            const done = { ...next, caseId };
-            setFinishedCase(done);
-            sentCase.current = done;
-            router.push('/(problems)/result' as Href);
-            // First finish saves the case; later finishes keep its row.
-            if (!caseId && poolId) {
-                void supabase.from('problem_cases').insert({ pool_id: poolId, problem_id: id, answers: next.answers }).select('id').single()
-                    .then(({ data, error }) => {
-                        // The database refused it: the plan limit was reached (for example from another phone).
-                        if (error?.message.includes('problem_limit')) {
-                            router.back();
-                            setLimitShown(true);
-                            return;
-                        }
-                        if (!data) return;
-                        setMonthCount((count) => count + 1);
-                        setFinishedCase((current) => current && { ...current, caseId: data.id });
-                        setOpenCases((rows) => [{ id: data.id, problem_id: id, answers: next.answers, completed_steps: [], records: {} }, ...rows]);
-                    });
-            }
+            if (caseId || !poolId) openResult({ ...next, caseId });
+            else void saveThenOpen(next);
             return;
         }
         setEditing(null);
@@ -482,13 +507,26 @@ export default function ProblemsQuestionsScreen() {
             </KeyboardAwareScrollView>
 
             <View className="px-5 pb-7">
+                {saveFailed ? (
+                    <View className="card--warning flex-row items-center gap-3 px-4 py-3 mb-3">
+                        <Text className="flex-1 text-small font-jakarta-bold text-[#92400E]">{t('problems_save_error')}</Text>
+                        <TouchableOpacity onPress={() => void saveThenOpen(saveFailed)} activeOpacity={0.7} className="min-h-11 justify-center">
+                            <Text className="text-small font-jakarta-bold text-brand-blue">{t('problems_load_retry')}</Text>
+                        </TouchableOpacity>
+                    </View>
+                ) : null}
+
                 <TouchableOpacity
-                    disabled={!canContinue}
+                    disabled={!canContinue || saving}
                     onPress={handleContinue}
                     activeOpacity={0.85}
-                    className={`rounded-full py-4.25 items-center justify-center ${canContinue ? 'btn--primary' : 'btn--disabled'}`}
+                    className={`rounded-full py-4.25 items-center justify-center ${canContinue && !saving ? 'btn--primary' : 'btn--disabled'}`}
                 >
-                    <Text className="text-button font-jakarta-bold btn__label--primary">{t('problems_continue')}</Text>
+                    {saving ? (
+                        <ActivityIndicator color={colors.surface.white} accessibilityLabel={t('problems_saving')} />
+                    ) : (
+                        <Text className="text-button font-jakarta-bold btn__label--primary">{t('problems_continue')}</Text>
+                    )}
                 </TouchableOpacity>
 
                 {step.key === 'ffSource' ? (

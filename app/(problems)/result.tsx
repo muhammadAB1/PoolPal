@@ -1,12 +1,26 @@
 import ProblemsHeader from '@/components/problems/ProblemsHeader';
+import { TestTrouble } from '@/components/problems/QuestionExtras';
 import SavedTestButton from '@/components/problems/SavedTestButton';
+import { ChlorineWaitForm, useMinuteClock } from '@/components/problems/StepForms';
 import { colors } from '@/constants/theme';
-import { presentations } from '@/data/problems/engine';
-import { buildContext, getStep, linkSavedTest, savedTestToUse, testNote, text } from '@/data/problems/flow';
+import { chlorineWait, presentations } from '@/data/problems/engine';
+import {
+    buildContext,
+    chlorineWaitState,
+    getStep,
+    linkSavedTest,
+    reportChlorineOffChart,
+    reportTestProblem,
+    savedTestToUse,
+    testNote,
+    text,
+} from '@/data/problems/flow';
+import { TEST_PROBLEM_CHOICES } from '@/data/problems/questionExtras';
 import { problemImage } from '@/data/problems/optionImages';
 import { getResult, SWIM_STATUS_UI, type ProblemResult } from '@/data/problems/results';
-import type { Bilingual, EngineTest } from '@/data/problems/types';
+import type { Bilingual, EngineTest, ProblemCase } from '@/data/problems/types';
 import { useNewSavedTest, useSavedWaterTests } from '@/hooks/useSavedWaterTests';
+import { supabase } from '@/lib/Supabase';
 import { useAuth } from '@/providers/AuthProvider';
 import { usePool } from '@/providers/PoolProvider';
 import { useProblems } from '@/providers/ProblemsProvider';
@@ -26,15 +40,22 @@ export default function ProblemResultScreen() {
     const router = useRouter();
     const { t, i18n } = useTranslation();
     const { pools } = usePool();
-    const { problemCase, setProblemCase, setAnswersRequested } = useProblems();
+    const { problemCase, setProblemCase, setAnswersRequested, setOpenCases } = useProblems();
     const tests = useSavedWaterTests();
     const { country } = useAuth();
     const context = useMemo(() => buildContext(pools, tests, country), [pools, tests, country]);
 
+    // While a product's wait is running, the result is worked out again every minute (it can end the wait).
+    const now = useMinuteClock(!!problemCase && chlorineWait(problemCase.answers).remaining > 0);
     const result = useMemo<ProblemResult | null>(
         () => (problemCase ? getResult(problemCase, context) : null),
-        [problemCase, context],
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- `now` re-checks the wait each minute.
+        [problemCase, context, now],
     );
+    /** "Product waiting time" after a high-chlorine result, or null. */
+    const wait = problemCase && result?.type === 'finding' && result.needsReading ? chlorineWaitState(problemCase, context, now) : null;
+    /** No testing while the wait is still running (visible-view.js testHandoff). */
+    const waiting = !!wait && wait.remaining > 0;
     const savedTest = useMemo(
         () => (problemCase && result?.type === 'finding' && result.needsReading ? savedTestToUse(problemCase, context) : null),
         [problemCase, result, context],
@@ -42,14 +63,28 @@ export default function ProblemResultScreen() {
     const note = problemCase && !savedTest ? testNote(problemCase, context) : null;
     /** The newest test is already linked (e.g. it had no stabilizer): say why as a line, not a grey button. */
     const linked = !!note && problemCase?.answers.savedTestId === context.savedTests[0]?.id;
-    const lastTest = savedTest ?? (note && !linked ? context.savedTests[0] : null);
+    // After a product the saved test is confirmed in the waiting-time form instead.
+    const lastTest = wait ? null : (savedTest ?? (note && !linked ? context.savedTests[0] : null));
 
-    /** Links a test and shows its new result here; if the engine now has more questions, the questions screen picks them up. */
+    /**
+     * Shows a changed case here and saves its answers (one update per action).
+     * If the engine now has more questions, the questions screen picks them up. Returns true then.
+     */
+    function update(next: ProblemCase) {
+        setProblemCase(next);
+        if (next.caseId) {
+            void supabase.from('problem_cases').update({ answers: next.answers }).eq('id', next.caseId);
+            setOpenCases((rows) => rows.map((row) => (row.id === next.caseId ? { ...row, answers: next.answers } : row)));
+        }
+        const more = getStep(next, context).type === 'question';
+        if (more) router.back();
+        return more;
+    }
+
+    /** Links a test and shows its new result here. */
     function linkTest(test: EngineTest) {
         if (!problemCase || problemCase.answers.savedTestId === test.id) return;
-        const next = linkSavedTest(problemCase, context, test);
-        setProblemCase(next);
-        if (getStep(next, context).type === 'question') router.back();
+        update(linkSavedTest(problemCase, context, test));
     }
     // A reading saved from "Test my water" here links to the problem.
     useNewSavedTest(linkTest);
@@ -60,6 +95,11 @@ export default function ProblemResultScreen() {
 
     function handleUseLatestTest() {
         if (savedTest) linkTest(savedTest);
+    }
+
+    /** "My last result was off the chart": the next test must cover the higher range (app.js 'chlorine-off-chart'). */
+    function handleOffChart() {
+        if (problemCase && !update(reportChlorineOffChart(problemCase))) router.push('/(readings)/choose-test-method' as Href);
     }
 
     function handleChangeAnswers() {
@@ -131,16 +171,38 @@ export default function ProblemResultScreen() {
                                             ) : null}
                                         </View>
                                     </View>
-                                    <View className="flex-row flex-wrap gap-2 mt-3">
-                                        {lastTest ? <SavedTestButton test={lastTest} note={note} onUse={handleUseLatestTest} small /> : null}
-                                        <TouchableOpacity
-                                            className="btn btn--sm btn--secondary"
-                                            activeOpacity={0.85}
-                                            onPress={() => router.push('/(readings)/choose-test-method' as Href)}
-                                        >
-                                            <Text className="btn__label btn__label--secondary">{t('problems_result_test_water')}</Text>
-                                        </TouchableOpacity>
-                                    </View>
+                                    {wait ? <ChlorineWaitForm problemCase={problemCase} wait={wait} onChange={update} /> : null}
+                                    {waiting ? null : (
+                                        <View className="flex-row flex-wrap items-center gap-2 mt-3">
+                                            {lastTest ? <SavedTestButton test={lastTest} note={note} onUse={handleUseLatestTest} small /> : null}
+                                            <TouchableOpacity
+                                                className="btn btn--sm btn--secondary"
+                                                activeOpacity={0.85}
+                                                onPress={() => router.push('/(readings)/choose-test-method' as Href)}
+                                            >
+                                                <Text className="btn__label btn__label--secondary">{t('problems_result_test_water')}</Text>
+                                            </TouchableOpacity>
+                                            {wait?.strip ? (
+                                                <TouchableOpacity
+                                                    onPress={handleOffChart}
+                                                    activeOpacity={0.7}
+                                                    accessibilityRole="button"
+                                                    className="min-h-11 justify-center px-1"
+                                                >
+                                                    <Text className="text-body font-jakarta-bold text-brand-blue-dark">{t('problems_wait_off_chart')}</Text>
+                                                </TouchableOpacity>
+                                            ) : null}
+                                        </View>
+                                    )}
+                                </View>
+                            ) : null}
+
+                            {result.testTrouble ? (
+                                <View className="mt-3">
+                                    <TestTrouble
+                                        problems={TEST_PROBLEM_CHOICES}
+                                        onReport={(issue) => update(reportTestProblem(problemCase, issue, result.reviewing))}
+                                    />
                                 </View>
                             ) : null}
 

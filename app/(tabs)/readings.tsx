@@ -21,6 +21,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import {
+  ActivityIndicator,
   ScrollView,
   Text,
   TouchableOpacity,
@@ -59,7 +60,7 @@ export default function ReadingsScreen() {
   const { t } = useTranslation();
   const router = useRouter();
   const { pools } = usePool();
-  const { latestReading } = useTestStrips();
+  const { latestReading, latestLoading } = useTestStrips();
 
   const selections = latestReading?.selections ?? {};
   const idealRanges = getIdealStatusRange(selections, pools);
@@ -98,6 +99,15 @@ export default function ReadingsScreen() {
   const swim = latestReading?.swimmingStatus
     ? SWIM_STATUS[latestReading.swimmingStatus]
     : null;
+
+  // Wait for this pool's reading, so another pool's results never show here.
+  if (latestLoading) {
+    return (
+      <SafeAreaView style={{ flex: 1, backgroundColor: colors.surface.bg, alignItems: 'center', justifyContent: 'center' }} edges={['top', 'left', 'right']}>
+        <ActivityIndicator size="large" color={colors.brand.blue} accessibilityLabel={t('loading_pool_data')} />
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.surface.bg }} edges={['top', 'left', 'right']}>

@@ -5,8 +5,8 @@
 
 export type LegalDoc = 'terms' | 'privacy';
 
-// TODO: replace with the real support address before release.
-export const LEGAL_CONTACT_EMAIL = 'support@example.com';
+/** Shown on both pages, in English and Spanish. */
+export const LEGAL_CONTACT_EMAIL = 'hello@pooltonic.com';
 
 export const LEGAL_SECTIONS: Record<LegalDoc, string[]> = {
   terms: ['account', 'guidance', 'ai', 'safety', 'payments', 'pros', 'shop', 'fairUse', 'liability', 'changes'],

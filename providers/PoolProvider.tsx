@@ -131,7 +131,8 @@ export function PoolProvider({ children }: { children: ReactNode }) {
     .join(',');
 
   useEffect(() => {
-    if (loading) return;
+    // No pools can just mean no internet, so keep the reminders. Logging out clears them (profile.tsx).
+    if (loading || !remindersKey) return;
     void syncPoolReminders(allPoolsRef.current);
   }, [loading, remindersKey]);
 

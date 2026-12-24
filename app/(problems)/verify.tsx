@@ -9,7 +9,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Href, Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import Animated, { Easing, FadeInDown, ZoomIn } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -31,17 +31,32 @@ export default function ProblemVerifyScreen() {
     const { problemCase, setProblemCase, setAnswersRequested, setOpenCases, setResolvedCases } = useProblems();
     const [outcome, setOutcome] = useState<Outcome | null>(null);
     const [closed, setClosed] = useState(false);
+    const [saving, setSaving] = useState(false);
+    /** The last save failed: the problem stays open and Save can be tapped again. */
+    const [saveError, setSaveError] = useState(false);
 
     if (!problemCase) return <Redirect href={'/(problems)/categories' as Href} />;
 
     const problem = text(presentations[problemCase.id].title, i18n.language);
 
-    function handleSave() {
+    async function handleSave() {
         const caseId = problemCase?.caseId;
-        if (!outcome) return;
+        if (!outcome || saving) return;
         const completed_at = outcome === 'resolved' ? new Date().toISOString() : null;
         if (caseId) {
-            void supabase.from('problem_cases').update({ verification: outcome, completed_at }).eq('id', caseId).then();
+            // Wait for the database: the problem only closes here once its row really changed.
+            setSaving(true);
+            setSaveError(false);
+            const { data, error } = await supabase
+                .from('problem_cases')
+                .update({ verification: outcome, completed_at })
+                .eq('id', caseId)
+                .select('id');
+            setSaving(false);
+            if (error || !data?.length) {
+                setSaveError(true);
+                return;
+            }
         }
         if (outcome === 'resolved') {
             // A resolved case is finished: a new check of this problem creates a new row.
@@ -120,13 +135,22 @@ export default function ProblemVerifyScreen() {
                     </ScrollView>
 
                     <View className="px-5 pt-2 pb-7 gap-1">
+                        {saveError ? (
+                            <Text className="text-small font-jakarta-bold text-[#92400E] text-center mb-2" accessibilityRole="alert">
+                                {t('problems_verify_save_error')}
+                            </Text>
+                        ) : null}
                         <TouchableOpacity
-                            className={`btn ${outcome ? 'btn--primary' : 'btn--disabled'}`}
+                            className={`btn ${outcome && !saving ? 'btn--primary' : 'btn--disabled'}`}
                             activeOpacity={0.85}
-                            disabled={!outcome}
+                            disabled={!outcome || saving}
                             onPress={handleSave}
                         >
-                            <Text className="btn__label btn__label--primary">{t('problems_verify_save')}</Text>
+                            {saving ? (
+                                <ActivityIndicator color={colors.surface.white} accessibilityLabel={t('problems_saving')} />
+                            ) : (
+                                <Text className="btn__label btn__label--primary">{t('problems_verify_save')}</Text>
+                            )}
                         </TouchableOpacity>
                         <TouchableOpacity className="btn btn--ghost" activeOpacity={0.7} onPress={() => router.back()}>
                             <Text className="btn__label btn__label--secondary">{t('problems_verify_back')}</Text>

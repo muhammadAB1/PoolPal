@@ -19,11 +19,16 @@ export default {
   fetch: withSupabase({ auth: "none" }, async (req, ctx) => {
     const secretKey = Deno.env.get("STRIPE_SECRET_KEY");
     const webhookSecret = Deno.env.get("STRIPE_WEBHOOK_SIGNING_SECRET");
+    // The same prices create-checkout-session sells. If one is missing, stop: nobody's plan may change by mistake.
+    const monthlyPriceId = Deno.env.get("STRIPE_PRICE_MONTHLY");
+    const yearlyPriceId = Deno.env.get("STRIPE_PRICE_YEARLY");
     const premiumPriceId = Deno.env.get("STRIPE_PRICE_PRO_YEARLY");
-    if (!secretKey || !webhookSecret || !premiumPriceId) {
+    if (!secretKey || !webhookSecret || !monthlyPriceId || !yearlyPriceId || !premiumPriceId) {
       console.log("stripe-webhook: stopped, missing configuration");
       return Response.json({ error: "Missing configuration" }, { status: 500 });
     }
+
+    const planPrices: PlanPrices = { plus: [monthlyPriceId, yearlyPriceId], premium: [premiumPriceId] };
 
     const stripe = new Stripe(secretKey);
     let event: Stripe.Event;
@@ -50,7 +55,7 @@ export default {
       if (!customerId) return Response.json({ received: true });
 
       // Events can arrive late or out of order, so save what Stripe says now.
-      let billing = await getBilling(stripe, customerId, premiumPriceId);
+      let billing = await getBilling(stripe, customerId, planPrices);
       for (let attempt = 0; attempt < 3; attempt++) {
         const { data, error } = await profiles()
           .update({ subscription_status: billing.status, membership_tier: billing.tier })
@@ -59,12 +64,12 @@ export default {
           .maybeSingle();
         if (error) throw new Error(error.message);
         if (!data) {
-          console.log("stripe-webhook: no profile for customer", customerId);
+          console.log("stripe-webhook: no profile for customer");
           return Response.json({ received: true });
         }
 
         // Two events can run at the same time, so write again only if Stripe changed meanwhile.
-        const latest = await getBilling(stripe, customerId, premiumPriceId);
+        const latest = await getBilling(stripe, customerId, planPrices);
         if (latest.status === billing.status && latest.tier === billing.tier) {
           console.log("stripe-webhook: saved", { type: event.type, ...billing });
           return Response.json({ received: true });
@@ -96,14 +101,21 @@ function getCustomerId(event: Stripe.Event) {
   }
 }
 
-async function getBilling(stripe: Stripe, customerId: string, premiumPriceId: string) {
-  const { data } = await stripe.subscriptions.list({ customer: customerId, status: "all", limit: 100 });
-  const status = statusPriority.find((status) => data.some((item) => item.status === status)) ?? "inactive";
-  if (!premiumStatuses.includes(status)) return { status, tier: "free" };
+type PlanPrices = { plus: string[]; premium: string[] };
 
-  // Monthly and yearly are "plus". The $229 plan is "premium" and includes everything in plus.
-  const hasPremium = data.some(
-    (item) => item.status === status && item.items.data.some((line) => line.price.id === premiumPriceId),
-  );
-  return { status, tier: hasPremium ? "premium" : "plus" };
+async function getBilling(stripe: Stripe, customerId: string, prices: PlanPrices) {
+  const { data } = await stripe.subscriptions.list({ customer: customerId, status: "all", limit: 100 });
+  const has = (item: Stripe.Subscription, ids: string[]) => item.items.data.some((line) => ids.includes(line.price.id));
+
+  // Only our own plan prices count. Anything else (an add-on, a test product) never gives a plan.
+  const plans = data.filter((item) => has(item, [...prices.plus, ...prices.premium]));
+  if (data.some((item) => premiumStatuses.includes(item.status) && !plans.includes(item))) {
+    console.log("stripe-webhook: ignored an active subscription with an unknown price");
+  }
+
+  const status = statusPriority.find((status) => plans.some((item) => item.status === status)) ?? "inactive";
+  // Every paid plan counts, and the best one wins: active Plus with trialing Premium is Premium.
+  const paid = plans.filter((item) => premiumStatuses.includes(item.status));
+  if (paid.length === 0) return { status, tier: "free" };
+  return { status, tier: paid.some((item) => has(item, prices.premium)) ? "premium" : "plus" };
 }

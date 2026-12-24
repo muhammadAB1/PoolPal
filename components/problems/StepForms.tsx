@@ -3,7 +3,7 @@ import { Collapsible } from '@/components/problems/FilterCareGuide';
 import ProblemInputs from '@/components/problems/ProblemInputs';
 import { colors } from '@/constants/theme';
 import { toCelsius } from '@/data/problems/engine';
-import { getStep } from '@/data/problems/flow';
+import { applyPostWaitSample, getStep, saveChlorineWait, type chlorineWaitState } from '@/data/problems/flow';
 import { getStepInputs, initialValues } from '@/data/problems/inputs';
 import {
     restartFlood,
@@ -318,6 +318,66 @@ export function SaltObservationsForm({
     );
 }
 
+/**
+ * "Product waiting time" on a high-chlorine result, and the saved test taken after it
+ * (visible-view.js testHandoff; app.js submitChlorineWait and usePostWaitTest).
+ */
+export function ChlorineWaitForm({
+    problemCase,
+    wait,
+    onChange,
+}: {
+    problemCase: ProblemCase;
+    wait: NonNullable<ReturnType<typeof chlorineWaitState>>;
+    onChange: (problemCase: ProblemCase) => void;
+}) {
+    const { t, i18n } = useTranslation();
+    const { values, set, toggle } = useFormValues({ waitUntil: wait.until ? toStamp(new Date(wait.until)) : '' });
+    const time = (ms: number) =>
+        new Date(ms).toLocaleString(i18n.language, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+    const sample = wait.sample;
+
+    return (
+        <View className="mt-4">
+            <Collapsible title={t('problems_wait_title')} icon="hourglass-outline" startOpen={wait.remaining > 0}>
+                {wait.until && wait.remaining > 0 ? (
+                    <Text className="step-form__text">{t('problems_wait_remaining', { time: time(wait.until), count: wait.remaining })}</Text>
+                ) : null}
+                <View className="dose__group">
+                    <TimeRow label={t('problems_wait_label')} value={values.waitUntil ?? ''} divided={false} future onChange={set('waitUntil')} />
+                </View>
+                <FormButton
+                    secondary
+                    label={t('problems_wait_save')}
+                    onPress={() => {
+                        const next = saveChlorineWait(problemCase, values.waitUntil ?? '');
+                        if (!next) return t('problems_wait_error');
+                        onChange(next);
+                    }}
+                />
+            </Collapsible>
+
+            {sample ? (
+                <View className="border-t border-border-default pt-3 gap-3">
+                    <CheckRow
+                        label={t('problems_wait_sample', { time: time(Date.parse(sample.sampleAt)) })}
+                        checked={values.postWait === 'on'}
+                        onPress={toggle('postWait')}
+                    />
+                    <FormButton
+                        secondary
+                        label={t('problems_wait_use_saved')}
+                        onPress={() => {
+                            if (values.postWait !== 'on') return t('problems_wait_sample_error');
+                            onChange(applyPostWaitSample(problemCase, sample));
+                        }}
+                    />
+                </View>
+            ) : null}
+        </View>
+    );
+}
+
 // ─── Small pieces shared by the forms ───────────────────────────────────
 
 function useFormValues(initial: TypedValues = {}) {
@@ -334,7 +394,7 @@ function apply(result: FormSave, onChange: (problemCase: ProblemCase) => void) {
 }
 
 /** Re-renders once a minute while a countdown is showing. */
-function useMinuteClock(running: boolean) {
+export function useMinuteClock(running: boolean) {
     const [now, setNow] = useState(() => Date.now());
     useEffect(() => {
         if (!running) return;
@@ -390,8 +450,21 @@ function FieldGroup({ fields, values, set }: { fields: FormField[]; values: Type
 /**
  * A past date and time from the phone's own picker (the sibling uses a datetime-local input).
  * Android opens the date dialog, then the time dialog; iOS shows the calendar under the row.
+ * `future` also allows later times, such as when a product's wait ends.
  */
-function TimeRow({ label, value, divided, onChange }: { label: string; value: string; divided: boolean; onChange: (value: string) => void }) {
+function TimeRow({
+    label,
+    value,
+    divided,
+    future = false,
+    onChange,
+}: {
+    label: string;
+    value: string;
+    divided: boolean;
+    future?: boolean;
+    onChange: (value: string) => void;
+}) {
     const { t, i18n } = useTranslation();
     const [open, setOpen] = useState(false);
     const date = value ? new Date(value.replace(' ', 'T')) : new Date();
@@ -404,7 +477,7 @@ function TimeRow({ label, value, divided, onChange }: { label: string; value: st
         DateTimePickerAndroid.open({
             value: date,
             mode: 'date',
-            maximumDate: new Date(),
+            maximumDate: future ? undefined : new Date(),
             onChange: (event, day) => {
                 if (event.type !== 'set' || !day) return;
                 DateTimePickerAndroid.open({
@@ -449,7 +522,7 @@ function TimeRow({ label, value, divided, onChange }: { label: string; value: st
                         value={date}
                         mode="datetime"
                         display="inline"
-                        maximumDate={new Date()}
+                        maximumDate={future ? undefined : new Date()}
                         locale={i18n.language}
                         accentColor={colors.brand.blueDark}
                         onChange={(_event, picked) => picked && onChange(toStamp(picked))}
