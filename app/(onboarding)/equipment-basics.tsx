@@ -335,9 +335,7 @@ export default function EquipmentBasicsScreen({
                 }
             }
         } catch (error) {
-            const detail = error instanceof Error ? error.message : String(error)
-            console.error(detail)
-            setErrorMessage(detail)
+            setErrorMessage(t(error instanceof Error ? error.message : 'equipment_photo_id_error'));
         } finally {
             setPhotoJob(null);
         }

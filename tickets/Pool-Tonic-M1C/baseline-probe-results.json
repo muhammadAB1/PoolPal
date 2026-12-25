@@ -1,0 +1,34 @@
+{
+  "scope": "Source probe only; stub detection matches current simple handler structure, not runtime billing verification.",
+  "poolCounterCases": [
+    {
+      "name": "single pool",
+      "sourceCounter": 1,
+      "approvedExpected": 1
+    },
+    {
+      "name": "standalone spa",
+      "sourceCounter": 1,
+      "approvedExpected": 1
+    },
+    {
+      "name": "detached spa with parent id",
+      "sourceCounter": 1,
+      "approvedExpected": 2
+    },
+    {
+      "name": "separate pool and standalone spa",
+      "sourceCounter": 2,
+      "approvedExpected": 2
+    }
+  ],
+  "stubHandlers": {
+    "continueToCheckout": true,
+    "redeemCode": true,
+    "restorePurchases": true,
+    "buyExtraPool": true
+  },
+  "sourcePremiumYearlyUSD": 229,
+  "sourceExtraMonthlyUSD": 4.99,
+  "detectedNativeBillingDependencies": []
+}

@@ -17,6 +17,11 @@ export default {
       return Response.json({ error: 'Bad request' }, { status: 400 })
     }
 
+    // About 10 MB. Bigger photos never reach the paid AI.
+    if (typeof imageBase64 !== 'string' || imageBase64.length > 14_000_000) {
+      return Response.json({ error: 'Photo too large' }, { status: 413 })
+    }
+
     const { data: profile } = await ctx.supabase.from('profiles').select('membership_tier').eq('id', ctx.userClaims?.id).maybeSingle()
     // Both paid tiers include photo identification.
     if (profile?.membership_tier !== 'plus' && profile?.membership_tier !== 'premium'){

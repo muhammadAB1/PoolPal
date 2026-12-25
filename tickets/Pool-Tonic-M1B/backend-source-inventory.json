@@ -1,0 +1,380 @@
+{
+  "source_files_scanned": 307,
+  "tables": [
+    "ask_chats",
+    "ask_messages",
+    "checklists",
+    "lesson_progress",
+    "pools",
+    "problem_cases",
+    "profiles",
+    "test_reading",
+    "test_strips"
+  ],
+  "expected_tables_not_found": [],
+  "references": [
+    {
+      "table": "ask_chats",
+      "path": "data/askPoolTonicChats.ts",
+      "line": 47,
+      "operation_hint": "select"
+    },
+    {
+      "table": "ask_chats",
+      "path": "data/askPoolTonicChats.ts",
+      "line": 89,
+      "operation_hint": "select"
+    },
+    {
+      "table": "ask_chats",
+      "path": "data/askPoolTonicChats.ts",
+      "line": 110,
+      "operation_hint": "delete"
+    },
+    {
+      "table": "ask_chats",
+      "path": "supabase/functions/ask-pool-tonic/index.ts",
+      "line": 229,
+      "operation_hint": "select"
+    },
+    {
+      "table": "ask_chats",
+      "path": "supabase/functions/ask-pool-tonic/index.ts",
+      "line": 324,
+      "operation_hint": "insert"
+    },
+    {
+      "table": "ask_messages",
+      "path": "data/askPoolTonicChats.ts",
+      "line": 59,
+      "operation_hint": "select"
+    },
+    {
+      "table": "ask_messages",
+      "path": "supabase/functions/ask-pool-tonic/index.ts",
+      "line": 247,
+      "operation_hint": "select"
+    },
+    {
+      "table": "ask_messages",
+      "path": "supabase/functions/ask-pool-tonic/index.ts",
+      "line": 333,
+      "operation_hint": "insert"
+    },
+    {
+      "table": "checklists",
+      "path": "providers/ChecklistProvider.tsx",
+      "line": 26,
+      "operation_hint": "update"
+    },
+    {
+      "table": "checklists",
+      "path": "providers/ChecklistProvider.tsx",
+      "line": 38,
+      "operation_hint": "select"
+    },
+    {
+      "table": "lesson_progress",
+      "path": "providers/LearnProvider.tsx",
+      "line": 15,
+      "operation_hint": "select"
+    },
+    {
+      "table": "lesson_progress",
+      "path": "providers/LearnProvider.tsx",
+      "line": 34,
+      "operation_hint": "upsert"
+    },
+    {
+      "table": "pools",
+      "path": "hooks/supabaseHooks.ts",
+      "line": 44,
+      "operation_hint": "select"
+    },
+    {
+      "table": "pools",
+      "path": "hooks/supabaseHooks.ts",
+      "line": 54,
+      "operation_hint": "update"
+    },
+    {
+      "table": "pools",
+      "path": "hooks/supabaseHooks.ts",
+      "line": 64,
+      "operation_hint": "insert"
+    },
+    {
+      "table": "pools",
+      "path": "hooks/supabaseHooks.ts",
+      "line": 321,
+      "operation_hint": "update"
+    },
+    {
+      "table": "pools",
+      "path": "hooks/supabaseHooks.ts",
+      "line": 348,
+      "operation_hint": "insert"
+    },
+    {
+      "table": "pools",
+      "path": "hooks/supabaseHooks.ts",
+      "line": 383,
+      "operation_hint": "update"
+    },
+    {
+      "table": "pools",
+      "path": "hooks/supabaseHooks.ts",
+      "line": 397,
+      "operation_hint": "update"
+    },
+    {
+      "table": "pools",
+      "path": "hooks/supabaseHooks.ts",
+      "line": 434,
+      "operation_hint": "update"
+    },
+    {
+      "table": "pools",
+      "path": "hooks/supabaseHooks.ts",
+      "line": 459,
+      "operation_hint": "update"
+    },
+    {
+      "table": "pools",
+      "path": "hooks/supabaseHooks.ts",
+      "line": 484,
+      "operation_hint": "update"
+    },
+    {
+      "table": "pools",
+      "path": "hooks/supabaseHooks.ts",
+      "line": 541,
+      "operation_hint": "update"
+    },
+    {
+      "table": "pools",
+      "path": "hooks/supabaseHooks.ts",
+      "line": 549,
+      "operation_hint": "select"
+    },
+    {
+      "table": "pools",
+      "path": "providers/PoolProvider.tsx",
+      "line": 73,
+      "operation_hint": "select"
+    },
+    {
+      "table": "pools",
+      "path": "supabase/functions/ask-pool-tonic/index.ts",
+      "line": 226,
+      "operation_hint": "select"
+    },
+    {
+      "table": "problem_cases",
+      "path": "app/(problems)/questions.tsx",
+      "line": 351,
+      "operation_hint": "insert"
+    },
+    {
+      "table": "problem_cases",
+      "path": "app/(problems)/treatment.tsx",
+      "line": 94,
+      "operation_hint": "update"
+    },
+    {
+      "table": "problem_cases",
+      "path": "app/(problems)/verify.tsx",
+      "line": 44,
+      "operation_hint": "update"
+    },
+    {
+      "table": "problem_cases",
+      "path": "providers/ProblemsProvider.tsx",
+      "line": 70,
+      "operation_hint": "select"
+    },
+    {
+      "table": "profiles",
+      "path": "hooks/supabaseHooks.ts",
+      "line": 214,
+      "operation_hint": "update"
+    },
+    {
+      "table": "profiles",
+      "path": "hooks/supabaseHooks.ts",
+      "line": 234,
+      "operation_hint": "update"
+    },
+    {
+      "table": "profiles",
+      "path": "providers/AuthProvider.tsx",
+      "line": 45,
+      "operation_hint": "select"
+    },
+    {
+      "table": "profiles",
+      "path": "supabase/functions/ask-pool-tonic/index.ts",
+      "line": 225,
+      "operation_hint": "select"
+    },
+    {
+      "table": "profiles",
+      "path": "supabase/functions/create-checkout-session/index.ts",
+      "line": 48,
+      "operation_hint": "indirect/inspect"
+    },
+    {
+      "table": "profiles",
+      "path": "supabase/functions/identify-equipment/index.ts",
+      "line": 20,
+      "operation_hint": "select"
+    },
+    {
+      "table": "profiles",
+      "path": "supabase/functions/stripe-webhook/index.ts",
+      "line": 38,
+      "operation_hint": "indirect/inspect"
+    },
+    {
+      "table": "test_reading",
+      "path": "hooks/supabaseHooks.ts",
+      "line": 508,
+      "operation_hint": "update"
+    },
+    {
+      "table": "test_reading",
+      "path": "hooks/supabaseHooks.ts",
+      "line": 518,
+      "operation_hint": "insert"
+    },
+    {
+      "table": "test_reading",
+      "path": "providers/TestStripProvider.tsx",
+      "line": 109,
+      "operation_hint": "select"
+    },
+    {
+      "table": "test_reading",
+      "path": "providers/TestStripProvider.tsx",
+      "line": 159,
+      "operation_hint": "select"
+    },
+    {
+      "table": "test_strips",
+      "path": "providers/TestStripProvider.tsx",
+      "line": 128,
+      "operation_hint": "select"
+    }
+  ],
+  "edge_functions_config": [
+    {
+      "function": "ask-pool-tonic",
+      "enabled": true,
+      "verify_jwt": true,
+      "entrypoint_present": true,
+      "import_map_present": true
+    },
+    {
+      "function": "create-checkout-session",
+      "enabled": true,
+      "verify_jwt": true,
+      "entrypoint_present": true,
+      "import_map_present": true
+    },
+    {
+      "function": "identify-equipment",
+      "enabled": true,
+      "verify_jwt": true,
+      "entrypoint_present": true,
+      "import_map_present": true
+    },
+    {
+      "function": "premium-function",
+      "enabled": true,
+      "verify_jwt": false,
+      "entrypoint_present": false,
+      "import_map_present": false
+    },
+    {
+      "function": "stripe-webhook",
+      "enabled": true,
+      "verify_jwt": false,
+      "entrypoint_present": true,
+      "import_map_present": true
+    }
+  ],
+  "edge_functions_index_files": [
+    "ask-pool-tonic",
+    "create-checkout-session",
+    "identify-equipment",
+    "stripe-webhook"
+  ],
+  "client_function_invokes": [
+    {
+      "path": "hooks/supabaseHooks.ts",
+      "function": "identify-equipment"
+    }
+  ],
+  "environment_variable_names_only": [
+    {
+      "path": "data/askPoolTonicChats.ts",
+      "name": "EXPO_PUBLIC_SUPABASE_KEY"
+    },
+    {
+      "path": "data/askPoolTonicChats.ts",
+      "name": "EXPO_PUBLIC_SUPABASE_URL"
+    },
+    {
+      "path": "lib/Supabase.ts",
+      "name": "EXPO_PUBLIC_SUPABASE_KEY"
+    },
+    {
+      "path": "lib/Supabase.ts",
+      "name": "EXPO_PUBLIC_SUPABASE_URL"
+    },
+    {
+      "path": "supabase/functions/create-checkout-session/index.ts",
+      "name": "STRIPE_CHECKOUT_CANCEL_URL"
+    },
+    {
+      "path": "supabase/functions/create-checkout-session/index.ts",
+      "name": "STRIPE_CHECKOUT_SUCCESS_URL"
+    },
+    {
+      "path": "supabase/functions/create-checkout-session/index.ts",
+      "name": "STRIPE_PORTAL_ID"
+    },
+    {
+      "path": "supabase/functions/create-checkout-session/index.ts",
+      "name": "STRIPE_SECRET_KEY"
+    },
+    {
+      "path": "supabase/functions/stripe-webhook/index.ts",
+      "name": "STRIPE_PRICE_PRO_YEARLY"
+    },
+    {
+      "path": "supabase/functions/stripe-webhook/index.ts",
+      "name": "STRIPE_SECRET_KEY"
+    },
+    {
+      "path": "supabase/functions/stripe-webhook/index.ts",
+      "name": "STRIPE_WEBHOOK_SIGNING_SECRET"
+    }
+  ],
+  "sql_migrations": 0,
+  "sql_tests": 0,
+  "package_script_names": [
+    "android",
+    "ios",
+    "lint",
+    "reset-project",
+    "start",
+    "sync:problems",
+    "web"
+  ],
+  "reset_project_target_present": false,
+  "pnpm_lock_present": true,
+  "deno_locks": 0,
+  "github_workflows": 0,
+  "limits": "Literal source references and local config only. Dynamic calls, actual schema, deployed functions, credentials and policy enforcement are unverified. No source strings or environment values are emitted."
+}

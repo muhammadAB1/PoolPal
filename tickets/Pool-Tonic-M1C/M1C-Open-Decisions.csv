@@ -1,0 +1,8 @@
+﻿ID,Owner,Open item,Safe default,Resolution,Evidence
+Q1,Founder/product,"Premium exact name, amount/cadence, inheritance, expert allowance, units/seats, AI and add-ons.",Keep Premium purchase disabled; historical verified contract only.,Open,
+Q2,Finance/developer + counsel,"EUR gross and native localized offers/IDs, territory availability/terms, actual receipt seller/tax; Spain full refund implementation.",Disable unverified territory/channel SKU.,Open,
+Q3,Founder/finance,Trial yes/no; promo status/expiry/eligibility; POOL20 actual amount; first annual paid purchase vs prior monthly; native offers.,No trial; no unverified promo advertised or applied.,Open,
+Q4,Founder/product,"Free case cadence, Plus concurrent limit, Free reading reset/edits/deletes/retests, Plus monthly Learn, AI question/photo counts, reset and failure usage.",Do not publish unsupported quota claims; hold paywall for unresolved advertised features.,Open,
+Q5,Founder/product,"Additional seat offer/pricing, whether Free extra purchase offered; native plus extra SKU/capacity maximum; proration/grace/no-selection policy.",No unsupported add-on/automatic charge.,Open,
+Q6,Developer/finance,"Current Stripe account/mode and product/portal setup; approved native SDK, EAS package IDs, signing, store notifications, legal/operational release evidence.",Authorized console/staging only; no credentials shared.,Open,
+Q7,Founder/developer,Ready US customer website purchase route? Not supplied in ZIP; estimate assumes existing authenticated website or minimal purchase landing.,No direct sale without authorized website and approved checkout; estimate added site scope separately.,Open,

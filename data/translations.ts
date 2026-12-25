@@ -549,7 +549,10 @@ export const en = {
   equipment_photo_id_sent: 'Photo sent',
   equipment_photo_id_analyzing: 'Identifying this equipment',
   equipment_photo_id_found: 'This photo matches {{type}}.',
-  equipment_photo_id_error: 'Could not identify that photo. Try again or pick a type below.',
+  equipment_photo_id_error: 'Something went wrong on our side. Try again or pick a type below.',
+  equipment_photo_id_too_big: 'This photo is too big. Please take a new one or choose a smaller one.',
+  equipment_photo_id_offline: 'No internet connection. Check it and try again.',
+  equipment_photo_id_plus_only: 'Photo identification is part of Plus.',
   equipment_photo_id_permission_denied: 'Photo library access is needed to identify equipment.',
   equipment_photo_id_camera_denied: 'Camera access is needed to identify equipment.',
   equipment_photo_id_unsure: 'Not sure from that photo. Pick the closest match below.',
@@ -1216,6 +1219,7 @@ export const en = {
   water_results_info:
     'These readings are a good starting point. Continue to view treatment guidance and next steps.',
   water_results_cta: 'View Treatment Plan',
+  water_results_save_error: "Couldn't save. Check your internet and try again.",
   go_to_dashboard: 'Go to Dashboard',
   complete_treatment: 'Complete Treatment',
 
@@ -1691,6 +1695,21 @@ export const en = {
     currentPlanNote: 'You’re already on this plan.',
     renewNote: '{{price}}. Renews automatically, cancel anytime.',
     restore: 'Restore purchases',
+
+    // Message after buying or restoring
+    result: {
+      done: { title: 'Purchase complete', body: 'Thank you! Your plan can take a moment to show up in the app.' },
+      pending: { title: 'Payment pending', body: 'The store is still checking your payment. You don’t need to buy again.' },
+      elsewhere: {
+        title: 'You already have a plan',
+        body: 'You bought it on our website or on another type of phone. To change it, manage it where you bought it.',
+      },
+      unavailable: { title: 'Not available yet', body: 'You can’t buy in the app yet. Please check back soon.' },
+      failed: { title: 'Something went wrong', body: 'We couldn’t finish this. Please try again.' },
+      owned: { title: 'Extra pool already in use', body: 'You can add one extra pool to your plan for now.' },
+      restored: { title: 'Purchases restored', body: 'Your plan can take a moment to show up in the app.' },
+      nothing: { title: 'Nothing to restore', body: 'We didn’t find any active purchases for this store account.' },
+    },
     terms: 'Terms',
     privacy: 'Privacy',
   },
@@ -2348,7 +2367,10 @@ export const es = {
   equipment_photo_id_sent: 'Foto enviada',
   equipment_photo_id_analyzing: 'Identificando el equipo',
   equipment_photo_id_found: 'Esta foto coincide con {{type}}.',
-  equipment_photo_id_error: 'No se pudo identificar esa foto. Inténtalo de nuevo o elige un tipo abajo.',
+  equipment_photo_id_error: 'Algo salió mal de nuestro lado. Inténtalo de nuevo o elige un tipo abajo.',
+  equipment_photo_id_too_big: 'Esta foto es demasiado grande. Toma una nueva o elige una más pequeña.',
+  equipment_photo_id_offline: 'Sin conexión a internet. Revísala e inténtalo de nuevo.',
+  equipment_photo_id_plus_only: 'La identificación por foto es parte de Plus.',
   equipment_photo_id_permission_denied: 'Se necesita acceso a la galería para identificar el equipo.',
   equipment_photo_id_camera_denied: 'Se necesita acceso a la cámara para identificar el equipo.',
   equipment_photo_id_unsure: 'No está claro con esa foto. Elige la opción más cercana abajo.',
@@ -3022,6 +3044,7 @@ export const es = {
   water_results_info:
     'Estas lecturas son un buen punto de partida. Continúa para ver la guía de tratamiento y los siguientes pasos.',
   water_results_cta: 'Ver plan de tratamiento',
+  water_results_save_error: 'No se pudo guardar. Revisa tu internet e inténtalo de nuevo.',
   go_to_dashboard: 'Ir al panel',
   complete_treatment: 'Completar tratamiento',
 
@@ -3493,6 +3516,21 @@ export const es = {
     currentPlanNote: 'Ya tienes este plan.',
     renewNote: '{{price}}. Se renueva automáticamente, cancela cuando quieras.',
     restore: 'Restaurar compras',
+
+    // Message after buying or restoring
+    result: {
+      done: { title: 'Compra completada', body: '¡Gracias! Tu plan puede tardar un momento en aparecer en la app.' },
+      pending: { title: 'Pago pendiente', body: 'La tienda todavía está revisando tu pago. No hace falta que compres otra vez.' },
+      elsewhere: {
+        title: 'Ya tienes un plan',
+        body: 'Lo compraste en nuestra web o en otro tipo de teléfono. Para cambiarlo, hazlo donde lo compraste.',
+      },
+      unavailable: { title: 'Aún no disponible', body: 'Todavía no se puede comprar en la app. Vuelve a intentarlo pronto.' },
+      failed: { title: 'Algo salió mal', body: 'No pudimos completar la operación. Inténtalo de nuevo.' },
+      owned: { title: 'Ya usas tu piscina extra', body: 'Por ahora puedes añadir una piscina extra a tu plan.' },
+      restored: { title: 'Compras restauradas', body: 'Tu plan puede tardar un momento en aparecer en la app.' },
+      nothing: { title: 'Nada que restaurar', body: 'No encontramos compras activas en esta cuenta de la tienda.' },
+    },
     terms: 'Términos',
     privacy: 'Privacidad',
   },

@@ -12,13 +12,14 @@ import {
   type PaidPlan,
   type PaidPlanId,
 } from '@/data/subscriptionPlans';
+import { buyPlan, getStorePlan, restorePurchases } from '@/lib/purchases';
 import { useAuth } from '@/providers/AuthProvider';
 import { usePool } from '@/providers/PoolProvider';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter, type Href } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Platform, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, Platform, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 type PlusPlanId = 'yearly' | 'monthly';
@@ -28,12 +29,13 @@ type PlusPlanId = 'yearly' | 'monthly';
  * Plus with its Yearly / Monthly switch, Premium, promo code, and the small print.
  * The Continue button is pinned to the bottom.
  *
- * UI only for now: Continue and the promo code row are connected in the next step.
+ * Continue and Restore purchases go through the store (lib/purchases.ts). The promo code row isn't connected yet.
  */
 export default function PlansScreen() {
   const { t } = useTranslation();
   const router = useRouter();
-  const { plan } = useAuth();
+  const { plan, user } = useAuth();
+  const userId = user?.id;
   const { pools } = usePool();
   const currentTier = toPlanTier(plan);
 
@@ -42,8 +44,16 @@ export default function PlansScreen() {
   // People already on Plus or Premium open on Premium.
   const [selected, setSelected] = useState<PaidPlanId>(currentTier === 'free' ? DEFAULT_PLAN : 'premium');
 
+  // The plan bought in the app. It knows Monthly from Yearly, so people can switch between them.
+  const [storePlan, setStorePlan] = useState<PaidPlanId | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (userId) void getStorePlan(userId).then(setStorePlan);
+  }, [userId]);
+
   const chosen = PAID_PLANS[selected];
-  const isCurrentPlan = chosen.tier === currentTier;
+  const isCurrentPlan = storePlan ? selected === storePlan : chosen.tier === currentTier;
   const plus = PAID_PLANS[plusPlan];
   const premium = PAID_PLANS.premium;
 
@@ -56,16 +66,29 @@ export default function PlansScreen() {
     setSelected(id);
   };
 
-  const continueToCheckout = () => {
-    // Next step: start the Google Play / App Store purchase for `selected`.
+  const showResult = (result: string) =>
+    Alert.alert(t(`plans.result.${result}.title`), t(`plans.result.${result}.body`));
+
+  const continueToCheckout = async () => {
+    if (!userId || busy) return;
+    setBusy(true);
+    const result = await buyPlan(userId, selected);
+    if (result === 'done') setStorePlan(await getStorePlan(userId));
+    setBusy(false);
+    if (result !== 'cancelled') showResult(result);
   };
 
   const redeemCode = () => {
     // Next step: open the store's promo code screen.
   };
 
-  const restorePurchases = () => {
-    // Next step: ask the store for this account's past purchases and restore the plan.
+  const restore = async () => {
+    if (!userId || busy) return;
+    setBusy(true);
+    const result = await restorePurchases(userId);
+    if (result === 'restored') setStorePlan(await getStorePlan(userId));
+    setBusy(false);
+    if (result !== 'cancelled') showResult(result);
   };
 
   return (
@@ -161,23 +184,27 @@ export default function PlansScreen() {
           <TouchableOpacity
             className={`btn min-h-14 ${isCurrentPlan ? 'btn--disabled' : 'btn--primary'}`}
             activeOpacity={0.85}
-            disabled={isCurrentPlan}
+            disabled={isCurrentPlan || busy}
             onPress={continueToCheckout}
             accessibilityRole="button"
-            accessibilityState={{ disabled: isCurrentPlan }}
+            accessibilityState={{ disabled: isCurrentPlan || busy, busy }}
           >
-            <Text className="btn__label btn__label--primary">
-              {isCurrentPlan
-                ? t('plans.currentPlanButton')
-                : t('plans.continueWith', { plan: t(`plans.names.${chosen.tier}`) })}
-            </Text>
+            {busy ? (
+              <ActivityIndicator color={colors.surface.white} />
+            ) : (
+              <Text className="btn__label btn__label--primary">
+                {isCurrentPlan
+                  ? t('plans.currentPlanButton')
+                  : t('plans.continueWith', { plan: t(`plans.names.${chosen.tier}`) })}
+              </Text>
+            )}
           </TouchableOpacity>
           <Text className="plans-checkout__note">
             {isCurrentPlan ? t('plans.currentPlanNote') : t('plans.renewNote', { price: priceLine(chosen) })}
           </Text>
 
           <View className="plans-legal">
-            <TouchableOpacity activeOpacity={0.7} hitSlop={8} onPress={restorePurchases} accessibilityRole="button">
+            <TouchableOpacity activeOpacity={0.7} hitSlop={8} onPress={restore} accessibilityRole="button">
               <Text className="plans-legal__link">{t('plans.restore')}</Text>
             </TouchableOpacity>
             <Text className="plans-legal__dot" accessible={false}>

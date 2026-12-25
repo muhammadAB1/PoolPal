@@ -1,0 +1,338 @@
+-- WARNING: This schema is for context only and is not meant to be run.
+-- Table order and constraints may not be valid for execution.
+
+CREATE TABLE public.profiles (
+  id uuid NOT NULL,
+  name text,
+  email text,
+  phone text,
+  address text,
+  user_type text CHECK (user_type = ANY (ARRAY['homeowner'::text, 'pool_tech'::text])),
+  membership_tier text DEFAULT 'free'::text CHECK (membership_tier = ANY (ARRAY['free'::text, 'plus'::text, 'premium'::text, 'homeowner_pro'::text, 'pool_tech_pro'::text])),
+  subscription_status text DEFAULT 'inactive'::text,
+  stripe_customer_id text,
+  ai_photo_consent boolean DEFAULT false,
+  terms_accepted boolean DEFAULT false,
+  created_at timestamp with time zone DEFAULT now(),
+  updated_at timestamp with time zone DEFAULT now(),
+  country text,
+  language USER-DEFINED,
+  measurement USER-DEFINED,
+  extra_pools integer NOT NULL DEFAULT 0 CHECK (extra_pools >= 0),
+  CONSTRAINT profiles_pkey PRIMARY KEY (id),
+  CONSTRAINT profiles_id_fkey FOREIGN KEY (id) REFERENCES auth.users(id)
+);
+CREATE TABLE public.clients (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  pool_tech_user_id uuid,
+  name text NOT NULL,
+  email text,
+  phone text,
+  address text,
+  notes text,
+  created_at timestamp with time zone DEFAULT now(),
+  updated_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT clients_pkey PRIMARY KEY (id),
+  CONSTRAINT clients_pool_tech_user_id_fkey FOREIGN KEY (pool_tech_user_id) REFERENCES public.profiles(id)
+);
+CREATE TABLE public.pools (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  owner_user_id uuid,
+  client_id uuid,
+  pool_name text,
+  gallons integer,
+  length numeric,
+  width numeric,
+  shallow_depth numeric,
+  deep_depth numeric,
+  shape USER-DEFINED DEFAULT 'Rectangle'::"Shape",
+  surface_type USER-DEFINED DEFAULT 'NotSure'::"surface type",
+  filter_type USER-DEFINED,
+  pump_type USER-DEFINED,
+  heater text DEFAULT ''::text,
+  testing_preference USER-DEFINED,
+  testing_status text,
+  recommended_testing_kit jsonb DEFAULT '{}'::jsonb,
+  profile_completion_score integer DEFAULT 0,
+  missing_details jsonb DEFAULT '[]'::jsonb,
+  status text DEFAULT ''::text,
+  last_test_date date,
+  latest_readings_summary jsonb DEFAULT '{}'::jsonb,
+  notes text,
+  created_at timestamp with time zone DEFAULT now(),
+  updated_at timestamp with time zone DEFAULT now(),
+  pool_type USER-DEFINED DEFAULT 'Other'::"pool type",
+  pool_screen USER-DEFINED,
+  pool_use_type USER-DEFINED,
+  pool_condition USER-DEFINED,
+  cleaning_type USER-DEFINED,
+  reminder_day USER-DEFINED,
+  reminder_time text,
+  hot_tub_type text,
+  usage_frequency USER-DEFINED,
+  number_of_users USER-DEFINED,
+  measurement_unit USER-DEFINED,
+  spa_attachment USER-DEFINED,
+  salt_system_status USER-DEFINED,
+  manual_chlorine_during_salt_failure USER-DEFINED,
+  standalone_spa_sanitizer USER-DEFINED,
+  occupancy_pattern USER-DEFINED,
+  seasonal_unused_months ARRAY,
+  rental_activity USER-DEFINED,
+  rental_active_months ARRAY,
+  volume_us_gallons numeric,
+  volume_liters numeric,
+  volume_source text,
+  freeform_sections ARRAY,
+  body_type USER-DEFINED,
+  parent_pool_id uuid,
+  CONSTRAINT pools_pkey PRIMARY KEY (id),
+  CONSTRAINT pools_owner_user_id_fkey FOREIGN KEY (owner_user_id) REFERENCES public.profiles(id),
+  CONSTRAINT pools_client_id_fkey FOREIGN KEY (client_id) REFERENCES public.clients(id),
+  CONSTRAINT pools_parent_pool_id_fkey FOREIGN KEY (parent_pool_id) REFERENCES public.pools(id)
+);
+CREATE TABLE public.water_readings (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  pool_id uuid,
+  free_chlorine numeric,
+  ph numeric,
+  total_alkalinity numeric,
+  calcium_hardness numeric,
+  cyanuric_acid numeric,
+  notes text,
+  created_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT water_readings_pkey PRIMARY KEY (id),
+  CONSTRAINT water_readings_pool_id_fkey FOREIGN KEY (pool_id) REFERENCES public.pools(id)
+);
+CREATE TABLE public.photos (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  pool_id uuid,
+  user_id uuid,
+  client_id uuid,
+  photo_type text,
+  storage_path text NOT NULL,
+  notes text,
+  ai_summary text,
+  is_onboarding_photo boolean DEFAULT false,
+  is_identification_photo boolean DEFAULT false,
+  is_diagnostic_photo boolean DEFAULT false,
+  created_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT photos_pkey PRIMARY KEY (id),
+  CONSTRAINT photos_pool_id_fkey FOREIGN KEY (pool_id) REFERENCES public.pools(id),
+  CONSTRAINT photos_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(id),
+  CONSTRAINT photos_client_id_fkey FOREIGN KEY (client_id) REFERENCES public.clients(id)
+);
+CREATE TABLE public.checklists (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  pool_id uuid NOT NULL UNIQUE,
+  user_id uuid,
+  client_id uuid,
+  checklist_date date DEFAULT CURRENT_DATE,
+  checklist_type text DEFAULT 'weekly'::text,
+  completion_percentage integer DEFAULT 0,
+  created_at timestamp with time zone DEFAULT now(),
+  checklist_tasks jsonb NOT NULL DEFAULT '{}'::jsonb,
+  CONSTRAINT checklists_pkey PRIMARY KEY (id),
+  CONSTRAINT checklists_pool_id_fkey FOREIGN KEY (pool_id) REFERENCES public.pools(id),
+  CONSTRAINT checklists_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(id),
+  CONSTRAINT checklists_client_id_fkey FOREIGN KEY (client_id) REFERENCES public.clients(id)
+);
+CREATE TABLE public.checklist_items (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  checklist_id uuid,
+  item_name text NOT NULL,
+  completed boolean DEFAULT false,
+  completed_at timestamp with time zone,
+  CONSTRAINT checklist_items_pkey PRIMARY KEY (id),
+  CONSTRAINT checklist_items_checklist_id_fkey FOREIGN KEY (checklist_id) REFERENCES public.checklists(id)
+);
+CREATE TABLE public.products (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  name text NOT NULL,
+  category text,
+  purpose text,
+  when_to_use text,
+  required_reading text,
+  safety_note text,
+  basic_or_extra text,
+  homeowner_safe_level text,
+  pro_only boolean DEFAULT false,
+  dose_method text,
+  app_can_calculate_dose boolean DEFAULT false,
+  label_based_only boolean DEFAULT true,
+  amazon_url_placeholder text,
+  walmart_url_placeholder text,
+  created_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT products_pkey PRIMARY KEY (id)
+);
+CREATE TABLE public.user_product_inventory (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  user_id uuid,
+  pool_id uuid,
+  product_name text,
+  category text,
+  brand text,
+  strength_or_type text,
+  photo_id uuid,
+  notes text,
+  confirmed_available boolean DEFAULT false,
+  created_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT user_product_inventory_pkey PRIMARY KEY (id),
+  CONSTRAINT user_product_inventory_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(id),
+  CONSTRAINT user_product_inventory_pool_id_fkey FOREIGN KEY (pool_id) REFERENCES public.pools(id),
+  CONSTRAINT user_product_inventory_photo_id_fkey FOREIGN KEY (photo_id) REFERENCES public.photos(id)
+);
+CREATE TABLE public.testing_kit_recommendations (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  pool_id uuid,
+  recommendation_type text,
+  recommended_items jsonb DEFAULT '[]'::jsonb,
+  reason text,
+  purchase_status text DEFAULT 'not_started'::text,
+  created_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT testing_kit_recommendations_pkey PRIMARY KEY (id),
+  CONSTRAINT testing_kit_recommendations_pool_id_fkey FOREIGN KEY (pool_id) REFERENCES public.pools(id)
+);
+CREATE TABLE public.courses (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  title text NOT NULL,
+  audience text,
+  required_tier text,
+  description text,
+  created_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT courses_pkey PRIMARY KEY (id)
+);
+CREATE TABLE public.lessons (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  course_id uuid,
+  title text NOT NULL,
+  loom_url text,
+  description text,
+  pdf_url text,
+  lesson_order integer,
+  required_tier text,
+  created_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT lessons_pkey PRIMARY KEY (id),
+  CONSTRAINT lessons_course_id_fkey FOREIGN KEY (course_id) REFERENCES public.courses(id)
+);
+CREATE TABLE public.lesson_progress (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  user_id uuid,
+  lesson_id text,
+  completed_at timestamp with time zone,
+  saved_at timestamp with time zone,
+  CONSTRAINT lesson_progress_pkey PRIMARY KEY (id),
+  CONSTRAINT lesson_progress_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(id)
+);
+CREATE TABLE public.ai_reports (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  pool_id uuid,
+  user_id uuid,
+  client_id uuid,
+  report_type text,
+  user_question text,
+  pool_context_snapshot jsonb DEFAULT '{}'::jsonb,
+  ai_response text,
+  confidence_level text,
+  escalation_recommended boolean DEFAULT false,
+  safety_flags jsonb DEFAULT '[]'::jsonb,
+  created_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT ai_reports_pkey PRIMARY KEY (id),
+  CONSTRAINT ai_reports_pool_id_fkey FOREIGN KEY (pool_id) REFERENCES public.pools(id),
+  CONSTRAINT ai_reports_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(id),
+  CONSTRAINT ai_reports_client_id_fkey FOREIGN KEY (client_id) REFERENCES public.clients(id)
+);
+CREATE TABLE public.usage_events (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  user_id uuid,
+  pool_id uuid,
+  event_type text,
+  tier_at_time text,
+  metadata jsonb DEFAULT '{}'::jsonb,
+  created_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT usage_events_pkey PRIMARY KEY (id),
+  CONSTRAINT usage_events_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(id),
+  CONSTRAINT usage_events_pool_id_fkey FOREIGN KEY (pool_id) REFERENCES public.pools(id)
+);
+CREATE TABLE public.usage_counters (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  user_id uuid,
+  month text NOT NULL,
+  ai_checks_used integer DEFAULT 0,
+  diagnostic_photos_used integer DEFAULT 0,
+  photo_uploads_used integer DEFAULT 0,
+  created_at timestamp with time zone DEFAULT now(),
+  updated_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT usage_counters_pkey PRIMARY KEY (id),
+  CONSTRAINT usage_counters_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(id)
+);
+CREATE TABLE public.test_strips (
+  id bigint GENERATED ALWAYS AS IDENTITY NOT NULL,
+  product_brand text,
+  product_model text,
+  test_name text,
+  displayed_value json,
+  unit text,
+  user_id uuid,
+  CONSTRAINT test_strips_pkey PRIMARY KEY (id),
+  CONSTRAINT test_strips_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(id)
+);
+CREATE TABLE public.test_reading (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  pool_id uuid,
+  free_chlorine numeric CHECK (free_chlorine IS NULL OR free_chlorine >= 0::numeric AND free_chlorine <= 20::numeric),
+  total_chlorine numeric CHECK (total_chlorine IS NULL OR total_chlorine >= 0::numeric AND total_chlorine <= 20::numeric),
+  bromine numeric CHECK (bromine IS NULL OR bromine >= 0::numeric AND bromine <= 40::numeric),
+  ph numeric CHECK (ph IS NULL OR ph >= 6.2 AND ph <= 9.0),
+  total_alkalinity numeric CHECK (total_alkalinity IS NULL OR total_alkalinity >= 0::numeric AND total_alkalinity <= 360::numeric),
+  cyanuric_acid text CHECK (cyanuric_acid IS NULL OR cyanuric_acid = '30-50'::text OR cyanuric_acid ~ '^\d+(\.\d+)?$'::text AND cyanuric_acid::numeric >= 0::numeric AND cyanuric_acid::numeric <= 300::numeric),
+  calcium_hardness numeric,
+  created_at timestamp with time zone NOT NULL DEFAULT now(),
+  total_hardness numeric CHECK (total_hardness IS NULL OR total_hardness >= 0::numeric AND total_hardness <= 1000::numeric),
+  pool_status USER-DEFINED,
+  swimming_status USER-DEFINED,
+  combined_chlorine numeric CHECK (combined_chlorine IS NULL OR combined_chlorine >= 0::numeric AND combined_chlorine <= 20::numeric),
+  salt numeric CHECK (salt IS NULL OR salt >= 400::numeric AND salt <= 7000::numeric),
+  phosphate numeric,
+  copper numeric,
+  iron numeric,
+  CONSTRAINT test_reading_pkey PRIMARY KEY (id),
+  CONSTRAINT test_reading_pool_id_fkey FOREIGN KEY (pool_id) REFERENCES public.pools(id)
+);
+CREATE TABLE public.ask_chats (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL DEFAULT auth.uid(),
+  pool_id uuid NOT NULL,
+  title text NOT NULL,
+  created_at timestamp with time zone NOT NULL DEFAULT now(),
+  updated_at timestamp with time zone NOT NULL DEFAULT now(),
+  CONSTRAINT ask_chats_pkey PRIMARY KEY (id),
+  CONSTRAINT ask_chats_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id),
+  CONSTRAINT ask_chats_pool_id_fkey FOREIGN KEY (pool_id) REFERENCES public.pools(id)
+);
+CREATE TABLE public.ask_messages (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  chat_id uuid NOT NULL,
+  user_id uuid NOT NULL DEFAULT auth.uid(),
+  role text NOT NULL CHECK (role = ANY (ARRAY['user'::text, 'assistant'::text])),
+  text text NOT NULL,
+  suggestions ARRAY,
+  created_at timestamp with time zone NOT NULL DEFAULT now(),
+  product_ids ARRAY,
+  CONSTRAINT ask_messages_pkey PRIMARY KEY (id),
+  CONSTRAINT ask_messages_chat_id_fkey FOREIGN KEY (chat_id) REFERENCES public.ask_chats(id),
+  CONSTRAINT ask_messages_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id)
+);
+CREATE TABLE public.problem_cases (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  pool_id uuid NOT NULL,
+  problem_id text NOT NULL,
+  answers jsonb NOT NULL DEFAULT '{}'::jsonb,
+  completed_steps ARRAY NOT NULL DEFAULT '{}'::text[],
+  verification text CHECK (verification = ANY (ARRAY['resolved'::text, 'still'::text, 'working'::text])),
+  created_at timestamp with time zone NOT NULL DEFAULT now(),
+  completed_at timestamp with time zone,
+  records jsonb NOT NULL DEFAULT '{}'::jsonb,
+  CONSTRAINT problem_cases_pkey PRIMARY KEY (id),
+  CONSTRAINT problem_cases_pool_id_fkey FOREIGN KEY (pool_id) REFERENCES public.pools(id)
+);

@@ -73,17 +73,14 @@ async function upsertDetachedSpaPool({
 export async function identifyEquipmentFromPhoto(target: 'filter' | 'pump', imageBase64: string) {
     const { data, error } = await supabase.functions.invoke('identify-equipment', { body: { target, imageBase64 } })
     if (error) {
-        const response = (error as { context?: { status?: number; text?: () => Promise<string> } }).context
-        let body = ''
-        try {
-            if (response && typeof response.text === 'function') body = await response.text()
-        } catch (readError) {
-            body = readError instanceof Error ? readError.message : 'could not read the function response'
-        }
-        const detail = `[identify-equipment] ${response?.status ?? 'no status'} ${body || error.message}`
-        // Log only the status: the reply body can hold the model's answer about the user's photo.
-        console.error(`[identify-equipment] failed: ${response?.status ?? 'no status'}`)
-        throw new Error(detail)
+        // No status means the request never reached the server.
+        const status = (error as { context?: { status?: number } }).context?.status
+        console.error(`[identify-equipment] failed: ${status ?? 'no status'}`)
+        // The message is a translation key, so the screen can show it with t().
+        if (!status) throw new Error('equipment_photo_id_offline')
+        if (status === 413) throw new Error('equipment_photo_id_too_big')
+        if (status === 403) throw new Error('equipment_photo_id_plus_only')
+        throw new Error('equipment_photo_id_error')
     }
     return data as { target: 'filter' | 'pump'; value: string | null; reason: string }
 }

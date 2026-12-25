@@ -1,0 +1,10 @@
+﻿Offer,Channel,Founder specification,Capacity / feature,Verification status
+Free,None,USD 0,1 unit / 1 named seat,Approved; no paid base
+Plus monthly,US web Stripe,1299 USD cents/month,3 units / 3 named seats incl owner,Reported price_1UXlycAOt3AFwO9fIeMLgYRi; verify
+Plus annual,US web Stripe,9999 USD cents/year,Same limits; full Learn library,Reported price_1UXmFKAOt3AFwO9f0lrtY44D; verify
+Plus extra unit monthly,US web Stripe,499 cents/month per unit,Explicit matching-cadence add-on,Reported price_1UXmUkAOt3AFwO9f5DNFJmet; verify
+Plus extra unit annual,US web Stripe,3000 cents/year per unit,Explicit matching-cadence add-on,Reported price_1UXmWiAOt3AFwO9fbHQHGbmF; verify
+Plus monthly/annual,Apple/Google US + approved EU,Actual localized store prices pending,"Mapped verified base, 3 units/3 seats","Store IDs, terms, products, approvals pending; no fallback USD"
+Native extra unit,Apple/Google,Unconfirmed,Explicit eligible paid matching-cadence capacity,Disabled until store SKU/replacement/receipt validated; capacity tiers candidate
+Homeowner Premium,All,UNAPPROVED (source $229/year NOT approved),Expert chat scope A confirmed; inheritance and quotas TBD,Not sellable until approved catalog plus M3 readiness
+Pro,Separate professional workspace,Unconfirmed,Business roles/limits separate,Future milestone; no consumer entitlement inferred

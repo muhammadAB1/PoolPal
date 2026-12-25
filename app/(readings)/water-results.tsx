@@ -24,7 +24,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useNavigation, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Image, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { Alert, Image, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 function scaleEnds(pad: TestStripPad) {
@@ -101,6 +101,7 @@ export default function WaterResultsScreen() {
     const { data, error } = await testReadingsInsert({ props, id: savedReadingId ?? undefined });
     if (error) {
       setSaving(false);
+      Alert.alert(t('water_results_save_error'));
       return;
     }
     if (data?.id) setSavedReadingId(data.id);

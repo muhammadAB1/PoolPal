@@ -1,0 +1,332 @@
+type,name,code
+function,ask_touch_chat,"CREATE OR REPLACE FUNCTION public.ask_touch_chat()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+begin
+  update public.ask_chats set updated_at = now() where id = new.chat_id;
+  return new;
+end;
+$function$
+"
+function,block_client_extra_pools_change,"CREATE OR REPLACE FUNCTION public.block_client_extra_pools_change()
+ RETURNS trigger
+ LANGUAGE plpgsql
+AS $function$
+begin
+  if current_user in ('anon', 'authenticated') then
+    if new.extra_pools is distinct from old.extra_pools then
+      raise exception 'extra_pools can only be changed by trusted server-side code'
+        using errcode = '42501';
+    end if;
+  end if;
+
+  return new;
+end;
+$function$
+"
+function,block_client_membership_tier_change,"CREATE OR REPLACE FUNCTION public.block_client_membership_tier_change()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+BEGIN
+  IF NEW.membership_tier IS DISTINCT FROM OLD.membership_tier
+     AND current_user IN ('anon', 'authenticated') THEN
+    RAISE EXCEPTION 'membership_tier can only be changed by trusted server-side code'
+      USING ERRCODE = '42501';
+  END IF;
+
+  RETURN NEW;
+END;
+$function$
+"
+function,block_client_subscription_fields_change,"CREATE OR REPLACE FUNCTION public.block_client_subscription_fields_change()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+BEGIN
+  IF current_user IN ('anon', 'authenticated') THEN
+    IF NEW.subscription_status IS DISTINCT FROM OLD.subscription_status THEN
+      RAISE EXCEPTION 'subscription_status can only be changed by trusted server-side code'
+        USING ERRCODE = '42501';
+    END IF;
+
+    IF NEW.stripe_customer_id IS DISTINCT FROM OLD.stripe_customer_id THEN
+      RAISE EXCEPTION 'stripe_customer_id can only be changed by trusted server-side code'
+        USING ERRCODE = '42501';
+    END IF;
+  END IF;
+
+  RETURN NEW;
+END;
+$function$
+"
+function,check_pool_limit,"CREATE OR REPLACE FUNCTION public.check_pool_limit()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  tier text;
+  paid_extra integer;
+  pool_limit integer;
+  used integer;
+begin
+  -- Normal edits (name, gallons, ...) don't change owner or parent: nothing to check.
+  if tg_op = 'UPDATE'
+     and new.owner_user_id is not distinct from old.owner_user_id
+     and new.parent_pool_id is not distinct from old.parent_pool_id then
+    return new;
+  end if;
+
+  -- Lock the user's profile so two pools saved at the same moment are checked one by one.
+  select membership_tier, extra_pools into tier, paid_extra
+  from public.profiles
+  where id = new.owner_user_id
+  for update;
+
+  -- A detached spa is free: one per pool, under the user's own main pool.
+  if new.parent_pool_id is not null then
+    if not exists (
+      select 1 from public.pools
+      where id = new.parent_pool_id
+        and owner_user_id = new.owner_user_id
+        and parent_pool_id is null
+    ) then
+      raise exception 'invalid_parent_pool';
+    end if;
+
+    if exists (
+      select 1 from public.pools
+      where parent_pool_id = new.parent_pool_id
+        and id is distinct from new.id
+    ) then
+      raise exception 'spa_already_exists';
+    end if;
+
+    return new;
+  end if;
+
+  -- Main pool: Free 1, Plus/Premium 3, plus the extra pools they paid for.
+  pool_limit := case when tier in ('plus', 'premium') then 3 else 1 end
+                + coalesce(paid_extra, 0);
+
+  select count(*) into used
+  from public.pools
+  where owner_user_id = new.owner_user_id
+    and parent_pool_id is null
+    and id is distinct from new.id;
+
+  if used >= pool_limit then
+    raise exception 'pool_limit_reached';
+  end if;
+
+  return new;
+end;
+$function$
+"
+function,check_problem_limit,"CREATE OR REPLACE FUNCTION public.check_problem_limit()
+ RETURNS trigger
+ LANGUAGE plpgsql
+AS $function$
+declare
+  owner uuid := (select owner_user_id from pools where id = new.pool_id);
+  tier text := (select membership_tier from profiles where id = owner);
+begin
+  if tier in ('plus', 'premium') then
+    if (select count(*) from problem_cases
+        where pool_id = new.pool_id and verification is distinct from 'resolved') >= 5 then
+      raise exception 'problem_limit';
+    end if;
+  elsif (select count(*) from problem_cases c join pools p on p.id = c.pool_id
+         where p.owner_user_id = owner and c.verification is distinct from 'resolved') >= 1
+     or (select count(*) from problem_cases c join pools p on p.id = c.pool_id
+         where p.owner_user_id = owner and c.created_at >= date_trunc('month', now())) >= 2 then
+    raise exception 'problem_limit';
+  end if;
+  return new;
+end;
+$function$
+"
+function,create_checklist_for_pool,"CREATE OR REPLACE FUNCTION public.create_checklist_for_pool()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+begin
+  insert into checklists (pool_id, user_id, checklist_tasks)
+  values (new.id, new.owner_user_id, '{}'::jsonb);
+  return new;
+end;
+$function$
+"
+function,handle_new_user,"CREATE OR REPLACE FUNCTION public.handle_new_user()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare
+  meta jsonb;
+begin
+  meta := coalesce(new.raw_user_meta_data, '{}'::jsonb);
+
+  insert into public.profiles (
+    id,
+    email,
+    name,
+    phone,
+    address,
+    user_type,
+    membership_tier,
+    subscription_status,
+    ai_photo_consent,
+    terms_accepted
+  ) values (
+    new.id,
+    new.email,
+    coalesce(
+      nullif(meta->>'full_name', ''),
+      nullif(meta->>'first_name', ''),
+      nullif(meta->>'name', '')
+    ),
+    meta->>'phone',
+    meta->>'address',
+    meta->>'user_type',
+    'free',
+    'inactive',
+    false,
+    false
+  )
+  on conflict (id) do nothing;
+
+  return new;
+end;
+$function$
+"
+function,merge_checklist_tasks,"CREATE OR REPLACE FUNCTION public.merge_checklist_tasks(p_pool_id uuid, p_changes jsonb)
+ RETURNS void
+ LANGUAGE sql
+ SET search_path TO 'public'
+AS $function$
+  insert into public.checklists (pool_id, user_id, checklist_tasks)
+  values (p_pool_id, auth.uid(), p_changes)
+  on conflict (pool_id) do update
+    set checklist_tasks = public.checklists.checklist_tasks || excluded.checklist_tasks;
+$function$
+"
+function,set_updated_at,"CREATE OR REPLACE FUNCTION public.set_updated_at()
+ RETURNS trigger
+ LANGUAGE plpgsql
+AS $function$
+begin
+  new.updated_at = now();
+  return new;
+end;
+$function$
+"
+function,update_profile_completion,"CREATE OR REPLACE FUNCTION public.update_profile_completion()
+ RETURNS trigger
+ LANGUAGE plpgsql
+AS $function$DECLARE
+    score INTEGER := 0;
+    total INTEGER := 6;
+    missing JSONB := '[]'::JSONB;
+BEGIN
+    IF NEW.pool_type IS NOT NULL
+       AND NEW.pool_type != 'Other'
+       AND NEW.pool_name IS NOT NULL
+       AND NEW.pool_screen IS NOT NULL
+       AND NEW.hot_tub_type IS NOT NULL
+       AND(
+            NEW.hot_tub_type != 'Yes'
+            OR (
+                NEW.spa_attachment IS NOT NULL
+            )
+       )
+       AND NEW.pool_use_type IS NOT NULL
+       AND (
+           NEW.pool_use_type != 'Family'
+           OR (
+               NEW.usage_frequency IS NOT NULL
+               AND NEW.number_of_users IS NOT NULL
+           )
+       ) THEN
+        score := score + 1;
+    ELSE
+        missing := missing || jsonb_build_array('pool-basics');
+    END IF;
+
+    IF NEW.length IS NOT NULL
+       AND NEW.width IS NOT NULL
+       AND NEW.deep_depth IS NOT NULL
+       AND NEW.shape IS NOT NULL
+       AND NEW.gallons IS NOT NULL
+       AND NEW.measurement_unit IS NOT NULL
+       AND NEW.shallow_depth IS NOT NULL THEN
+        score := score + 1;
+    ELSE
+        missing := missing || jsonb_build_array('pool-size-gallons');
+    END IF;
+
+    IF NEW.filter_type IS NOT NULL
+       AND NEW.pump_type IS NOT NULL
+       AND NEW.heater IS NOT NULL
+       AND NEW.heater != 'NotSure' THEN
+        score := score + 1;
+    ELSE
+        missing := missing || jsonb_build_array('equipment-basics');
+    END IF;
+
+    IF NEW.surface_type IS NOT NULL
+       AND NEW.surface_type != 'NotSure' THEN
+        score := score + 1;
+    ELSE
+        missing := missing || jsonb_build_array('surface-type');
+    END IF;
+
+    IF NEW.cleaning_type IS NOT NULL
+       AND NEW.cleaning_type != 'NotSure' THEN
+        score := score + 1;
+    ELSE
+        missing := missing || jsonb_build_array('cleaning-setup');
+    END IF;
+
+    IF NEW.reminder_day IS NOT NULL
+       AND NEW.reminder_time IS NOT NULL THEN
+        score := score + 1;
+    ELSE
+        missing := missing || jsonb_build_array('weekly-reminder');
+    END IF;
+
+    NEW.profile_completion_score := ROUND(score * 100.0 / total);
+    NEW.missing_details := missing;
+
+    IF NEW.profile_completion_score = 100 THEN
+        NEW.status := 'Profile Complete';
+    ELSE
+        NEW.status := 'Profile Incomplete';
+    END IF;
+
+    RETURN NEW;
+END;$function$
+"
+trigger,set_usage_counters_updated_at,CREATE TRIGGER set_usage_counters_updated_at BEFORE UPDATE ON public.usage_counters FOR EACH ROW EXECUTE FUNCTION set_updated_at()
+trigger,on_auth_user_created_profile,CREATE TRIGGER on_auth_user_created_profile AFTER INSERT ON auth.users FOR EACH ROW EXECUTE FUNCTION handle_new_user()
+trigger,calculate_profile_completion_trigger,CREATE TRIGGER calculate_profile_completion_trigger BEFORE INSERT OR UPDATE ON public.pools FOR EACH ROW EXECUTE FUNCTION update_profile_completion()
+trigger,set_clients_updated_at,CREATE TRIGGER set_clients_updated_at BEFORE UPDATE ON public.clients FOR EACH ROW EXECUTE FUNCTION set_updated_at()
+trigger,set_pools_updated_at,CREATE TRIGGER set_pools_updated_at BEFORE UPDATE ON public.pools FOR EACH ROW EXECUTE FUNCTION set_updated_at()
+trigger,set_profiles_updated_at,CREATE TRIGGER set_profiles_updated_at BEFORE UPDATE ON public.profiles FOR EACH ROW EXECUTE FUNCTION set_updated_at()
+trigger,on_pool_created,CREATE TRIGGER on_pool_created AFTER INSERT ON public.pools FOR EACH ROW EXECUTE FUNCTION create_checklist_for_pool()
+trigger,block_client_membership_tier_change,CREATE TRIGGER block_client_membership_tier_change BEFORE UPDATE OF membership_tier ON public.profiles FOR EACH ROW EXECUTE FUNCTION block_client_membership_tier_change()
+trigger,block_client_subscription_fields_change,"CREATE TRIGGER block_client_subscription_fields_change BEFORE UPDATE OF subscription_status, stripe_customer_id ON public.profiles FOR EACH ROW EXECUTE FUNCTION block_client_subscription_fields_change()"
+trigger,ask_messages_touch_chat,CREATE TRIGGER ask_messages_touch_chat AFTER INSERT ON public.ask_messages FOR EACH ROW EXECUTE FUNCTION ask_touch_chat()
+trigger,block_client_extra_pools_change,CREATE TRIGGER block_client_extra_pools_change BEFORE UPDATE OF extra_pools ON public.profiles FOR EACH ROW EXECUTE FUNCTION block_client_extra_pools_change()
+trigger,pools_check_limit,"CREATE TRIGGER pools_check_limit BEFORE INSERT OR UPDATE OF owner_user_id, parent_pool_id ON public.pools FOR EACH ROW EXECUTE FUNCTION check_pool_limit()"
+trigger,check_problem_limit,CREATE TRIGGER check_problem_limit BEFORE INSERT ON public.problem_cases FOR EACH ROW EXECUTE FUNCTION check_problem_limit()

@@ -7,13 +7,14 @@ import {
   toPlanTier,
   yearlyPerMonth,
 } from '@/data/subscriptionPlans';
+import { buyExtraPool } from '@/lib/purchases';
 import { useAuth } from '@/providers/AuthProvider';
 import { usePool } from '@/providers/PoolProvider';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Modal, Pressable, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, Modal, Pressable, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 type AddPoolCardProps = {
@@ -29,16 +30,16 @@ type AddPoolCardProps = {
  * Each plan includes some pools (Free 1, Plus and Premium 3). While the next pool is
  * included, the card starts a new pool. After that, every pool is $4.99 a month and the
  * card shows the price. A Free user first gets a choice: upgrade to Plus, or add one pool.
- *
- * UI only for now: buying an extra pool comes with store purchases.
+ * The store sells one extra pool per account for now.
  */
 export default function AddPoolCard({ className = '', compact = false }: AddPoolCardProps) {
   const { t } = useTranslation();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { plan } = useAuth();
+  const { plan, user } = useAuth();
   const { allPools } = usePool();
   const [choiceOpen, setChoiceOpen] = useState(false);
+  const [buying, setBuying] = useState(false);
 
   const tier = toPlanTier(plan);
   const included = INCLUDED_POOLS[tier];
@@ -54,14 +55,21 @@ export default function AddPoolCard({ className = '', compact = false }: AddPool
   const startNewPool = () =>
     router.push({ pathname: '/(onboarding)/pool-basics', params: { newPool: '1' } } as Href);
 
-  const buyExtraPool = () => {
-    // Next step: buy one more pool ($4.99 a month) in the store, then start the new pool.
+  const addExtraPool = async () => {
+    if (!user || buying) return;
+    setBuying(true);
+    const result = await buyExtraPool(user.id);
+    setBuying(false);
+    if (result === 'cancelled') return;
+    // Already paid for, but the pool wasn't added yet (e.g. the setup was closed).
+    if (result === 'done' || (result === 'owned' && used <= included)) return startNewPool();
+    Alert.alert(t(`plans.result.${result}.title`), t(`plans.result.${result}.body`));
   };
 
   const onPress = () => {
     if (nextIsIncluded) return startNewPool();
     if (tier === 'free') return setChoiceOpen(true);
-    buyExtraPool();
+    void addExtraPool();
   };
 
   const closeChoice = () => setChoiceOpen(false);
@@ -73,7 +81,7 @@ export default function AddPoolCard({ className = '', compact = false }: AddPool
 
   const chooseExtraPool = () => {
     setChoiceOpen(false);
-    buyExtraPool();
+    void addExtraPool();
   };
 
   const plusTitle = t('add_pool_choice_plus_title');
@@ -88,6 +96,7 @@ export default function AddPoolCard({ className = '', compact = false }: AddPool
         className={`card flex-row items-center ${className}`}
         style={shadow.card}
         activeOpacity={0.7}
+        disabled={buying}
         onPress={onPress}
         accessibilityRole="button"
         accessibilityLabel={
@@ -119,7 +128,11 @@ export default function AddPoolCard({ className = '', compact = false }: AddPool
             </View>
           ) : null}
         </View>
-        <MaterialCommunityIcons name="chevron-right" size={22} color={colors.text.faint} />
+        {buying ? (
+          <ActivityIndicator color={colors.brand.blue} />
+        ) : (
+          <MaterialCommunityIcons name="chevron-right" size={22} color={colors.text.faint} />
+        )}
       </TouchableOpacity>
 
       {/* Free users only: upgrade to Plus, or add a single pool and stay on Free. */}
