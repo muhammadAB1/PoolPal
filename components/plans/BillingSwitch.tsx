@@ -1,4 +1,3 @@
-import { yearlySavingsPercent } from '@/data/subscriptionPlans';
 import { useTranslation } from 'react-i18next';
 import { Text, TouchableOpacity, View } from 'react-native';
 
@@ -9,14 +8,16 @@ type BillingSwitchProps = {
   onChange: (value: PlusPlanId) => void;
   /** False while another plan (Premium) is picked: the switch still shows Plus's period, but nothing here is chosen. */
   planSelected: boolean;
+  /** How much cheaper Yearly is, in percent. */
+  savings: number;
 };
 
 /** Yearly / Monthly choice for PoolTonic Plus. Yearly comes first and shows how much it saves. */
-export default function BillingSwitch({ value, onChange, planSelected }: BillingSwitchProps) {
+export default function BillingSwitch({ value, onChange, planSelected, savings }: BillingSwitchProps) {
   const { t } = useTranslation();
 
   const options: { id: PlusPlanId; label: string; save?: string }[] = [
-    { id: 'yearly', label: t('plans.yearly'), save: t('plans.save', { percent: yearlySavingsPercent() }) },
+    { id: 'yearly', label: t('plans.yearly'), save: t('plans.save', { percent: savings }) },
     { id: 'monthly', label: t('plans.monthly') },
   ];
 

@@ -69,11 +69,8 @@ export function PoolProvider({ children }: { children: ReactNode }) {
       return;
     }
 
-    const { data: list, error: fetchError } = await supabase
-      .from('pools')
-      .select('*')
-      .eq('owner_user_id', user.id)
-      .order('created_at', { ascending: true });
+    // Oldest first. Pools over the plan's limit come back locked, with only their name.
+    const { data: list, error: fetchError } = await supabase.rpc('get_my_pools');
 
     if (fetchError) {
       setError(fetchError);
@@ -90,7 +87,7 @@ export function PoolProvider({ children }: { children: ReactNode }) {
     setAllPools(poolsList);
 
     let activeId = await AsyncStorage.getItem('activePoolId');
-    if (!activeId || !poolsList.some((pool) => pool.id === activeId)) {
+    if (!activeId || !poolsList.some((pool) => pool.id === activeId && !pool.locked)) {
       activeId = poolsList[0]?.id ?? null;
       if (activeId) {
         await AsyncStorage.setItem('activePoolId', activeId);
@@ -125,15 +122,16 @@ export function PoolProvider({ children }: { children: ReactNode }) {
     refreshPools();
   }, [refreshPools]);
 
-  // Re-sync reminders only when a pool's name, day or time changes (not on every refresh).
+  // Re-sync reminders only when a pool's name, day or time changes, or it gets locked (not on every refresh).
   const remindersKey = allPools
+    .filter((pool) => !pool.locked)
     .map((pool) => `${pool.id}|${pool.pool_name}|${pool.reminder_day}|${pool.reminder_time}`)
     .join(',');
 
   useEffect(() => {
     // No pools can just mean no internet, so keep the reminders. Logging out clears them (profile.tsx).
     if (loading || !remindersKey) return;
-    void syncPoolReminders(allPoolsRef.current);
+    void syncPoolReminders(allPoolsRef.current.filter((pool) => !pool.locked));
   }, [loading, remindersKey]);
 
   return (

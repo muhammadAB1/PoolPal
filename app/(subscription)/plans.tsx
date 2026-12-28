@@ -1,5 +1,6 @@
 import AskTopBar from '@/components/ask/AskTopBar';
 import BillingSwitch from '@/components/plans/BillingSwitch';
+import ManagePlanCard from '@/components/plans/ManagePlanCard';
 import PlanCard from '@/components/plans/PlanCard';
 import { colors } from '@/constants/theme';
 import {
@@ -8,11 +9,11 @@ import {
   PLAN_FEATURES,
   formatPrice,
   toPlanTier,
-  yearlyPerMonth,
   type PaidPlan,
   type PaidPlanId,
 } from '@/data/subscriptionPlans';
-import { buyPlan, getStorePlan, restorePurchases } from '@/lib/purchases';
+import { useStorePrices } from '@/hooks/useStorePrices';
+import { buyPlan, getStorePurchases, restorePurchases, type StorePurchases } from '@/lib/purchases';
 import { useAuth } from '@/providers/AuthProvider';
 import { usePool } from '@/providers/PoolProvider';
 import { Ionicons } from '@expo/vector-icons';
@@ -25,7 +26,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 type PlusPlanId = 'yearly' | 'monthly';
 
 /**
- * PoolTonic plans. Top to bottom: heading, the Free plan (what everyone has),
+ * PoolTonic plans. Top to bottom: what the user pays for now (if anything), heading, the Free plan (what everyone has),
  * Plus with its Yearly / Monthly switch, Premium, promo code, and the small print.
  * The Continue button is pinned to the bottom.
  *
@@ -38,28 +39,29 @@ export default function PlansScreen() {
   const userId = user?.id;
   const { pools } = usePool();
   const currentTier = toPlanTier(plan);
+  const prices = useStorePrices();
 
   // Plus remembers its period, so tapping the Plus card brings back Yearly or Monthly.
   const [plusPlan, setPlusPlan] = useState<PlusPlanId>('yearly');
   // People already on Plus or Premium open on Premium.
   const [selected, setSelected] = useState<PaidPlanId>(currentTier === 'free' ? DEFAULT_PLAN : 'premium');
 
-  // The plan bought in the app. It knows Monthly from Yearly, so people can switch between them.
-  const [storePlan, setStorePlan] = useState<PaidPlanId | null>(null);
+  // What was bought in the app. It knows Monthly from Yearly, so people can switch between them.
+  const [purchases, setPurchases] = useState<StorePurchases | null>(null);
+  const storePlan = purchases?.planId;
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (userId) void getStorePlan(userId).then(setStorePlan);
+    if (userId) void getStorePurchases(userId).then(setPurchases);
   }, [userId]);
 
   const chosen = PAID_PLANS[selected];
   const isCurrentPlan = storePlan ? selected === storePlan : chosen.tier === currentTier;
   const plus = PAID_PLANS[plusPlan];
-  const premium = PAID_PLANS.premium;
 
   /** "$99.99 a year" */
   const priceLine = (paidPlan: PaidPlan) =>
-    t(paidPlan.period === 'year' ? 'plans.perYear' : 'plans.perMonth', { price: formatPrice(paidPlan.price) });
+    t(paidPlan.period === 'year' ? 'plans.perYear' : 'plans.perMonth', { price: prices[paidPlan.id] });
 
   const choosePlus = (id: PlusPlanId) => {
     setPlusPlan(id);
@@ -73,7 +75,7 @@ export default function PlansScreen() {
     if (!userId || busy) return;
     setBusy(true);
     const result = await buyPlan(userId, selected);
-    if (result === 'done') setStorePlan(await getStorePlan(userId));
+    if (result === 'done') setPurchases(await getStorePurchases(userId));
     setBusy(false);
     if (result !== 'cancelled') showResult(result);
   };
@@ -86,7 +88,7 @@ export default function PlansScreen() {
     if (!userId || busy) return;
     setBusy(true);
     const result = await restorePurchases(userId);
-    if (result === 'restored') setStorePlan(await getStorePlan(userId));
+    if (result === 'restored') setPurchases(await getStorePurchases(userId));
     setBusy(false);
     if (result !== 'cancelled') showResult(result);
   };
@@ -101,6 +103,8 @@ export default function PlansScreen() {
           contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 22, paddingBottom: 28 }}
           showsVerticalScrollIndicator={false}
         >
+          {purchases && <ManagePlanCard purchases={purchases} tier={currentTier} />}
+
           <Text accessibilityRole="header" className="plans-title">
             {pools?.pool_name ? t('plans.heading', { name: pools.pool_name }) : t('plans.headingNoPool')}
           </Text>
@@ -138,21 +142,26 @@ export default function PlansScreen() {
             <PlanCard
               name={t('plans.names.plus')}
               tag={currentTier === 'plus' ? t('plans.yourPlan') : t('plans.bestValue')}
-              price={formatPrice(plus.price)}
+              price={prices[plusPlan]}
               period={t(plus.period === 'year' ? 'plans.periodYear' : 'plans.periodMonth')}
-              note={plusPlan === 'yearly' ? t('plans.yearlyNote', { price: yearlyPerMonth() }) : t('plans.monthlyNote')}
+              note={plusPlan === 'yearly' ? t('plans.yearlyNote', { price: prices.yearlyPerMonth }) : t('plans.monthlyNote')}
               features={PLAN_FEATURES.plus}
               selected={chosen.tier === 'plus'}
               onSelect={() => setSelected(plusPlan)}
             >
-              <BillingSwitch value={plusPlan} onChange={choosePlus} planSelected={chosen.tier === 'plus'} />
+              <BillingSwitch
+                value={plusPlan}
+                onChange={choosePlus}
+                planSelected={chosen.tier === 'plus'}
+                savings={prices.yearlySavings}
+              />
             </PlanCard>
 
             <PlanCard
               navy
               name={t('plans.names.premium')}
               tag={currentTier === 'premium' ? t('plans.yourPlan') : undefined}
-              price={formatPrice(premium.price)}
+              price={prices.premium}
               period={t('plans.periodYear')}
               note={t('plans.premiumNote')}
               features={PLAN_FEATURES.premium}

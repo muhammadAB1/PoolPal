@@ -2,8 +2,8 @@
  * PoolTonic plans shown on the subscription page (app/(subscription)/plans.tsx).
  *
  * Plans go free → plus → premium, and each one includes everything in the plan before it.
- * Prices are in US dollars for now. Once store purchases are added, Google Play and the
- * App Store send the real (local) price, and that replaces these numbers on screen.
+ * Prices are in US dollars. Screens show the store's real (local) price when it's available
+ * (hooks/useStorePrices.ts), and these numbers when it isn't.
  */
 
 /** A user's plan, the same values as the profile's `membership_tier` (see lib/user.ts). */
@@ -30,6 +30,12 @@ export const PAID_PLANS: Record<PaidPlanId, PaidPlan> = {
   monthly: { id: 'monthly', tier: 'plus', price: 12.99, period: 'month' },
   yearly: { id: 'yearly', tier: 'plus', price: 99.99, period: 'year' },
   premium: { id: 'premium', tier: 'premium', price: 229, period: 'year' },
+};
+
+/** Prices ready to show, e.g. "$99.99" or "99,99 €". */
+export type PlanPrices = Record<PaidPlanId | 'extraPool' | 'yearlyPerMonth', string> & {
+  /** How much cheaper Plus yearly is, in percent. */
+  yearlySavings: number;
 };
 
 /** The plan that opens selected. */
@@ -87,7 +93,6 @@ export function yearlyPerMonth(): string {
 }
 
 /** How much cheaper Plus yearly is than 12 months of Plus monthly, rounded: 36. */
-export function yearlySavingsPercent(): number {
-  const twelveMonths = PAID_PLANS.monthly.price * 12;
-  return Math.round((1 - PAID_PLANS.yearly.price / twelveMonths) * 100);
+export function yearlySavingsPercent(monthly = PAID_PLANS.monthly.price, yearly = PAID_PLANS.yearly.price): number {
+  return Math.round((1 - yearly / (monthly * 12)) * 100);
 }

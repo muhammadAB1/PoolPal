@@ -1,4 +1,4 @@
-type,name,code
+﻿type,name,code
 function,ask_touch_chat,"CREATE OR REPLACE FUNCTION public.ask_touch_chat()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -135,18 +135,23 @@ function,check_problem_limit,"CREATE OR REPLACE FUNCTION public.check_problem_li
  LANGUAGE plpgsql
 AS $function$
 declare
-  owner uuid := (select owner_user_id from pools where id = new.pool_id);
-  tier text := (select membership_tier from profiles where id = owner);
+  tier text := (
+    select pr.membership_tier from public.pools p
+    join public.profiles pr on pr.id = p.owner_user_id
+    where p.id = new.pool_id
+  );
+  open_count integer := (
+    select count(*) from public.problem_cases
+    where pool_id = new.pool_id and verification is distinct from 'resolved'
+  );
+  month_count integer := (
+    select count(*) from public.problem_cases
+    where pool_id = new.pool_id and created_at >= date_trunc('month', now())
+  );
 begin
   if tier in ('plus', 'premium') then
-    if (select count(*) from problem_cases
-        where pool_id = new.pool_id and verification is distinct from 'resolved') >= 5 then
-      raise exception 'problem_limit';
-    end if;
-  elsif (select count(*) from problem_cases c join pools p on p.id = c.pool_id
-         where p.owner_user_id = owner and c.verification is distinct from 'resolved') >= 1
-     or (select count(*) from problem_cases c join pools p on p.id = c.pool_id
-         where p.owner_user_id = owner and c.created_at >= date_trunc('month', now())) >= 2 then
+    if open_count >= 5 then raise exception 'problem_limit'; end if;
+  elsif open_count >= 1 or month_count >= 2 then
     raise exception 'problem_limit';
   end if;
   return new;
@@ -164,6 +169,22 @@ begin
   values (new.id, new.owner_user_id, '{}'::jsonb);
   return new;
 end;
+$function$
+"
+function,get_my_pools,"CREATE OR REPLACE FUNCTION public.get_my_pools()
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  select coalesce(jsonb_agg(
+    case when p.id in (select public.my_locked_pool_ids())
+      then jsonb_build_object('id', p.id, 'pool_name', p.pool_name, 'body_type', p.body_type,
+                              'parent_pool_id', p.parent_pool_id, 'locked', true)
+      else to_jsonb(p)
+    end order by p.created_at, p.id), '[]'::jsonb)
+  from public.pools p
+  where p.owner_user_id = auth.uid();
 $function$
 "
 function,handle_new_user,"CREATE OR REPLACE FUNCTION public.handle_new_user()
@@ -219,6 +240,26 @@ AS $function$
   values (p_pool_id, auth.uid(), p_changes)
   on conflict (pool_id) do update
     set checklist_tasks = public.checklists.checklist_tasks || excluded.checklist_tasks;
+$function$
+"
+function,my_locked_pool_ids,"CREATE OR REPLACE FUNCTION public.my_locked_pool_ids()
+ RETURNS SETOF uuid
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  with open_pools as (
+    select id from public.pools
+    where owner_user_id = auth.uid() and parent_pool_id is null
+    order by created_at, id
+    limit (
+      select case when membership_tier in ('plus', 'premium') then 3 else 1 end + extra_pools
+      from public.profiles where id = auth.uid()
+    )
+  )
+  select id from public.pools
+  where owner_user_id = auth.uid()
+    and coalesce(parent_pool_id, id) not in (select id from open_pools);
 $function$
 "
 function,set_updated_at,"CREATE OR REPLACE FUNCTION public.set_updated_at()
@@ -317,16 +358,16 @@ BEGIN
     RETURN NEW;
 END;$function$
 "
-trigger,set_usage_counters_updated_at,CREATE TRIGGER set_usage_counters_updated_at BEFORE UPDATE ON public.usage_counters FOR EACH ROW EXECUTE FUNCTION set_updated_at()
-trigger,on_auth_user_created_profile,CREATE TRIGGER on_auth_user_created_profile AFTER INSERT ON auth.users FOR EACH ROW EXECUTE FUNCTION handle_new_user()
+trigger,ask_messages_touch_chat,CREATE TRIGGER ask_messages_touch_chat AFTER INSERT ON public.ask_messages FOR EACH ROW EXECUTE FUNCTION ask_touch_chat()
+trigger,block_client_extra_pools_change,CREATE TRIGGER block_client_extra_pools_change BEFORE UPDATE OF extra_pools ON public.profiles FOR EACH ROW EXECUTE FUNCTION block_client_extra_pools_change()
+trigger,block_client_membership_tier_change,CREATE TRIGGER block_client_membership_tier_change BEFORE UPDATE OF membership_tier ON public.profiles FOR EACH ROW EXECUTE FUNCTION block_client_membership_tier_change()
+trigger,block_client_subscription_fields_change,"CREATE TRIGGER block_client_subscription_fields_change BEFORE UPDATE OF subscription_status, stripe_customer_id ON public.profiles FOR EACH ROW EXECUTE FUNCTION block_client_subscription_fields_change()"
 trigger,calculate_profile_completion_trigger,CREATE TRIGGER calculate_profile_completion_trigger BEFORE INSERT OR UPDATE ON public.pools FOR EACH ROW EXECUTE FUNCTION update_profile_completion()
+trigger,check_problem_limit,CREATE TRIGGER check_problem_limit BEFORE INSERT ON public.problem_cases FOR EACH ROW EXECUTE FUNCTION check_problem_limit()
+trigger,on_auth_user_created_profile,CREATE TRIGGER on_auth_user_created_profile AFTER INSERT ON auth.users FOR EACH ROW EXECUTE FUNCTION handle_new_user()
+trigger,on_pool_created,CREATE TRIGGER on_pool_created AFTER INSERT ON public.pools FOR EACH ROW EXECUTE FUNCTION create_checklist_for_pool()
+trigger,pools_check_limit,"CREATE TRIGGER pools_check_limit BEFORE INSERT OR UPDATE OF owner_user_id, parent_pool_id ON public.pools FOR EACH ROW EXECUTE FUNCTION check_pool_limit()"
 trigger,set_clients_updated_at,CREATE TRIGGER set_clients_updated_at BEFORE UPDATE ON public.clients FOR EACH ROW EXECUTE FUNCTION set_updated_at()
 trigger,set_pools_updated_at,CREATE TRIGGER set_pools_updated_at BEFORE UPDATE ON public.pools FOR EACH ROW EXECUTE FUNCTION set_updated_at()
 trigger,set_profiles_updated_at,CREATE TRIGGER set_profiles_updated_at BEFORE UPDATE ON public.profiles FOR EACH ROW EXECUTE FUNCTION set_updated_at()
-trigger,on_pool_created,CREATE TRIGGER on_pool_created AFTER INSERT ON public.pools FOR EACH ROW EXECUTE FUNCTION create_checklist_for_pool()
-trigger,block_client_membership_tier_change,CREATE TRIGGER block_client_membership_tier_change BEFORE UPDATE OF membership_tier ON public.profiles FOR EACH ROW EXECUTE FUNCTION block_client_membership_tier_change()
-trigger,block_client_subscription_fields_change,"CREATE TRIGGER block_client_subscription_fields_change BEFORE UPDATE OF subscription_status, stripe_customer_id ON public.profiles FOR EACH ROW EXECUTE FUNCTION block_client_subscription_fields_change()"
-trigger,ask_messages_touch_chat,CREATE TRIGGER ask_messages_touch_chat AFTER INSERT ON public.ask_messages FOR EACH ROW EXECUTE FUNCTION ask_touch_chat()
-trigger,block_client_extra_pools_change,CREATE TRIGGER block_client_extra_pools_change BEFORE UPDATE OF extra_pools ON public.profiles FOR EACH ROW EXECUTE FUNCTION block_client_extra_pools_change()
-trigger,pools_check_limit,"CREATE TRIGGER pools_check_limit BEFORE INSERT OR UPDATE OF owner_user_id, parent_pool_id ON public.pools FOR EACH ROW EXECUTE FUNCTION check_pool_limit()"
-trigger,check_problem_limit,CREATE TRIGGER check_problem_limit BEFORE INSERT ON public.problem_cases FOR EACH ROW EXECUTE FUNCTION check_problem_limit()
+trigger,set_usage_counters_updated_at,CREATE TRIGGER set_usage_counters_updated_at BEFORE UPDATE ON public.usage_counters FOR EACH ROW EXECUTE FUNCTION set_updated_at()

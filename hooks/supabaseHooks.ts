@@ -244,6 +244,12 @@ export function useSupabase() {
 
     }
 
+    // The server knows the user from their login, so nobody can delete someone else.
+    async function deleteAccount() {
+        const { error } = await supabase.functions.invoke('delete-account')
+        return { error }
+    }
+
     async function poolBasicInsert({
         poolName,
         poolType,
@@ -564,6 +570,7 @@ export function useSupabase() {
         saveAccountBasics,
         updateMeasurementPreference,
         logout,
+        deleteAccount,
         poolBasicInsert,
         poolBasicUpdate,
         poolSizeInsert,

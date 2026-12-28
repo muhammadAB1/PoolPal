@@ -2,10 +2,13 @@ import AddPoolCard from '@/components/AddPoolCard';
 import { colors, shadow } from '@/constants/theme';
 import { poolVolume } from '@/data/askPoolTonic';
 import { POOL_PROFILE_ROWS } from '@/data/poolProfile';
+import { toPlanTier } from '@/data/subscriptionPlans';
 import { isHotTubPool } from '@/lib/pool';
+import { useAuth } from '@/providers/AuthProvider';
 import { usePool } from '@/providers/PoolProvider';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
+import { useRouter, type Href } from 'expo-router';
+import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -13,7 +16,15 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 export default function PoolScreen() {
   const { t, i18n } = useTranslation();
   const router = useRouter();
+  const { plan } = useAuth();
   const { pools, allPools, poolId, switchPool } = usePool();
+  const scrollRef = useRef<ScrollView>(null);
+
+  // Free can upgrade. A paid plan already has the most pools, so show the unlock card at the bottom instead.
+  const openLockedPool = () => {
+    if (toPlanTier(plan) === 'free') router.push('/plans' as Href);
+    else scrollRef.current?.scrollToEnd();
+  };
 
   // If a row's titleKey exists in pools.missing_details, set showWarning to true for that row
   // const poolProfileRowsWithWarnings = POOL_PROFILE_ROWS.map((row) => ({
@@ -82,6 +93,7 @@ export default function PoolScreen() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.surface.bg }} edges={['top', 'left', 'right']}>
       <ScrollView
+        ref={scrollRef}
         contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 32 }}
         showsVerticalScrollIndicator={false}
       >
@@ -104,14 +116,17 @@ export default function PoolScreen() {
               <View className="flex-row gap-2.5">
                 {allPools.map((pool) => {
                   const isActive = pool.id === poolId;
-                  const iconColor = isActive ? colors.surface.white : colors.brand.navy;
+                  const iconColor = isActive ? colors.surface.white : pool.locked ? colors.text.sub : colors.brand.navy;
                   return (
                     <TouchableOpacity
                       key={pool.id}
-                      className={`flex-row items-center px-3.5 py-2 rounded-2xl border-2 ${isActive ? 'bg-brand-blue border-brand-blue' : 'bg-surface-white border-border-default'}`}
+                      className={`flex-row items-center px-3.5 py-2 rounded-2xl border-2 ${isActive ? 'bg-brand-blue border-brand-blue' : pool.locked ? 'bg-surface-soft-aqua border-border-default' : 'bg-surface-white border-border-default'}`}
                       style={isActive ? shadow.card : undefined}
                       activeOpacity={0.7}
-                      onPress={() => void switchPool(pool.id)}
+                      onPress={() => (pool.locked ? openLockedPool() : void switchPool(pool.id))}
+                      accessibilityRole="button"
+                      accessibilityLabel={pool.locked ? t('pool_tab_locked_label', { name: pool.pool_name }) : pool.pool_name}
+                      accessibilityState={{ selected: isActive }}
                     >
                       {isActive ? (
                         <MaterialCommunityIcons
@@ -122,12 +137,12 @@ export default function PoolScreen() {
                         />
                       ) : null}
                       <MaterialCommunityIcons
-                        name={isHotTubPool(pool) ? 'hot-tub' : 'pool'}
+                        name={pool.locked ? 'lock' : isHotTubPool(pool) ? 'hot-tub' : 'pool'}
                         size={16}
                         color={iconColor}
                         style={{ marginRight: 6 }}
                       />
-                      <Text className={`text-small font-jakarta-bold ${isActive ? 'text-surface-white' : 'text-brand-navy'}`}>
+                      <Text className={`text-small font-jakarta-bold ${isActive ? 'text-surface-white' : pool.locked ? 'text-sub' : 'text-brand-navy'}`}>
                         {pool.pool_name}
                       </Text>
                     </TouchableOpacity>
@@ -135,9 +150,13 @@ export default function PoolScreen() {
                 })}
               </View>
             </ScrollView>
-            <Text className="text-tiny font-jakarta text-faint mt-1.5">
-              {t('pool_tab_switch_pool_hint')}
-            </Text>
+            {allPools.some((pool) => pool.locked) ? (
+              <Text className="text-small font-jakarta text-sub mt-2">{t('pool_tab_locked_hint')}</Text>
+            ) : (
+              <Text className="text-tiny font-jakarta text-faint mt-1.5">
+                {t('pool_tab_switch_pool_hint')}
+              </Text>
+            )}
           </View>
         ) : null}
 

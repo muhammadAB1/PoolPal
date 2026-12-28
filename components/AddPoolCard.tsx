@@ -1,18 +1,12 @@
 import { colors, shadow } from '@/constants/theme';
-import {
-  EXTRA_POOL_PRICE,
-  INCLUDED_POOLS,
-  countPlanPools,
-  formatPrice,
-  toPlanTier,
-  yearlyPerMonth,
-} from '@/data/subscriptionPlans';
-import { buyExtraPool } from '@/lib/purchases';
+import { INCLUDED_POOLS, countPlanPools, toPlanTier } from '@/data/subscriptionPlans';
+import { useStorePrices } from '@/hooks/useStorePrices';
+import { buyExtraPool, getStorePurchases } from '@/lib/purchases';
 import { useAuth } from '@/providers/AuthProvider';
 import { usePool } from '@/providers/PoolProvider';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { useRouter, type Href } from 'expo-router';
-import { useState } from 'react';
+import { useFocusEffect, useRouter, type Href } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Alert, Modal, Pressable, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -31,26 +25,48 @@ type AddPoolCardProps = {
  * included, the card starts a new pool. After that, every pool is $4.99 a month and the
  * card shows the price. A Free user first gets a choice: upgrade to Plus, or add one pool.
  * The store sells one extra pool per account for now.
+ *
+ * If it's paid for but the pool was never created, the card says so and nothing is charged again.
+ *
+ * When the plan got smaller and some pools are locked, the same card unlocks a pool instead.
  */
 export default function AddPoolCard({ className = '', compact = false }: AddPoolCardProps) {
   const { t } = useTranslation();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { plan, user } = useAuth();
-  const { allPools } = usePool();
+  const { allPools, refreshPools } = usePool();
   const [choiceOpen, setChoiceOpen] = useState(false);
   const [buying, setBuying] = useState(false);
+  /** The user pays for the extra pool now. Checked each time the screen opens, because it can end. Undefined: not known. */
+  const [hasExtra, setHasExtra] = useState<boolean>();
+  const userId = user?.id;
+
+  useFocusEffect(
+    useCallback(() => {
+      if (!userId) return;
+      void getStorePurchases(userId).then((found) =>
+        setHasExtra(found?.subscriptions.some((item) => item.name === 'extraPool')),
+      );
+    }, [userId]),
+  );
 
   const tier = toPlanTier(plan);
   const included = INCLUDED_POOLS[tier];
   const used = countPlanPools(allPools);
+  // If the extra pool ended while the app was open, the list doesn't show the lock yet.
+  const hasLocked = allPools.some((pool) => pool.locked) || (hasExtra === false && used > included);
   const nextIsIncluded = used < included;
-  const extraPrice = formatPrice(EXTRA_POOL_PRICE);
+  const total = included + (hasExtra ? 1 : 0);
+  // Paid for, but the pool wasn't created yet.
+  const extraReady = hasExtra && !hasLocked && used === included;
+  const { extraPool: extraPrice, yearlyPerMonth } = useStorePrices();
   const price = t('pool_basics_review_add_pool_price', { price: extraPrice });
 
   // Plus and Premium see how many of their included pools they've used. Free only has one, so no note.
-  const usage = tier === 'free' ? null : t('add_pool_used', { used: Math.min(used, included), total: included });
-  const showPrice = !nextIsIncluded;
+  const usage = tier === 'free' ? null : t('add_pool_used', { used: Math.min(used, total), total });
+  // The price only shows when it can really be charged.
+  const priceChip = extraReady ? t('add_pool_paid_note') : nextIsIncluded || hasExtra ? null : price;
 
   const startNewPool = () =>
     router.push({ pathname: '/(onboarding)/pool-basics', params: { newPool: '1' } } as Href);
@@ -61,6 +77,12 @@ export default function AddPoolCard({ className = '', compact = false }: AddPool
     const result = await buyExtraPool(user.id);
     setBuying(false);
     if (result === 'cancelled') return;
+    if (result === 'done' || result === 'owned') setHasExtra(true);
+    // The webhook saves the extra pool while this message is open, so closing it unlocks the pool.
+    if (hasLocked && (result === 'done' || result === 'owned')) {
+      const onPress = () => void refreshPools({ silent: true });
+      return Alert.alert(t(`plans.result.${result}.title`), t(`plans.result.${result}.body`), [{ text: t('common_ok'), onPress }]);
+    }
     // Already paid for, but the pool wasn't added yet (e.g. the setup was closed).
     if (result === 'done' || (result === 'owned' && used <= included)) return startNewPool();
     Alert.alert(t(`plans.result.${result}.title`), t(`plans.result.${result}.body`));
@@ -68,7 +90,7 @@ export default function AddPoolCard({ className = '', compact = false }: AddPool
 
   const onPress = () => {
     if (nextIsIncluded) return startNewPool();
-    if (tier === 'free') return setChoiceOpen(true);
+    if (tier === 'free' && !extraReady) return setChoiceOpen(true);
     void addExtraPool();
   };
 
@@ -84,10 +106,11 @@ export default function AddPoolCard({ className = '', compact = false }: AddPool
     void addExtraPool();
   };
 
+  const title = t(hasLocked ? 'add_pool_unlock' : extraReady ? 'add_pool_paid' : 'pool_basics_review_add_pool');
   const plusTitle = t('add_pool_choice_plus_title');
   const plusDesc = t('add_pool_choice_plus_desc');
-  const plusPrice = t('add_pool_choice_plus_price', { price: yearlyPerMonth() });
-  const extraTitle = t('add_pool_choice_extra_title');
+  const plusPrice = t('add_pool_choice_plus_price', { price: yearlyPerMonth });
+  const extraTitle = t(hasLocked ? 'add_pool_unlock_extra_title' : 'add_pool_choice_extra_title');
   const extraDesc = t('add_pool_choice_extra_desc', { price: extraPrice });
 
   return (
@@ -100,24 +123,26 @@ export default function AddPoolCard({ className = '', compact = false }: AddPool
         onPress={onPress}
         accessibilityRole="button"
         accessibilityLabel={
-          nextIsIncluded ? t('pool_basics_review_add_pool') : `${t('pool_basics_review_add_pool')}, ${price}`
+          priceChip ? `${title}, ${priceChip}` : title
         }
       >
         <View
           className={`${compact ? 'w-10 h-10' : 'w-11 h-11'} rounded-full bg-brand-blue items-center justify-center`}
         >
-          <MaterialCommunityIcons name="plus" size={22} color={colors.surface.white} />
+          <MaterialCommunityIcons name={hasLocked ? 'lock-open-variant' : 'plus'} size={22} color={colors.surface.white} />
         </View>
         <View className="flex-1 ml-3 mr-2">
-          <Text className="text-body-lg font-jakarta-bold text-brand-navy">{t('pool_basics_review_add_pool')}</Text>
-          <Text className="text-small font-jakarta text-sub mt-0.5">{t('pool_basics_review_add_pool_desc')}</Text>
+          <Text className="text-body-lg font-jakarta-bold text-brand-navy">{title}</Text>
+          <Text className="text-small font-jakarta text-sub mt-0.5">
+            {t(hasLocked ? 'add_pool_unlock_desc' : 'pool_basics_review_add_pool_desc')}
+          </Text>
 
           {/* Price and usage sit under the text as chips, so they never squeeze the title. */}
-          {showPrice || usage ? (
+          {priceChip || usage ? (
             <View className="add-pool__chips">
-              {showPrice ? (
+              {priceChip ? (
                 <View className="add-pool__chip add-pool__chip--price">
-                  <Text className="add-pool__chip-label add-pool__chip-label--price">{price}</Text>
+                  <Text className="add-pool__chip-label add-pool__chip-label--price">{priceChip}</Text>
                 </View>
               ) : null}
               {usage ? (
@@ -144,8 +169,8 @@ export default function AddPoolCard({ className = '', compact = false }: AddPool
             style={{ paddingBottom: insets.bottom + 12 }}
           >
             <View className="w-10 h-1.5 rounded-full bg-border-default self-center mb-4" />
-            <Text className="text-h2 font-jakarta-extrabold text-brand-navy">{t('add_pool_choice_title')}</Text>
-            <Text className="text-body font-jakarta text-sub mt-1 mb-5">{t('add_pool_choice_subtitle')}</Text>
+            <Text className="text-h2 font-jakarta-extrabold text-brand-navy">{hasLocked ? title : t('add_pool_choice_title')}</Text>
+            <Text className="text-body font-jakarta text-sub mt-1 mb-5">{t(hasLocked ? 'add_pool_unlock_subtitle' : 'add_pool_choice_subtitle')}</Text>
 
             <View className="gap-3">
               <Pressable
@@ -177,7 +202,7 @@ export default function AddPoolCard({ className = '', compact = false }: AddPool
                 accessibilityLabel={`${extraTitle}. ${extraDesc}`}
               >
                 <View className="add-pool-sheet__icon">
-                  <MaterialCommunityIcons name="plus" size={20} color={colors.brand.blue} />
+                  <MaterialCommunityIcons name={hasLocked ? 'lock-open-variant' : 'plus'} size={20} color={colors.brand.blue} />
                 </View>
                 <View className="flex-1">
                   <Text className="add-pool-sheet__option-title">{extraTitle}</Text>

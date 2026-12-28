@@ -20,7 +20,7 @@ export default {
       return Response.json({ error: "Unauthorized" }, { status: 401 })
     }
 
-    const { plan } = await req.json().catch(() => ({}))
+    const { plan, manage } = await req.json().catch(() => ({}))
     const priceKey = priceEnv[plan as keyof typeof priceEnv]
     console.log("create-checkout-session: plan", { plan, priceKey: priceKey ?? null })
     if (!priceKey) {
@@ -47,7 +47,7 @@ export default {
 
     const email = ctx.userClaims?.email
     const profiles = () => ctx.supabaseAdmin.from("profiles")
-    const { data: profile, error } = await profiles().select("stripe_customer_id").eq("id", userId).single()
+    const { data: profile, error } = await profiles().select("stripe_customer_id, country").eq("id", userId).single()
     if (error) {
       console.log("create-checkout-session: stopped, profile error", error.message)
       return Response.json({ error: "Could not load profile" }, { status: 500 })
@@ -114,6 +114,23 @@ export default {
       return Response.json({ url: portal.data.url })
     }
 
+    // The app only manages an existing plan. It must never open a payment page.
+    if (manage) {
+      console.log("create-checkout-session: stopped, no plan to manage")
+      return Response.json({ error: "No plan to manage" }, { status: 404 })
+    }
+
+    // The website sells only in the US for now. It's the country the user chose, so Stripe has to check the card too.
+    const country = profile.country?.trim().toUpperCase()
+    if (!country) {
+      console.log("create-checkout-session: stopped, no country")
+      return Response.json({ error: "Please choose your country first." }, { status: 400 })
+    }
+    if (country !== "US") {
+      console.log("create-checkout-session: stopped, not in the US")
+      return Response.json({ error: "Our website only sells in the US for now. Please buy your plan in the app." }, { status: 403 })
+    }
+
     const body = new URLSearchParams({
       mode: "subscription",
       "line_items[0][price]": priceId,
@@ -123,6 +140,11 @@ export default {
       customer: customerId,
       client_reference_id: userId,
       allow_promotion_codes: "true",
+      // A required checkbox. Stripe keeps the answer with each payment.
+      // It needs a Terms link in Stripe's public details, or no checkout can open.
+      "consent_collection[terms_of_service]": "required",
+      "custom_text[terms_of_service_acceptance][message]":
+        `I live in the United States and I agree to the [Terms of Use](${new URL("/terms", successUrl)}).`,
     })
 
     const response = await fetch("https://api.stripe.com/v1/checkout/sessions", {

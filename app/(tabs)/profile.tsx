@@ -1,4 +1,5 @@
 import AppImage from '@/components/AppImage';
+import DeleteAccount from '@/components/DeleteAccount';
 import Preferences from '@/components/Preferences';
 import PlanAvatarFrame from '@/components/plans/PlanAvatarFrame';
 import { brandAssets } from '@/constants/images';
@@ -80,6 +81,12 @@ export default function ProfileScreen() {
     else router.replace('/(tabs)/dashboard');
   }
 
+  async function leaveApp() {
+    void syncPoolReminders([]); // Clears this account's reminders from the phone.
+    await AsyncStorage.removeItem('activePoolId');
+    router.replace('/welcome');
+  }
+
   function handleLogout() {
     Alert.alert(t('account_logout_confirm_title'), t('account_logout_confirm_desc'), [
       { text: t('account_logout_cancel'), style: 'cancel' },
@@ -93,9 +100,7 @@ export default function ProfileScreen() {
             Alert.alert(t('account_logout_error_title'), t('account_logout_error_desc'));
             return;
           }
-          void syncPoolReminders([]); // Clears this account's reminders from the phone.
-          await AsyncStorage.removeItem('activePoolId');
-          router.replace('/welcome');
+          await leaveApp();
         },
       },
     ]);
@@ -214,6 +219,8 @@ export default function ProfileScreen() {
               {t('account_logout')}
             </Text>
           </TouchableOpacity>
+
+          {user && <DeleteAccount userId={user.id} onDeleted={leaveApp} />}
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>

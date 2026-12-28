@@ -33,7 +33,7 @@ export default function ProblemCategoriesScreen() {
     const reset = day(monthStart(1), 'UTC');
     const note = full('month')
         ? t('problems_usage_note_month', { date: reset })
-        : full('open') || full('openPool')
+        : full('openPool')
           ? t(paid ? 'problems_usage_note_open_pool' : 'problems_usage_note_open')
           : paid
             ? null

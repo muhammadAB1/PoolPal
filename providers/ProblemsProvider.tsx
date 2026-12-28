@@ -14,9 +14,9 @@ export type OpenCase = { id: string; problem_id: string; answers: EngineAnswers;
 export type ResolvedCase = { id: string; problem_id: string; completed_at: string };
 
 /** One plan limit and how much of it is used, for the usage card. A null limit is unlimited. */
-export type Usage = { key: 'open' | 'month' | 'openPool'; used: number; limit: number | null };
+export type Usage = { key: 'openPool' | 'month'; used: number; limit: number | null };
 
-/** Plan limits (the database trigger checks the same): Free 1 open and 2 new a month, Plus 5 open per pool. */
+/** Plan limits for each pool (the database trigger checks the same): Free 1 open and 2 new a month, Plus 5 open. */
 const FREE_OPEN = 1;
 const FREE_PER_MONTH = 2;
 const PLUS_OPEN_PER_POOL = 5;
@@ -42,9 +42,9 @@ type ProblemsContextValue = {
     setOpenCases: Dispatch<SetStateAction<OpenCase[]>>;
     resolvedCases: ResolvedCase[];
     setResolvedCases: Dispatch<SetStateAction<ResolvedCase[]>>;
-    /** Problems started this month on any pool; the questions screen adds one when it saves a new problem. */
+    /** Problems started this month on this pool; the questions screen adds one when it saves a new problem. */
     setMonthCount: Dispatch<SetStateAction<number>>;
-    /** The plan's limits and how much is used: Free shows open and this month, Plus shows open on this pool. */
+    /** The plan's limits and how much is used on this pool. */
     usage: Usage[];
     /** True when the plan allows no new problem right now. */
     limitReached: boolean;
@@ -66,20 +66,19 @@ export function ProblemsProvider({ children }: { children: ReactNode }) {
     const [answersRequested, setAnswersRequested] = useState<string | null>(null);
     const [openCases, setOpenCases] = useState<OpenCase[]>([]);
     const [resolvedCases, setResolvedCases] = useState<ResolvedCase[]>([]);
-    /** Open problems not in `openCases` (other pools), for the Free limit across the account. */
-    const [otherOpen, setOtherOpen] = useState(0);
     const [monthCount, setMonthCount] = useState(0);
     const [loadState, setLoadState] = useState<'loading' | 'error' | 'ready'>('loading');
     /** Bumped by Try again to run the read once more. */
     const [attempt, setAttempt] = useState(0);
 
-    // One read per visit to Solve problems: unresolved problems on every pool, plus this month's (for the limits and the resolved list).
+    // One read per visit to Solve problems: this pool's unresolved problems, plus this month's (for the limits and the resolved list).
     useEffect(() => {
         if (!poolId) return;
         const start = monthStart().toISOString();
         void supabase
             .from('problem_cases')
-            .select('id, pool_id, problem_id, answers, completed_steps, records, verification, created_at, completed_at')
+            .select('id, problem_id, answers, completed_steps, records, verification, created_at, completed_at')
+            .eq('pool_id', poolId)
             .or(`verification.is.null,verification.neq.resolved,created_at.gte.${start},completed_at.gte.${start}`)
             .order('created_at', { ascending: false })
             .then(({ data, error }) => {
@@ -89,14 +88,11 @@ export function ProblemsProvider({ children }: { children: ReactNode }) {
                     return setLoadState('error');
                 }
                 const rows = data ?? [];
-                const here = (row: (typeof rows)[number]) => row.pool_id === poolId && presentations[row.problem_id];
-                const open = rows.filter((row) => row.verification !== 'resolved');
-                const shown = open.filter(here);
-                setOpenCases(shown);
-                setOtherOpen(open.length - shown.length);
+                const known = (row: (typeof rows)[number]) => presentations[row.problem_id];
+                setOpenCases(rows.filter((row) => row.verification !== 'resolved' && known(row)));
                 setResolvedCases(
                     rows
-                        .filter((row) => row.verification === 'resolved' && here(row) && Date.parse(row.completed_at) >= Date.parse(start))
+                        .filter((row) => row.verification === 'resolved' && known(row) && Date.parse(row.completed_at) >= Date.parse(start))
                         .sort((a, b) => Date.parse(b.completed_at) - Date.parse(a.completed_at)),
                 );
                 setMonthCount(rows.filter((row) => Date.parse(row.created_at) >= Date.parse(start)).length);
@@ -116,15 +112,11 @@ export function ProblemsProvider({ children }: { children: ReactNode }) {
         router.push('/(problems)/treatment' as Href);
     }
 
-    const usage: Usage[] = hasPlus(plan)
-        ? [
-              { key: 'openPool', used: openCases.length, limit: PLUS_OPEN_PER_POOL },
-              { key: 'month', used: monthCount, limit: null },
-          ]
-        : [
-              { key: 'open', used: otherOpen + openCases.length, limit: FREE_OPEN },
-              { key: 'month', used: monthCount, limit: FREE_PER_MONTH },
-          ];
+    const paid = hasPlus(plan);
+    const usage: Usage[] = [
+        { key: 'openPool', used: openCases.length, limit: paid ? PLUS_OPEN_PER_POOL : FREE_OPEN },
+        { key: 'month', used: monthCount, limit: paid ? null : FREE_PER_MONTH },
+    ];
     const limitReached = usage.some((item) => item.limit !== null && item.used >= item.limit);
 
     return (

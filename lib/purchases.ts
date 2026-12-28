@@ -1,6 +1,6 @@
-import type { PaidPlanId } from '@/data/subscriptionPlans';
+import { yearlySavingsPercent, type PaidPlanId, type PlanPrices } from '@/data/subscriptionPlans';
 import { supabase } from '@/lib/Supabase';
-import { Platform } from 'react-native';
+import { Linking, Platform } from 'react-native';
 import Purchases, {
   PURCHASES_ERROR_CODE,
   STORE_REPLACEMENT_MODE,
@@ -32,13 +32,22 @@ const STORE_PLANS: Record<PaidPlanId, { packageId: string; productId: string; ra
 };
 
 let connectedUserId: string | null = null;
+let connecting: Promise<void> = Promise.resolve();
 
-/** Purchases are saved under the Supabase user id, so they follow the account to any phone. */
-async function connect(userId: string) {
-  if (!apiKey || connectedUserId === userId) return;
-  if (await Purchases.isConfigured()) await Purchases.logIn(userId);
-  else Purchases.configure({ apiKey, appUserID: userId });
-  connectedUserId = userId;
+/**
+ * Purchases are saved under the Supabase user id, so they follow the account to any phone.
+ * Two screens can ask at the same time, so each call waits for the one before it.
+ */
+function connect(userId: string) {
+  connecting = connecting
+    .catch(() => {})
+    .then(async () => {
+      if (!apiKey || connectedUserId === userId) return;
+      if (await Purchases.isConfigured()) await Purchases.logIn(userId);
+      else Purchases.configure({ apiKey, appUserID: userId });
+      connectedUserId = userId;
+    });
+  return connecting;
 }
 
 /** The plan bought in a store (not on the website), or null. */
@@ -52,8 +61,12 @@ function getActivePlan(info: CustomerInfo) {
   return { id: id ?? null, store: entitlement.store, productId: entitlement.productIdentifier };
 }
 
+function findPackage(offering: PurchasesOffering | null | undefined, packageId: string) {
+  return offering?.availablePackages.find((item) => item.identifier === packageId);
+}
+
 async function buyPackage(offering: PurchasesOffering | null, packageId: string, change?: StoreProductChangeInfo) {
-  const storePackage = offering?.availablePackages.find((item) => item.identifier === packageId);
+  const storePackage = findPackage(offering, packageId);
   if (!storePackage) throw new Error(`Package not found: ${packageId}`);
   await Purchases.purchasePackage(storePackage, null, change);
 }
@@ -66,16 +79,85 @@ function toResult(error: unknown): PurchaseResult {
   return 'failed';
 }
 
-/** Which plan the user has from a store, or null (also when it can't be checked). */
-export async function getStorePlan(userId: string): Promise<PaidPlanId | null> {
+/** Something the user pays for in a store. `date` is when it renews, or ends if it was cancelled. */
+export type StoreSubscription = { name: 'plus' | 'premium' | 'extraPool'; date: string | null; willRenew: boolean };
+
+export type StorePurchases = {
+  planId: PaidPlanId | null;
+  subscriptions: StoreSubscription[];
+  /** The store can still take money: not cancelled, and active or retrying a failed payment. */
+  canStillCharge: boolean;
+  /** The store's own page, where people change or cancel. */
+  manageUrl: string;
+};
+
+const STORE_SUBSCRIPTIONS_URL =
+  Platform.OS === 'ios'
+    ? 'https://apps.apple.com/account/subscriptions'
+    : 'https://play.google.com/store/account/subscriptions';
+
+/** What the user pays for in a store (not on the website), or null when it can't be checked. */
+export async function getStorePurchases(userId: string): Promise<StorePurchases | null> {
   if (!apiKey) return null;
   try {
     await connect(userId);
-    return getActivePlan(await Purchases.getCustomerInfo())?.id ?? null;
+    const info = await Purchases.getCustomerInfo();
+    if (__DEV__) console.log('[purchases] RevenueCat says', JSON.stringify(info.entitlements.all, null, 2));
+    const { premium, plus, extra_pool } = info.entitlements.active;
+    const plan = premium ?? plus;
+    const subscriptions: StoreSubscription[] = [];
+    if (plan) {
+      subscriptions.push({ name: premium ? 'premium' : 'plus', date: plan.expirationDate, willRenew: plan.willRenew });
+    }
+    if (extra_pool) {
+      subscriptions.push({ name: 'extraPool', date: extra_pool.expirationDate, willRenew: extra_pool.willRenew });
+    }
+    return {
+      planId: getActivePlan(info)?.id ?? null,
+      subscriptions,
+      canStillCharge: Object.values(info.entitlements.all).some(
+        (item) => !item.unsubscribeDetectedAt && (item.isActive || item.billingIssueDetectedAt),
+      ),
+      manageUrl: info.managementURL ?? STORE_SUBSCRIPTIONS_URL,
+    };
   } catch (error) {
     toResult(error);
     return null;
   }
+}
+
+/** The store's own prices, in the user's currency. Any price the store doesn't have is left out. */
+export async function getStorePrices(userId: string): Promise<Partial<PlanPrices>> {
+  if (!apiKey) return {};
+  try {
+    await connect(userId);
+    const { current, all } = await Purchases.getOfferings();
+    const monthly = findPackage(current, STORE_PLANS.monthly.packageId)?.product;
+    const yearly = findPackage(current, STORE_PLANS.yearly.packageId)?.product;
+    const premium = findPackage(current, STORE_PLANS.premium.packageId)?.product;
+    const extraPool = findPackage(all.extra_pool, '$rc_monthly')?.product;
+    return {
+      ...(monthly && { monthly: monthly.priceString }),
+      ...(yearly && { yearly: yearly.priceString }),
+      ...(yearly?.pricePerMonthString && { yearlyPerMonth: yearly.pricePerMonthString }),
+      ...(monthly && yearly && { yearlySavings: yearlySavingsPercent(monthly.price, yearly.price) }),
+      ...(premium && { premium: premium.priceString }),
+      ...(extraPool && { extraPool: extraPool.priceString }),
+    };
+  } catch (error) {
+    toResult(error);
+    return {};
+  }
+}
+
+/** Opens the Stripe page where a plan bought on the website is changed or cancelled. */
+export async function openWebsitePlan(): Promise<void> {
+  // The server knows the user from their login. With `manage` it never opens a payment page, so `plan` isn't used.
+  const { data, error } = await supabase.functions.invoke<{ url: string }>('create-checkout-session', {
+    body: { plan: 'premium', manage: true },
+  });
+  if (error || !data) throw error ?? new Error('No manage page');
+  await Linking.openURL(data.url);
 }
 
 export async function buyPlan(userId: string, planId: PaidPlanId): Promise<PurchaseResult> {

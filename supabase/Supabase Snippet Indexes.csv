@@ -1,0 +1,63 @@
+﻿tablename,indexname,indexdef
+ai_reports,ai_reports_pkey,CREATE UNIQUE INDEX ai_reports_pkey ON public.ai_reports USING btree (id)
+ai_reports,idx_ai_reports_client_id,CREATE INDEX idx_ai_reports_client_id ON public.ai_reports USING btree (client_id)
+ai_reports,idx_ai_reports_created_at,CREATE INDEX idx_ai_reports_created_at ON public.ai_reports USING btree (created_at)
+ai_reports,idx_ai_reports_pool_id,CREATE INDEX idx_ai_reports_pool_id ON public.ai_reports USING btree (pool_id)
+ai_reports,idx_ai_reports_pool_id_created_at_desc,"CREATE INDEX idx_ai_reports_pool_id_created_at_desc ON public.ai_reports USING btree (pool_id, created_at DESC)"
+ai_reports,idx_ai_reports_pool_id_escalation_created_at_desc,"CREATE INDEX idx_ai_reports_pool_id_escalation_created_at_desc ON public.ai_reports USING btree (pool_id, escalation_recommended, created_at DESC)"
+ai_reports,idx_ai_reports_user_id,CREATE INDEX idx_ai_reports_user_id ON public.ai_reports USING btree (user_id)
+ai_reports,idx_ai_reports_user_id_created_at_desc,"CREATE INDEX idx_ai_reports_user_id_created_at_desc ON public.ai_reports USING btree (user_id, created_at DESC)"
+ask_chats,ask_chats_pkey,CREATE UNIQUE INDEX ask_chats_pkey ON public.ask_chats USING btree (id)
+ask_chats,ask_chats_user_pool_updated_idx,"CREATE INDEX ask_chats_user_pool_updated_idx ON public.ask_chats USING btree (user_id, pool_id, updated_at DESC)"
+ask_messages,ask_messages_chat_created_idx,"CREATE INDEX ask_messages_chat_created_idx ON public.ask_messages USING btree (chat_id, created_at)"
+ask_messages,ask_messages_pkey,CREATE UNIQUE INDEX ask_messages_pkey ON public.ask_messages USING btree (id)
+ask_messages,ask_messages_user_id,CREATE INDEX ask_messages_user_id ON public.ask_messages USING btree (user_id)
+checklist_items,checklist_items_pkey,CREATE UNIQUE INDEX checklist_items_pkey ON public.checklist_items USING btree (id)
+checklists,checklists_pkey,CREATE UNIQUE INDEX checklists_pkey ON public.checklists USING btree (id)
+checklists,checklists_pool_id_key,CREATE UNIQUE INDEX checklists_pool_id_key ON public.checklists USING btree (pool_id)
+checklists,idx_checklists_client_id,CREATE INDEX idx_checklists_client_id ON public.checklists USING btree (client_id)
+checklists,idx_checklists_user_id,CREATE INDEX idx_checklists_user_id ON public.checklists USING btree (user_id)
+checklists,idx_checklists_user_id_checklist_date_desc,"CREATE INDEX idx_checklists_user_id_checklist_date_desc ON public.checklists USING btree (user_id, checklist_date DESC)"
+clients,clients_pkey,CREATE UNIQUE INDEX clients_pkey ON public.clients USING btree (id)
+clients,idx_clients_pool_tech_user_id_req,CREATE INDEX idx_clients_pool_tech_user_id_req ON public.clients USING btree (pool_tech_user_id)
+courses,courses_pkey,CREATE UNIQUE INDEX courses_pkey ON public.courses USING btree (id)
+lesson_progress,lesson_progress_pkey,CREATE UNIQUE INDEX lesson_progress_pkey ON public.lesson_progress USING btree (id)
+lesson_progress,lesson_progress_user_id_lesson_id_key,"CREATE UNIQUE INDEX lesson_progress_user_id_lesson_id_key ON public.lesson_progress USING btree (user_id, lesson_id)"
+lessons,lessons_pkey,CREATE UNIQUE INDEX lessons_pkey ON public.lessons USING btree (id)
+photos,idx_photos_client_id,CREATE INDEX idx_photos_client_id ON public.photos USING btree (client_id)
+photos,idx_photos_created_at,CREATE INDEX idx_photos_created_at ON public.photos USING btree (created_at)
+photos,idx_photos_pool_id,CREATE INDEX idx_photos_pool_id ON public.photos USING btree (pool_id)
+photos,idx_photos_pool_id_is_diagnostic_created_at_desc,"CREATE INDEX idx_photos_pool_id_is_diagnostic_created_at_desc ON public.photos USING btree (pool_id, is_diagnostic_photo, created_at DESC)"
+photos,idx_photos_pool_id_photo_type_created_at_desc,"CREATE INDEX idx_photos_pool_id_photo_type_created_at_desc ON public.photos USING btree (pool_id, photo_type, created_at DESC)"
+photos,idx_photos_user_id,CREATE INDEX idx_photos_user_id ON public.photos USING btree (user_id)
+photos,idx_photos_user_id_photo_type_created_at_desc,"CREATE INDEX idx_photos_user_id_photo_type_created_at_desc ON public.photos USING btree (user_id, photo_type, created_at DESC)"
+photos,photos_pkey,CREATE UNIQUE INDEX photos_pkey ON public.photos USING btree (id)
+pools,idx_pools_client_id,CREATE INDEX idx_pools_client_id ON public.pools USING btree (client_id)
+pools,idx_pools_client_id_status,"CREATE INDEX idx_pools_client_id_status ON public.pools USING btree (client_id, status)"
+pools,pools_owner_user_id_idx,CREATE INDEX pools_owner_user_id_idx ON public.pools USING btree (owner_user_id)
+pools,pools_parent_pool_id_idx,CREATE INDEX pools_parent_pool_id_idx ON public.pools USING btree (parent_pool_id)
+pools,pools_pkey,CREATE UNIQUE INDEX pools_pkey ON public.pools USING btree (id)
+problem_cases,problem_cases_pkey,CREATE UNIQUE INDEX problem_cases_pkey ON public.problem_cases USING btree (id)
+problem_cases,problem_cases_pool_id_idx,CREATE INDEX problem_cases_pool_id_idx ON public.problem_cases USING btree (pool_id)
+products,products_pkey,CREATE UNIQUE INDEX products_pkey ON public.products USING btree (id)
+profiles,profiles_pkey,CREATE UNIQUE INDEX profiles_pkey ON public.profiles USING btree (id)
+test_reading,test_reading_pkey,CREATE UNIQUE INDEX test_reading_pkey ON public.test_reading USING btree (id)
+test_reading,test_reading_pool_id_idx,CREATE INDEX test_reading_pool_id_idx ON public.test_reading USING btree (pool_id)
+test_strips,test_strips_pkey,CREATE UNIQUE INDEX test_strips_pkey ON public.test_strips USING btree (id)
+testing_kit_recommendations,testing_kit_recommendations_pkey,CREATE UNIQUE INDEX testing_kit_recommendations_pkey ON public.testing_kit_recommendations USING btree (id)
+usage_counters,idx_usage_counters_created_at_req,CREATE INDEX idx_usage_counters_created_at_req ON public.usage_counters USING btree (created_at)
+usage_counters,idx_usage_counters_month,CREATE INDEX idx_usage_counters_month ON public.usage_counters USING btree (month)
+usage_counters,idx_usage_counters_updated_at_req,CREATE INDEX idx_usage_counters_updated_at_req ON public.usage_counters USING btree (updated_at)
+usage_counters,idx_usage_counters_user_id,CREATE INDEX idx_usage_counters_user_id ON public.usage_counters USING btree (user_id)
+usage_counters,usage_counters_pkey,CREATE UNIQUE INDEX usage_counters_pkey ON public.usage_counters USING btree (id)
+usage_counters,usage_counters_user_id_month_key,"CREATE UNIQUE INDEX usage_counters_user_id_month_key ON public.usage_counters USING btree (user_id, month)"
+usage_events,idx_usage_events_created_at,CREATE INDEX idx_usage_events_created_at ON public.usage_events USING btree (created_at)
+usage_events,idx_usage_events_pool_id,CREATE INDEX idx_usage_events_pool_id ON public.usage_events USING btree (pool_id)
+usage_events,idx_usage_events_user_id,CREATE INDEX idx_usage_events_user_id ON public.usage_events USING btree (user_id)
+usage_events,idx_usage_events_user_id_event_type_created_at_desc,"CREATE INDEX idx_usage_events_user_id_event_type_created_at_desc ON public.usage_events USING btree (user_id, event_type, created_at DESC)"
+usage_events,usage_events_pkey,CREATE UNIQUE INDEX usage_events_pkey ON public.usage_events USING btree (id)
+user_product_inventory,user_product_inventory_pkey,CREATE UNIQUE INDEX user_product_inventory_pkey ON public.user_product_inventory USING btree (id)
+water_readings,idx_water_readings_created_at,CREATE INDEX idx_water_readings_created_at ON public.water_readings USING btree (created_at)
+water_readings,idx_water_readings_pool_id,CREATE INDEX idx_water_readings_pool_id ON public.water_readings USING btree (pool_id)
+water_readings,idx_water_readings_pool_id_created_at_desc,"CREATE INDEX idx_water_readings_pool_id_created_at_desc ON public.water_readings USING btree (pool_id, created_at DESC)"
+water_readings,water_readings_pkey,CREATE UNIQUE INDEX water_readings_pkey ON public.water_readings USING btree (id)

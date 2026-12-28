@@ -257,7 +257,9 @@ export default function PoolBasicsScreen({
         setSaving(false);
 
         if (error) {
-            setErrorMessage(error.message);
+            // Right after buying an extra pool, the server can need a moment to know about it.
+            const isPoolLimit = error.message.includes('pool_limit_reached');
+            setErrorMessage(isPoolLimit ? t('pool_basics_limit_error') : error.message);
             return;
         }
         if (isNewPool) {

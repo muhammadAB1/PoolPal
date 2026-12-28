@@ -90,6 +90,8 @@ export type Pool = {
     usage_frequency?: UsageFrequency | null
     number_of_users?: NumberOfPoolUsers | null
     parent_pool_id?: string | null
+    /** Over the plan's limit. The database then sends only the pool's name, and blocks everything in it. */
+    locked?: boolean
     body_type?: PoolBodyType
     hot_tub_type?: HotTubType
     spa_attachment?: SpaAttachmentType | null

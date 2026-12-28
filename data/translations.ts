@@ -217,6 +217,7 @@ export const en = {
   pool_basics_missing_usage: 'Pool usage',
   pool_basics_missing_bathers: 'Bather load',
   pool_basics_required_visible_error: 'Complete the highlighted details or choose Skip for now.',
+  pool_basics_limit_error: 'Your plan has no room for another pool. Just bought an extra pool? Wait a minute and try again.',
   pool_basics_review_sanitizer: 'Sanitizer',
   pool_basics_review_environment: 'Pool environment',
   pool_basics_review_hot_tub: 'Hot tub or spa',
@@ -275,6 +276,12 @@ export const en = {
   add_pool_choice_extra_title: 'Just add 1 pool',
   add_pool_choice_extra_desc: '{{price}}/month · stay on Free',
   add_pool_choice_not_now: 'Not now',
+  add_pool_paid: 'Add your extra pool',
+  add_pool_paid_note: 'Already paid, ready to use',
+  add_pool_unlock: 'Unlock a pool',
+  add_pool_unlock_desc: 'It opens again with everything you saved.',
+  add_pool_unlock_subtitle: 'Your Free plan includes 1 pool. Pick how you want to open the others.',
+  add_pool_unlock_extra_title: 'Just unlock 1 pool',
   pool_basics_review_last_updated: 'Last updated {{date}}',
   pool_basics_review_hot_tub_tag: 'hot tub and spa',
 
@@ -765,6 +772,15 @@ export const en = {
   account_logout_cancel: 'Cancel',
   account_logout_error_title: "Couldn't log out",
   account_logout_error_desc: 'Check your internet connection and try again.',
+  account_delete: 'Delete account',
+  account_delete_confirm_title: 'Delete your account?',
+  account_delete_confirm_desc:
+    "Your pools, water tests, problems and chats will be deleted forever. Any paid time you have left is lost too. This can't be undone.",
+  account_delete_store_warning:
+    "Cancel plans you bought in the app first. We can't cancel them for you, and the store will keep charging you.",
+  account_delete_open_store: 'Cancel my plan',
+  account_delete_keep: 'Keep my account',
+  account_delete_error: "Couldn't delete your account. Check your internet connection and try again.",
   account_update_error_title: "Couldn't save changes",
   account_update_error_desc: 'Please check your connection and try again.',
   account_measurement_sheet_subtitle: 'Switches units like gallons and °F across the whole app.',
@@ -928,7 +944,6 @@ export const en = {
   problems_open_title: 'Your open problems',
   problems_usage_title: 'Your plan: {{plan}}',
   problems_usage_upgrade: 'Upgrade',
-  problems_usage_open: 'Open problems',
   problems_usage_month: 'New problems this month',
   problems_usage_openPool: 'Open problems on this pool',
   problems_usage_count: '{{used}} of {{limit}}',
@@ -1047,7 +1062,7 @@ export const en = {
   problems_plan_hint_test: 'Test your water or enter your results. Your reading links to this problem and you see your updated result.',
   problems_test_note_title: "This test can't be used",
   problems_limit_title: 'Problem limit reached',
-  problems_limit_free: 'The Free plan allows 1 open problem and 2 new problems a month. Mark your open problem as resolved, or upgrade to Plus for up to 5 open problems per pool.',
+  problems_limit_free: 'The Free plan allows 1 open problem and 2 new problems a month for each pool. Mark your open problem as resolved, or upgrade to Plus for up to 5 open problems per pool.',
   problems_limit_plus: 'Your plan allows 5 open problems per pool. Mark one as resolved to start another.',
   problems_test_note_values: 'Tested {{time}}\nFree chlorine: {{fc}} ppm\nTotal chlorine: {{tc}} ppm\npH: {{ph}}',
   problems_test_note_old: 'Your last test is more than 8 hours old. Test again for a safe result.',
@@ -1297,6 +1312,8 @@ export const en = {
   pool_tab_subtitle: 'Everything PoolTonic knows about your pool.',
   pool_tab_your_pools: 'Your Pools',
   pool_tab_switch_pool_hint: 'Tap a pool to switch',
+  pool_tab_locked_hint: 'Locked pools are over your plan’s limit. Everything in them is saved.',
+  pool_tab_locked_label: '{{name}}, locked',
   pool_tab_basics: 'Pool Basics',
   pool_tab_basics_subtitle: 'Backyard Pool \u2022 Not sure \u2022 Screened \u2022 Family use',
   pool_tab_size: 'Size',
@@ -1685,9 +1702,19 @@ export const en = {
       },
     },
 
+    // What the user pays for now
+    manage: {
+      plan: 'PoolTonic {{plan}}',
+      extraPool: 'Extra pool',
+      renews: 'Renews on {{date}}',
+      ends: 'Ends on {{date}}',
+      button: 'Manage or cancel',
+      website: 'Bought on our website',
+    },
+
     promoCode: 'Have a promo code?',
     finePrint:
-      'Plus and Premium renew automatically until you cancel. You can cancel anytime in your {{store}} subscriptions. Prices are in US dollars.',
+      'Plus and Premium renew automatically until you cancel. You can cancel anytime in your {{store}} subscriptions.',
 
     // Bottom button
     continueWith: 'Continue with {{plan}}',
@@ -1715,7 +1742,7 @@ export const en = {
   },
 
   legal: {
-    updated: 'Updated December 5, 2026',
+    updated: 'Updated December 28, 2026',
     shortVersion: 'The short version',
     questions: 'Questions? Email us',
     emailUs: 'Email us at {{email}}',
@@ -1745,7 +1772,7 @@ export const en = {
         },
         payments: {
           heading: 'Plans and payments',
-          body: 'Plus and Premium are paid subscriptions billed through the App Store or Google Play. They renew automatically until you cancel in your store account. Refunds follow the store’s rules.',
+          body: 'Plus, Premium and the extra pool are paid subscriptions. In the app, they’re billed through the App Store or Google Play. Plans bought on our website are billed through Stripe. They renew automatically until you cancel where you bought them. App Store and Google Play refunds follow the store’s rules. For a website purchase, email us at {{email}}.',
         },
         pros: {
           heading: 'Pool technicians',
@@ -1789,7 +1816,7 @@ export const en = {
         },
         share: {
           heading: 'Who we share it with',
-          body: 'Only the services that run the app: Supabase stores your account and pool data, OpenAI processes Ask PoolTonic questions and photos, and the App Store, Google Play or Stripe handle payments. We never see your full card number.',
+          body: 'Only the services that run the app: Supabase stores your account and pool data, OpenAI processes Ask PoolTonic questions and photos, RevenueCat keeps track of purchases made in the app, and the App Store, Google Play or Stripe handle payments. We never see your full card number.',
         },
         device: {
           heading: 'Saved on your phone',
@@ -1801,7 +1828,7 @@ export const en = {
         },
         choices: {
           heading: 'Your choices',
-          body: 'You can update your pool profile in the app. To get a copy of your data, or to delete your account and everything in it, email us at {{email}}.',
+          body: 'You can update your pool profile in the app. To delete your account and everything in it, open your profile and tap “Delete account”. To get a copy of your data, email us at {{email}}.',
         },
         children: {
           heading: 'Children',
@@ -2035,6 +2062,7 @@ export const es = {
   pool_basics_missing_usage: 'Uso de la piscina',
   pool_basics_missing_bathers: 'Número de bañistas',
   pool_basics_required_visible_error: 'Completa los datos indicados o elige Omitir por ahora.',
+  pool_basics_limit_error: 'Tu plan no tiene espacio para otra piscina. ¿Acabas de comprar una extra? Espera un minuto e inténtalo de nuevo.',
   pool_basics_review_sanitizer: 'Desinfectante',
   pool_basics_review_environment: 'Entorno de la piscina',
   pool_basics_review_hot_tub: 'Jacuzzi o spa',
@@ -2093,6 +2121,12 @@ export const es = {
   add_pool_choice_extra_title: 'Solo agregar 1 piscina',
   add_pool_choice_extra_desc: '{{price}}/mes · sigue en Free',
   add_pool_choice_not_now: 'Ahora no',
+  add_pool_paid: 'Añade tu piscina extra',
+  add_pool_paid_note: 'Ya está pagada, lista para usar',
+  add_pool_unlock: 'Desbloquear una piscina',
+  add_pool_unlock_desc: 'Se abre de nuevo con todo lo que guardaste.',
+  add_pool_unlock_subtitle: 'Tu plan Free incluye 1 piscina. Elige cómo quieres abrir las demás.',
+  add_pool_unlock_extra_title: 'Solo desbloquear 1 piscina',
   pool_basics_review_last_updated: 'Última actualización {{date}}',
   pool_basics_review_hot_tub_tag: 'jacuzzi y spa',
 
@@ -2589,6 +2623,15 @@ export const es = {
   account_logout_cancel: 'Cancelar',
   account_logout_error_title: 'No se pudo cerrar sesión',
   account_logout_error_desc: 'Revisa tu conexión a internet e inténtalo de nuevo.',
+  account_delete: 'Eliminar cuenta',
+  account_delete_confirm_title: '¿Eliminar tu cuenta?',
+  account_delete_confirm_desc:
+    'Tus piscinas, análisis de agua, problemas y chats se eliminarán para siempre. También perderás el tiempo pagado que te quede. No se puede deshacer.',
+  account_delete_store_warning:
+    'Cancela primero los planes que compraste en la app. No podemos cancelarlos por ti y la tienda seguirá cobrándote.',
+  account_delete_open_store: 'Cancelar mi plan',
+  account_delete_keep: 'Conservar mi cuenta',
+  account_delete_error: 'No se pudo eliminar tu cuenta. Revisa tu conexión a internet e inténtalo de nuevo.',
   account_update_error_title: 'No se pudieron guardar los cambios',
   account_update_error_desc: 'Comprueba tu conexión e inténtalo de nuevo.',
   account_measurement_sheet_subtitle: 'Cambia unidades como galones y °F en toda la app.',
@@ -2752,7 +2795,6 @@ export const es = {
   problems_open_title: 'Tus problemas abiertos',
   problems_usage_title: 'Tu plan: {{plan}}',
   problems_usage_upgrade: 'Mejorar plan',
-  problems_usage_open: 'Problemas abiertos',
   problems_usage_month: 'Problemas nuevos este mes',
   problems_usage_openPool: 'Problemas abiertos en esta piscina',
   problems_usage_count: '{{used}} de {{limit}}',
@@ -2871,7 +2913,7 @@ export const es = {
   problems_plan_hint_test: 'Analiza el agua o introduce tus resultados. El análisis se vincula a este problema y verás tu resultado actualizado.',
   problems_test_note_title: 'Este análisis no se puede usar',
   problems_limit_title: 'Límite de problemas alcanzado',
-  problems_limit_free: 'El plan gratuito permite 1 problema abierto y 2 problemas nuevos al mes. Marca tu problema abierto como resuelto o pasa a Plus para tener hasta 5 problemas abiertos por piscina.',
+  problems_limit_free: 'El plan gratuito permite 1 problema abierto y 2 problemas nuevos al mes por piscina. Marca tu problema abierto como resuelto o pasa a Plus para tener hasta 5 problemas abiertos por piscina.',
   problems_limit_plus: 'Tu plan permite 5 problemas abiertos por piscina. Marca uno como resuelto para empezar otro.',
   problems_test_note_values: 'Analizado {{time}}\nCloro libre: {{fc}} ppm\nCloro total: {{tc}} ppm\npH: {{ph}}',
   problems_test_note_old: 'Tu último análisis tiene más de 8 horas. Vuelve a analizar para un resultado seguro.',
@@ -3123,6 +3165,8 @@ export const es = {
   pool_tab_subtitle: 'Todo lo que PoolTonic sabe de tu piscina.',
   pool_tab_your_pools: 'Tus piscinas',
   pool_tab_switch_pool_hint: 'Toca una piscina para cambiar',
+  pool_tab_locked_hint: 'Las piscinas bloqueadas superan el límite de tu plan. Todo lo que tienen está guardado.',
+  pool_tab_locked_label: '{{name}}, bloqueada',
   pool_tab_basics: 'Datos de la piscina',
   pool_tab_size: 'Tamaño',
   pool_tab_equipment: 'Equipo',
@@ -3506,9 +3550,19 @@ export const es = {
       },
     },
 
+    // What the user pays for now
+    manage: {
+      plan: 'PoolTonic {{plan}}',
+      extraPool: 'Piscina extra',
+      renews: 'Se renueva el {{date}}',
+      ends: 'Termina el {{date}}',
+      button: 'Gestionar o cancelar',
+      website: 'Comprado en nuestra web',
+    },
+
     promoCode: '¿Tienes un código promocional?',
     finePrint:
-      'Plus y Premium se renuevan automáticamente hasta que los canceles. Puedes cancelar cuando quieras en tus suscripciones de {{store}}. Los precios están en dólares estadounidenses.',
+      'Plus y Premium se renuevan automáticamente hasta que los canceles. Puedes cancelar cuando quieras en tus suscripciones de {{store}}.',
 
     // Bottom button
     continueWith: 'Continuar con {{plan}}',
@@ -3536,7 +3590,7 @@ export const es = {
   },
 
   legal: {
-    updated: 'Actualizado el 5 de diciembre de 2026',
+    updated: 'Actualizado el 28 de diciembre de 2026',
     shortVersion: 'En pocas palabras',
     questions: '¿Preguntas? Escríbenos',
     emailUs: 'Escríbenos a {{email}}',
@@ -3566,7 +3620,7 @@ export const es = {
         },
         payments: {
           heading: 'Planes y pagos',
-          body: 'Plus y Premium son suscripciones de pago que se cobran a través del App Store o Google Play. Se renuevan automáticamente hasta que canceles en tu cuenta de la tienda. Los reembolsos siguen las reglas de la tienda.',
+          body: 'Plus, Premium y la piscina extra son suscripciones de pago. En la app, se cobran a través del App Store o Google Play. Los planes comprados en nuestra web se cobran a través de Stripe. Se renuevan automáticamente hasta que canceles donde los compraste. Los reembolsos del App Store y Google Play siguen las reglas de la tienda. Para una compra en la web, escríbenos a {{email}}.',
         },
         pros: {
           heading: 'Técnicos de piscina',
@@ -3610,7 +3664,7 @@ export const es = {
         },
         share: {
           heading: 'Con quién la compartimos',
-          body: 'Solo con los servicios que hacen funcionar la app: Supabase guarda tu cuenta y los datos de tu piscina, OpenAI procesa las preguntas y fotos de Ask PoolTonic, y el App Store, Google Play o Stripe gestionan los pagos. Nunca vemos el número completo de tu tarjeta.',
+          body: 'Solo con los servicios que hacen funcionar la app: Supabase guarda tu cuenta y los datos de tu piscina, OpenAI procesa las preguntas y fotos de Ask PoolTonic, RevenueCat lleva el registro de las compras hechas en la app, y el App Store, Google Play o Stripe gestionan los pagos. Nunca vemos el número completo de tu tarjeta.',
         },
         device: {
           heading: 'Guardado en tu teléfono',
@@ -3622,7 +3676,7 @@ export const es = {
         },
         choices: {
           heading: 'Tus opciones',
-          body: 'Puedes actualizar el perfil de tu piscina en la app. Para recibir una copia de tus datos, o para borrar tu cuenta y todo su contenido, escríbenos a {{email}}.',
+          body: 'Puedes actualizar el perfil de tu piscina en la app. Para eliminar tu cuenta y todo su contenido, abre tu perfil y toca «Eliminar cuenta». Para recibir una copia de tus datos, escríbenos a {{email}}.',
         },
         children: {
           heading: 'Niños',
