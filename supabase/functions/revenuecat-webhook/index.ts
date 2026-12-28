@@ -42,7 +42,7 @@ export default {
   }),
 };
 
-async function hasExtraPool(userId: string, apiKey: string) {
+export async function hasExtraPool(userId: string, apiKey: string) {
   const response = await fetch(`https://api.revenuecat.com/v1/subscribers/${userId}`, {
     headers: { Authorization: `Bearer ${apiKey}` },
   });

@@ -103,7 +103,7 @@ function getCustomerId(event: Stripe.Event) {
 
 type PlanPrices = { plus: string[]; premium: string[] };
 
-async function getBilling(stripe: Stripe, customerId: string, prices: PlanPrices) {
+export async function getBilling(stripe: Stripe, customerId: string, prices: PlanPrices) {
   const { data } = await stripe.subscriptions.list({ customer: customerId, status: "all", limit: 100 });
   const has = (item: Stripe.Subscription, ids: string[]) => item.items.data.some((line) => ids.includes(line.price.id));
 
