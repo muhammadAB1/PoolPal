@@ -37,7 +37,7 @@ import { hasPlus } from '@/lib/user';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, BackHandler, Text, TouchableOpacity, View } from 'react-native';
-import { KeyboardAwareScrollView, type KeyboardAwareScrollViewRef } from 'react-native-keyboard-controller';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 /**
@@ -71,7 +71,7 @@ export default function ProblemsQuestionsScreen() {
     /** A saved open case reopened from "Your open problems": it starts on its answers list. */
     const resumed = finishedCase?.id === id && finishedCase.caseId ? finishedCase : null;
     const sentCase = useRef<ProblemCase | null>(resumed);
-    const scrollRef = useRef<KeyboardAwareScrollViewRef>(null);
+    const scrollRef = useRef<import('react').ComponentRef<typeof KeyboardAwareScrollView>>(null);
     /** The answers list went back to the result; close the list when this screen is shown again. */
     const leftForResult = useRef(false);
 
